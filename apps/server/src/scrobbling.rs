@@ -4,7 +4,8 @@
 //! transaction to an outbox, with what the services need copied in; a worker sends the outbox,
 //! by batches, and tries again later when a service is down. A refused token stops the sending
 //! for that account until it reconnects; plays keep waiting. "Now playing" is sent once, with no
-//! retry. Last.fm needs an application key and secret, set by an administrator.
+//! retry. Last.fm needs an application key and secret, set by an administrator, who can also
+//! point ListenBrainz at a self-hosted server that speaks its API.
 use std::{
     collections::HashMap,
     sync::{Mutex, RwLock},
@@ -23,6 +24,7 @@ pub const LASTFM_API_URL: &str = "https://ws.audioscrobbler.com/2.0/";
 pub const LASTFM_AUTH_URL: &str = "https://www.last.fm/api/auth/";
 
 const LASTFM_KEY: &str = "lastfm_api_key";
+const LISTENBRAINZ_KEY: &str = "listenbrainz_url";
 const LASTFM_SECRET: &str = "lastfm_api_secret";
 /// Plays per request: Last.fm takes 50 at most.
 const BATCH: usize = 50;
@@ -68,7 +70,10 @@ pub struct Scrobbling {
     db: Db,
     users: Users,
     http: reqwest::Client,
-    listenbrainz: String,
+    /// The ListenBrainz API used when the console sets none.
+    listenbrainz_default: String,
+    /// The ListenBrainz API in use: the default, or a self-hosted one set from the console.
+    listenbrainz: RwLock<String>,
     lastfm_api: String,
     lastfm_auth: String,
     /// Last.fm application key and secret, set from the console.
@@ -119,6 +124,33 @@ fn lastfm_sig(params: &[(&str, String)], secret: &str) -> String {
     hex::encode(Md5::digest(text.as_bytes()))
 }
 
+/// A ListenBrainz API address typed in the console, made uniform: `http` or `https`, a host, no
+/// name or password, no query; the trailing `/` and a trailing `/1` (the API version, which
+/// Musonic adds itself) are dropped, so `https://lb.example.com/apis/listenbrainz/1/` becomes
+/// `https://lb.example.com/apis/listenbrainz`.
+pub fn normalize_listenbrainz_url(input: &str) -> anyhow::Result<String> {
+    let url = reqwest::Url::parse(input.trim()).map_err(|_| anyhow!("not a web address"))?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err(anyhow!("the address must start with http:// or https://"));
+    }
+    if url.host_str().is_none_or(str::is_empty) {
+        return Err(anyhow!("the address has no host"));
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err(anyhow!("the address must not hold a name or a password"));
+    }
+    if url.query().is_some() || url.fragment().is_some() {
+        return Err(anyhow!(
+            "the address must not hold a query (?…) or a fragment (#…)"
+        ));
+    }
+    let mut text = url.as_str().trim_end_matches('/').to_owned();
+    if let Some(base) = text.strip_suffix("/1") {
+        text = base.trim_end_matches('/').to_owned();
+    }
+    Ok(text)
+}
+
 impl Scrobbling {
     pub fn new(db: Db, users: Users) -> anyhow::Result<Self> {
         Self::with_urls(db, users, LISTENBRAINZ_URL, LASTFM_API_URL, LASTFM_AUTH_URL)
@@ -138,7 +170,8 @@ impl Scrobbling {
                 .timeout(Duration::from_secs(20))
                 .user_agent(concat!("Musonic/", env!("CARGO_PKG_VERSION")))
                 .build()?,
-            listenbrainz: listenbrainz.trim_end_matches('/').to_owned(),
+            listenbrainz_default: listenbrainz.trim_end_matches('/').to_owned(),
+            listenbrainz: RwLock::new(listenbrainz.trim_end_matches('/').to_owned()),
             lastfm_api: lastfm_api.to_owned(),
             lastfm_auth: lastfm_auth.to_owned(),
             lastfm_app: RwLock::new(None),
@@ -201,6 +234,10 @@ impl Scrobbling {
             if service == "lastfm" {
                 v["available"] = json!(lastfm_ready);
             }
+            if service == "listenbrainz" {
+                // Where the user finds a token: the public site, or the server's own host.
+                v["server"] = json!(self.listenbrainz_host());
+            }
             out.insert(service.to_owned(), v);
         }
         Ok(Value::Object(out))
@@ -214,7 +251,7 @@ impl Scrobbling {
         }
         let res = self
             .http
-            .get(format!("{}/1/validate-token", self.listenbrainz))
+            .get(format!("{}/1/validate-token", self.listenbrainz_url()))
             .header("authorization", format!("Token {token}"))
             .send()
             .await
@@ -275,6 +312,96 @@ impl Scrobbling {
 
     pub fn lastfm_ready(&self) -> bool {
         self.lastfm_app.read().unwrap().is_some()
+    }
+
+    /// The ListenBrainz API in use, without the trailing `/1`.
+    pub fn listenbrainz_url(&self) -> String {
+        self.listenbrainz.read().unwrap().clone()
+    }
+
+    /// True when the console points ListenBrainz at another server than the default.
+    pub fn listenbrainz_custom(&self) -> bool {
+        *self.listenbrainz.read().unwrap() != self.listenbrainz_default
+    }
+
+    /// The host of a self-hosted ListenBrainz (`lb.example.com`), or `None` for the default.
+    fn listenbrainz_host(&self) -> Option<String> {
+        if !self.listenbrainz_custom() {
+            return None;
+        }
+        reqwest::Url::parse(&self.listenbrainz_url())
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_owned))
+    }
+
+    /// At start: the ListenBrainz server last set from the console, if any.
+    pub async fn load_listenbrainz_url(&self) {
+        let saved: Option<String> = self
+            .db
+            .call(|c| {
+                Ok(c.query_row(
+                    "SELECT value FROM property WHERE key = ?1",
+                    [LISTENBRAINZ_KEY],
+                    |r| r.get(0),
+                )
+                .optional()?)
+            })
+            .await
+            .ok()
+            .flatten();
+        if let Some(url) = saved.and_then(|u| normalize_listenbrainz_url(&u).ok()) {
+            *self.listenbrainz.write().unwrap() = url;
+        }
+    }
+
+    /// Points ListenBrainz at another server speaking its API, after checking that it answers
+    /// there; an empty address goes back to the default. Tokens are kept: one from another
+    /// server is refused at the next sending, and the account then asks to reconnect.
+    pub async fn set_listenbrainz_url(&self, input: &str) -> anyhow::Result<()> {
+        if input.trim().is_empty() {
+            self.db
+                .call(|c| {
+                    c.execute("DELETE FROM property WHERE key = ?1", [LISTENBRAINZ_KEY])?;
+                    Ok(())
+                })
+                .await?;
+            *self.listenbrainz.write().unwrap() = self.listenbrainz_default.clone();
+            return Ok(());
+        }
+        let url = normalize_listenbrainz_url(input)?;
+        // A token check with no token: any ListenBrainz answers it, in JSON, without a 404.
+        let res = self
+            .http
+            .get(format!("{url}/1/validate-token"))
+            .send()
+            .await
+            .map_err(|e| {
+                anyhow!(
+                    "no answer from {url} ({:#})",
+                    anyhow::Error::from(e.without_url())
+                )
+            })?;
+        if res.status() == reqwest::StatusCode::NOT_FOUND {
+            return Err(anyhow!(
+                "{url}/1/validate-token does not exist: check the path of the ListenBrainz API"
+            ));
+        }
+        if res.json::<Value>().await.is_err() {
+            return Err(anyhow!("{url} does not answer like a ListenBrainz server"));
+        }
+        let stored = url.clone();
+        self.db
+            .call(move |c| {
+                c.execute(
+                    "INSERT INTO property(key, value) VALUES (?1, ?2)
+                     ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    [LISTENBRAINZ_KEY, stored.as_str()],
+                )?;
+                Ok(())
+            })
+            .await?;
+        *self.listenbrainz.write().unwrap() = url;
+        Ok(())
     }
 
     /// At start: the key and secret last set from the console.
@@ -681,7 +808,7 @@ impl Scrobbling {
             .collect();
         let res = self
             .http
-            .post(format!("{}/1/submit-listens", self.listenbrainz))
+            .post(format!("{}/1/submit-listens", self.listenbrainz_url()))
             .header("authorization", format!("Token {token}"))
             .json(&json!({ "listen_type": kind, "payload": payload }))
             .send()
@@ -778,6 +905,42 @@ mod tests {
             b"api_keyKEYmethodauth.getSessiontokenTOKSECRET",
         ));
         assert_eq!(lastfm_sig(&params, "SECRET"), expected);
+    }
+
+    #[test]
+    fn listenbrainz_addresses_are_made_uniform() {
+        for (typed, kept) in [
+            (
+                "https://api.listenbrainz.org",
+                "https://api.listenbrainz.org",
+            ),
+            (
+                "https://api.listenbrainz.org/",
+                "https://api.listenbrainz.org",
+            ),
+            (
+                " https://lb.example.com/apis/listenbrainz/1/ ",
+                "https://lb.example.com/apis/listenbrainz",
+            ),
+            (
+                "http://192.168.1.20:8000/apis/listenbrainz/1",
+                "http://192.168.1.20:8000/apis/listenbrainz",
+            ),
+            ("HTTPS://LB.Example.com/x", "https://lb.example.com/x"),
+        ] {
+            assert_eq!(normalize_listenbrainz_url(typed).unwrap(), kept, "{typed}");
+        }
+        for refused in [
+            "",
+            "lb.example.com",
+            "ftp://lb.example.com",
+            "https://user:pass@lb.example.com",
+            "https://lb.example.com/?token=x",
+            "https://lb.example.com/#x",
+            "file:///etc/passwd",
+        ] {
+            assert!(normalize_listenbrainz_url(refused).is_err(), "{refused}");
+        }
     }
 
     #[test]

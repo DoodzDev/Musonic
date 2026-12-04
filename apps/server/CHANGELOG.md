@@ -10,6 +10,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **ListenBrainz on a server of your own** ([#13](https://github.com/DoodzDev/Musonic/issues/13)):
+  an administrator can send the plays to a self-hosted server that speaks the ListenBrainz API
+  instead of listenbrainz.org (console → Imports → Scrobbling → ListenBrainz server). Paste the
+  address of its API, such as `https://lb.example.com/apis/listenbrainz`; a trailing `/` or `/1`
+  is dropped. The server checks that the API answers there before keeping it, uses it both to
+  check tokens and to send plays, and tells the apps which server to take a token from. An empty
+  address goes back to listenbrainz.org. New routes: `GET`/`PUT /v1/admin/scrobbling/listenbrainz`.
+
+### Security
+- **Sign-in attempts sent in bulk no longer slow the server down.** Each attempt on an unknown
+  account checked a password on the threads that serve every request: a few dozen at once, with
+  no account needed, were enough to stall the music for everyone. Passwords are now checked
+  apart, a few at a time.
+- **Podcasts: a host name pointing inside the network is refused**, also when it is reached
+  through a redirect or changes after it was checked. A hostile feed could make the server read
+  an address only the server can reach.
+
 ## [1.3.1] - 2026-11-13
 
 ### Fixed

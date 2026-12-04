@@ -61,7 +61,7 @@ function ConnectSettings() {
   );
 }
 
-type ServiceState = { connected: boolean; name: string | null; problem: string | null; pending: number; available?: boolean };
+type ServiceState = { connected: boolean; name: string | null; problem: string | null; pending: number; available?: boolean; server?: string | null };
 type ScrobblingState = { listenbrainz: ServiceState; lastfm: ServiceState };
 
 /** Scrobbling on a Musonic Server (version 5): hidden when the server has none. */
@@ -163,7 +163,7 @@ function ScrobblingSettings() {
             />
           </span>
           <button type="button" className="btn-tinted btn-small" disabled={busy || !token.trim()} onClick={sendToken}>{s.save}</button>
-          <p className="setting-hint">{s.tokenHint}</p>
+          <p className="setting-hint">{lb.server ? s.tokenHintServer(lb.server) : s.tokenHint}</p>
         </div>
       )}
       <div className="scrobble-row">

@@ -232,6 +232,7 @@ export const en: typeof fr = {
       connect: 'Connect',
       token: 'ListenBrainz token',
       tokenHint: 'Find it on listenbrainz.org → your profile → Settings → User token.',
+      tokenHintServer: (host: string) => `This server sends plays to a self-hosted ListenBrainz (${host}): take the token it gives you.`,
       tokenRefused: 'ListenBrainz refused this token.',
       lastfmConnect: 'Connect Last.fm',
       lastfmWaiting: 'Allow Musonic on the Last.fm page that opened, then come back here.',

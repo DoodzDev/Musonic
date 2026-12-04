@@ -586,6 +586,7 @@ export const en = {
       listenbrainzTitle: 'Connect ListenBrainz',
       token: 'ListenBrainz token',
       tokenHint: 'Find it on listenbrainz.org → your profile → Settings → User token.',
+      tokenHintServer: (host: string) => `This server sends plays to a self-hosted ListenBrainz (${host}): take the token it gives you.`,
       tokenRefused: 'ListenBrainz refused this token.',
       checking: 'Checking…',
       connect: 'Connect',

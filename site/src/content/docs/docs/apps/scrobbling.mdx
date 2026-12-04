@@ -23,6 +23,8 @@ This page shows how to send what you listen to in Musonic to your **ListenBrainz
 
    On [listenbrainz.org](https://listenbrainz.org), sign in, open your profile menu → **Settings**, and copy the **User token**. It is a long code: treat it like a password.
 
+   If your administrator set up a self-hosted ListenBrainz, Musonic names that server under the token field: take the token it gives you instead.
+
 2. **Open Musonic's settings.**
 
    <Tabs syncKey="client">
@@ -72,7 +74,7 @@ Last.fm refuses plays older than 14 days: those still waiting after that are dro
 
 ## For administrators: set up Last.fm
 
-Last.fm needs an API key for each server. ListenBrainz needs nothing on the server side.
+Last.fm needs an API key for each server. ListenBrainz needs nothing on the server side, unless you [use a server of your own](#for-administrators-use-a-self-hosted-listenbrainz).
 
 <Steps>
 
@@ -82,7 +84,7 @@ Last.fm needs an API key for each server. ListenBrainz needs nothing on the serv
 
 2. **Add them in the console.**
 
-   Open the console → **Imports** → **Last.fm scrobbling** → **Add the key**, paste the API key and the shared secret, then **Save**. The server tests them with Last.fm before keeping them; the secret is stored encrypted and never shown again.
+   Open the console → **Imports** → **Scrobbling** → **Add the key**, paste the API key and the shared secret, then **Save**. The server tests them with Last.fm before keeping them; the secret is stored encrypted and never shown again.
 
 3. **Tell your users.**
 
@@ -93,6 +95,28 @@ Last.fm needs an API key for each server. ListenBrainz needs nothing on the serv
 <Aside type="tip" title="Behind a proxy">
 Last.fm sends the browser back to the address the app uses for your server (`https://music.example.com/v1/scrobbling/lastfm/callback`). It must be reachable from the browser, as it already is for the apps.
 </Aside>
+
+## For administrators: use a self-hosted ListenBrainz
+
+By default, plays go to listenbrainz.org. If you run a server that speaks the ListenBrainz API (your own ListenBrainz, or a compatible scrobble server), Musonic can send them there instead.
+
+<Steps>
+
+1. **Find the address of its ListenBrainz API.**
+
+   It is the part before `/1/submit-listens`. For example, if the server receives plays at `https://lb.example.com/apis/listenbrainz/1/submit-listens`, the address is `https://lb.example.com/apis/listenbrainz`. A trailing `/` or `/1` does no harm: Musonic drops it.
+
+2. **Set it in the console.**
+
+   Open the console → **Imports** → **Scrobbling** → **ListenBrainz server** → **Change the server**, paste the address, then **Save**. The server checks that the API answers there (`/1/validate-token`) before keeping it. The address must start with `http://` or `https://`, and must not hold a name, a password or a `?`.
+
+3. **Tell your users to connect again.**
+
+   Each account pastes the token given by your server, as in [Connect ListenBrainz](#connect-listenbrainz); Musonic shows the name of your server under the token field. A token from listenbrainz.org is refused by another server: those accounts show **Refused: connect again**, and their plays wait until they do.
+
+</Steps>
+
+To go back to listenbrainz.org, open **Change the server** again and choose **Use the public server**.
 
 ## Next steps
 

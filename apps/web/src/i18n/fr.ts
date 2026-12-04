@@ -232,6 +232,7 @@ export const fr = {
       connect: 'Connecter',
       token: 'Jeton ListenBrainz',
       tokenHint: 'Il se trouve sur listenbrainz.org → votre profil → Settings → User token.',
+      tokenHintServer: (host: string) => `Ce serveur envoie les écoutes à un ListenBrainz auto-hébergé (${host}) : prenez le jeton qu’il vous donne.`,
       tokenRefused: 'ListenBrainz a refusé ce jeton.',
       lastfmConnect: 'Connecter Last.fm',
       lastfmWaiting: 'Autorisez Musonic sur la page Last.fm qui s’est ouverte, puis revenez ici.',

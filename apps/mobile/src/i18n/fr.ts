@@ -593,6 +593,7 @@ export const t = {
       listenbrainzTitle: 'Connecter ListenBrainz',
       token: 'Jeton ListenBrainz',
       tokenHint: 'Il se trouve sur listenbrainz.org → votre profil → Settings → User token.',
+      tokenHintServer: (host: string) => `Ce serveur envoie les écoutes à un ListenBrainz auto-hébergé (${host}) : prenez le jeton qu’il vous donne.`,
       tokenRefused: 'ListenBrainz a refusé ce jeton.',
       checking: 'Vérification…',
       connect: 'Connecter',

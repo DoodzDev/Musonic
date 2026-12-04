@@ -1,7 +1,8 @@
 //! Scrobbling routes: each account connects its ListenBrainz and Last.fm accounts
 //! (`/v1/me/scrobbling…`); Last.fm's sign-in page comes back to
 //! `/v1/scrobbling/lastfm/callback`; an administrator sets the Last.fm application
-//! (`/v1/admin/scrobbling/lastfm`). Tokens and keys are never sent back.
+//! (`/v1/admin/scrobbling/lastfm`) and the ListenBrainz server
+//! (`/v1/admin/scrobbling/listenbrainz`). Tokens and keys are never sent back.
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -25,6 +26,10 @@ pub fn router() -> Router<AppState> {
         .route(
             "/v1/admin/scrobbling/lastfm",
             get(lastfm_app).put(set_lastfm_app),
+        )
+        .route(
+            "/v1/admin/scrobbling/listenbrainz",
+            get(listenbrainz_server).put(set_listenbrainz_server),
         )
 }
 
@@ -173,4 +178,40 @@ async fn set_lastfm_app(
     Ok(Json(
         json!({ "lastfmConfigured": state.scrobbling.lastfm_ready() }),
     ))
+}
+
+fn listenbrainz_json(state: &AppState) -> serde_json::Value {
+    json!({
+        "url": state.scrobbling.listenbrainz_url(),
+        "custom": state.scrobbling.listenbrainz_custom(),
+    })
+}
+
+async fn listenbrainz_server(State(state): State<AppState>, auth: Auth) -> Reply {
+    admin(&auth)?;
+    Ok(Json(listenbrainz_json(&state)))
+}
+
+#[derive(Deserialize)]
+struct ListenBrainzServer {
+    /// The API address (`https://lb.example.com/apis/listenbrainz`); empty = the public one.
+    #[serde(default)]
+    url: String,
+}
+
+async fn set_listenbrainz_server(
+    State(state): State<AppState>,
+    auth: Auth,
+    Json(body): Json<ListenBrainzServer>,
+) -> Reply {
+    admin(&auth)?;
+    if let Err(e) = state.scrobbling.set_listenbrainz_url(&body.url).await {
+        return Err(ApiError(StatusCode::UNPROCESSABLE_ENTITY, format!("{e:#}")));
+    }
+    state.journal.log(
+        Entry::new("scrobbling.listenbrainz_server")
+            .by_admin(&auth.user.username)
+            .detail(state.scrobbling.listenbrainz_url()),
+    );
+    Ok(Json(listenbrainz_json(&state)))
 }

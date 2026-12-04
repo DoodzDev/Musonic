@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- When your server sends plays to a self-hosted ListenBrainz (Musonic Server 1.3.2), the ListenBrainz token field says which server to take your token from, instead of listenbrainz.org.
+
 ## [1.4.1] - 2026-11-13
 
 ### Changed

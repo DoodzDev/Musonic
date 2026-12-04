@@ -203,6 +203,7 @@ pub async fn run(mut config: Config, mut ext: Extensions) -> Result<()> {
     sources.push(youtube.clone());
     state.youtube = Some(youtube);
     state.scrobbling.load_lastfm_app().await;
+    state.scrobbling.load_listenbrainz_url().await;
     state.scrobbling.clone().start();
     tracing::info!(
         sources = ?sources.iter().map(|s| s.id()).collect::<Vec<_>>(),

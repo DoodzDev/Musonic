@@ -11,7 +11,7 @@
 import {useSettingsStore, type Server} from '../store/settingsStore';
 
 export type ScrobbleService = 'listenbrainz' | 'lastfm';
-export type ServiceState = {connected: boolean; name: string | null; problem: string | null; pending: number; available?: boolean};
+export type ServiceState = {connected: boolean; name: string | null; problem: string | null; pending: number; available?: boolean; server?: string | null};
 export type ScrobblingState = Record<ScrobbleService, ServiceState>;
 
 export class ScrobblingError extends Error {

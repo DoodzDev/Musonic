@@ -11,12 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- When your server sends plays to a self-hosted ListenBrainz (Musonic Server 1.3.2), the ListenBrainz token sheet says which server to take your token from, instead of listenbrainz.org.
 - **Scrobbling** (Settings, with Musonic Server 1.3): connect your ListenBrainz account (paste your token) or your Last.fm account (allow Musonic on Last.fm's page). Your plays are then sent from the server, even when the app is closed.
 
 ### Removed
 - **The iOS app is no longer built or published.** Musonic now focuses on Android, where installing it is simple (one APK) and where the app can use everything the phone offers (Android Auto, the native player, downloads). An IPA had to be sideloaded with AltStore or Sideloadly, which few people know how or are able to do. On iPhone, use Musonic Web from the Home Screen (made for phone screens since web 1.3.0). Releases up to 2.4.0 keep their IPA.
 
 ### Fixed
+- **After a network cut in the car, the songs that are not downloaded play again as soon as the server answers.** When Android Auto had started Musonic by itself (the app not opened on the phone), one cut was enough to leave only the downloaded songs playable, and Next did nothing, until the app was restarted.
 - **Android Auto: a song, Play or Shuffle tapped on the car screen plays even when Musonic was closed.** The car showed the lists, but the tap was lost until the app was opened on the phone.
 - In French, a request the server refuses (4xx) no longer says « Erreur serveur ».
 - A download that failed now shows a red icon; a tap tries again (it went back to the grey arrow, as if never asked).

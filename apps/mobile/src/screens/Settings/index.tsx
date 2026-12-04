@@ -100,6 +100,7 @@ function ScrobblingGroup() {
       </ListGroup>
       <ListenBrainzTokenModal
         visible={tokenOpen}
+        server={state?.listenbrainz.server}
         onClose={() => setTokenOpen(false)}
         onConnected={next => {
           setState(next);
