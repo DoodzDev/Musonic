@@ -57,9 +57,30 @@ pub async fn check(url: &reqwest::Url) -> Result<()> {
     Ok(())
 }
 
+/// Resolves host names for the podcast client and keeps only public addresses: a name that
+/// points inside connects to nothing, whether it is in a feed, reached through a redirect, or
+/// changed between [`check`] and the request. Literal addresses are not resolved: [`check`]
+/// and [`redirect_policy`] refuse the private ones.
+pub struct PublicResolver;
+
+impl reqwest::dns::Resolve for PublicResolver {
+    fn resolve(&self, name: reqwest::dns::Name) -> reqwest::dns::Resolving {
+        Box::pin(async move {
+            let public: Vec<std::net::SocketAddr> = tokio::net::lookup_host((name.as_str(), 0))
+                .await?
+                .filter(|a| is_public(a.ip()))
+                .collect();
+            if public.is_empty() {
+                return Err("address not on the public internet".into());
+            }
+            Ok(Box::new(public.into_iter()) as reqwest::dns::Addrs)
+        })
+    }
+}
+
 /// Redirects to `localhost` or to a literal private address are refused. A redirect to a host
-/// name is not resolved here (the policy cannot wait): hosts serving feeds and audio redirect
-/// to their CDN by name, and a name pointing inside would need a hostile public host first.
+/// name is followed (hosts serving feeds and audio redirect to their CDN by name); the name is
+/// then resolved by [`PublicResolver`], which refuses the ones pointing inside.
 pub fn redirect_policy() -> reqwest::redirect::Policy {
     reqwest::redirect::Policy::custom(|attempt| {
         if attempt.previous().len() >= 10 {
@@ -102,6 +123,16 @@ mod tests {
         for ip in ["145.241.161.65", "1.1.1.1", "2606:4700::1111"] {
             assert!(is_public(ip.parse().unwrap()), "{ip}");
         }
+    }
+
+    #[tokio::test]
+    async fn names_pointing_inside_resolve_to_nothing() {
+        use reqwest::dns::Resolve;
+        let inside = PublicResolver.resolve("localhost".parse().unwrap()).await;
+        assert!(
+            inside.is_err(),
+            "a redirect to this name would reach the server itself"
+        );
     }
 
     #[tokio::test]

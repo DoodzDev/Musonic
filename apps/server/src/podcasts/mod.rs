@@ -87,6 +87,7 @@ impl Podcasts {
                 ))
                 .timeout(Duration::from_secs(20))
                 .redirect(net::redirect_policy())
+                .dns_resolver(Arc::new(net::PublicResolver))
                 .build()?,
             searches: Arc::default(),
             directory_url: directory_url.to_owned(),
