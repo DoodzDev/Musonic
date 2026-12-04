@@ -99,6 +99,12 @@ pub fn enqueue(tx: &Transaction, user: &str, track: &str, at: i64) -> rusqlite::
     .execute(params![user, track, at])
 }
 
+/// The clock the outbox uses, for tests elsewhere in the crate.
+#[cfg(test)]
+pub fn tests_now() -> i64 {
+    now()
+}
+
 fn now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -660,45 +666,67 @@ impl Scrobbling {
                 _ => groups.push((user, service, sealed, vec![play])),
             }
         }
-        for (user, service, sealed, mut plays) in groups {
-            let secret = self.users.unseal(&sealed)?;
-            if service == "lastfm" {
-                // Too old for Last.fm: dropped rather than refused forever.
-                let (old, fresh): (Vec<Play>, Vec<Play>) = plays
-                    .into_iter()
-                    .partition(|p| at - p.played_at > LASTFM_MAX_AGE);
-                self.forget(old.iter().map(|p| p.id).collect()).await?;
-                plays = fresh;
-                if plays.is_empty() {
-                    continue;
-                }
+        for (user, service, sealed, plays) in groups {
+            // One account's trouble never holds back the others.
+            if let Err(e) = self.send_group(at, &user, &service, &sealed, plays).await {
+                tracing::warn!("scrobbling: {service}: {e:#}");
             }
-            let sent = match service.as_str() {
-                "listenbrainz" => {
-                    let kind = if plays.len() == 1 { "single" } else { "import" };
-                    self.listenbrainz_send(&secret, kind, &plays).await
-                }
-                "lastfm" => self.lastfm_scrobble(&secret, &plays).await,
-                _ => Err(SendError::Rejected("unknown service".into())),
-            };
-            let ids: Vec<i64> = plays.iter().map(|p| p.id).collect();
-            match sent {
-                Ok(()) => {
-                    self.forget(ids).await?;
-                    self.mark(&user, &service, None).await?;
-                }
-                Err(SendError::Rejected(msg)) => {
-                    tracing::warn!("scrobbling: {service} refused {} plays: {msg}", ids.len());
-                    self.forget(ids).await?;
-                }
-                Err(SendError::Refused(msg)) => {
-                    tracing::info!("scrobbling: {service} refused an account's token: {msg}");
-                    self.mark(&user, &service, Some(msg)).await?;
-                }
-                Err(SendError::Later(msg)) => {
-                    tracing::debug!("scrobbling: {service} later: {msg}");
-                    self.retry_later(&plays).await?;
-                }
+        }
+        Ok(())
+    }
+
+    /// Sends one batch of one account. A token the server can no longer read (its secret key
+    /// changed, or the database came back without it) stops this account only, until it
+    /// reconnects; its plays keep waiting.
+    async fn send_group(
+        &self,
+        at: i64,
+        user: &str,
+        service: &str,
+        sealed: &str,
+        mut plays: Vec<Play>,
+    ) -> anyhow::Result<()> {
+        let Ok(secret) = self.users.unseal(sealed) else {
+            tracing::warn!("scrobbling: {service}: an account's token can no longer be read");
+            let problem = "This server can no longer read the saved connection: connect again.";
+            return self.mark(user, service, Some(problem.to_owned())).await;
+        };
+        if service == "lastfm" {
+            // Too old for Last.fm: dropped rather than refused forever.
+            let (old, fresh): (Vec<Play>, Vec<Play>) = plays
+                .into_iter()
+                .partition(|p| at - p.played_at > LASTFM_MAX_AGE);
+            self.forget(old.iter().map(|p| p.id).collect()).await?;
+            plays = fresh;
+            if plays.is_empty() {
+                return Ok(());
+            }
+        }
+        let sent = match service {
+            "listenbrainz" => {
+                let kind = if plays.len() == 1 { "single" } else { "import" };
+                self.listenbrainz_send(&secret, kind, &plays).await
+            }
+            "lastfm" => self.lastfm_scrobble(&secret, &plays).await,
+            _ => Err(SendError::Rejected("unknown service".into())),
+        };
+        let ids: Vec<i64> = plays.iter().map(|p| p.id).collect();
+        match sent {
+            Ok(()) => {
+                self.forget(ids).await?;
+                self.mark(user, service, None).await?;
+            }
+            Err(SendError::Rejected(msg)) => {
+                tracing::warn!("scrobbling: {service} refused {} plays: {msg}", ids.len());
+                self.forget(ids).await?;
+            }
+            Err(SendError::Refused(msg)) => {
+                tracing::info!("scrobbling: {service} refused an account's token: {msg}");
+                self.mark(user, service, Some(msg)).await?;
+            }
+            Err(SendError::Later(msg)) => {
+                tracing::debug!("scrobbling: {service} later: {msg}");
+                self.retry_later(&plays).await?;
             }
         }
         Ok(())
