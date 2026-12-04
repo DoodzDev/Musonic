@@ -21,8 +21,10 @@
  *     a few failures in a row (no network) playback stops instead.
  *   - Offline, the native player only holds downloaded tracks; the others
  *     stay in the model and come back online. No Magic nor autoplay (E1).
+ *   - After a stream network error the engine asks the server itself until
+ *     it answers again: the app's ping loop does not run without a screen.
  * @author DoodzProg
- * @version 1.2.1
+ * @version 1.3.0
  * @license CC-BY-NC-4.0
  */
 import TrackPlayer, {RepeatMode as NativeRepeat} from '../player';
@@ -34,7 +36,7 @@ import {AppState} from 'react-native';
 import {configureClient, getActiveServer, getCoverArtUrl, getStreamUrl} from '../../api/client';
 import {getT} from '../../i18n';
 import {toast} from '../../components/ui/Toast';
-import {checkNow as checkServerNow} from '../connectivityService';
+import {isServerReachable} from '../connectivityService';
 import {useNetworkStore} from '../../store/networkStore';
 import {fetchAutoplayTracks, toRNTPTrack} from '../playerActions';
 import {fetchMagicSuggestions} from './magic';
@@ -71,6 +73,10 @@ const MAX_FAILURES = 3;
  */
 const FAILURES_RESET_MS = 3000;
 let failuresReset: ReturnType<typeof setTimeout> | null = null;
+/** Between two server checks while `networkDown`. */
+const NETWORK_RETRY_MS = 5000;
+let networkRetry: ReturnType<typeof setTimeout> | null = null;
+let networkChecking = false;
 /** Zones emptied by the last "Clear queue", kept for its Undo. */
 let cleared: {currentKey: string; userQueue: Track[]; upcoming: Track[]; autoplay: Track[]} | null = null;
 /** Unique even across restarts (restored entries keep their ids). */
@@ -123,6 +129,36 @@ function nativeOrder(): Track[] {
 
 function isOffline(): boolean {
   return useSettingsStore.getState().isOfflineMode || networkDown;
+}
+
+/**
+ * While `networkDown`: asks the server now, then every few seconds, until it answers; every
+ * track can then play again. Nothing else ends that state when the app has no screen (the
+ * car started the player alone): only downloaded tracks played until the app was restarted.
+ * Timers stop in the background while nothing plays, so a Next, a Previous or a track that
+ * starts ask again at once.
+ */
+function watchNetwork(): void {
+  if (networkRetry) {
+    clearTimeout(networkRetry);
+    networkRetry = null;
+  }
+  if (!networkDown || networkChecking) return;
+  networkChecking = true;
+  isServerReachable()
+    .catch(() => false)
+    .then(reachable => {
+      networkChecking = false;
+      if (!networkDown) return;
+      if (reachable) {
+        playbackEngine.onNetworkBack();
+        return;
+      }
+      networkRetry = setTimeout(() => {
+        networkRetry = null;
+        watchNetwork();
+      }, NETWORK_RETRY_MS);
+    });
 }
 
 /** Stream errors caused by the network, not by the track itself. */
@@ -396,6 +432,7 @@ export const playbackEngine = {
 
   next(): Promise<void> {
     if (!active) return Promise.resolve();
+    watchNetwork();
     return run('next', async () => {
       const expected = nativeOrder()[0];
       const result = Q.next(state, modes(), Math.random, isPlayable);
@@ -418,6 +455,7 @@ export const playbackEngine = {
   /** Previous (C1-C3); `always` skips the 3-second restart rule. */
   previous(always = false): Promise<void> {
     if (!active) return Promise.resolve();
+    watchNetwork();
     return run('previous', async () => {
       const {position} = await native(TrackPlayer.getProgress());
       const result = Q.previous(state, position, always);
@@ -487,6 +525,7 @@ export const playbackEngine = {
 
   /** A track really plays: the unplayable-track counter starts again (E4). */
   onPlaying(): void {
+    watchNetwork();
     if (failuresReset) clearTimeout(failuresReset);
     failuresReset = setTimeout(() => {
       failuresReset = null;
@@ -513,9 +552,7 @@ export const playbackEngine = {
       const network = isNetworkError(code);
       if (network) {
         networkDown = true;
-        checkServerNow().then(reachable => {
-          if (reachable) playbackEngine.onNetworkBack();
-        });
+        watchNetwork();
       } else {
         failures++;
       }

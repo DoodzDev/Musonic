@@ -181,3 +181,46 @@ async fn a_checked_password_is_remembered_until_it_changes() {
     );
     assert!(ok(u.check_password("ana", "second password").await));
 }
+
+/// An unknown account costs the same password check as a real one; that check must not run
+/// on the thread serving requests (a flood of sign-in attempts froze every other request).
+#[tokio::test]
+async fn unknown_accounts_are_checked_off_the_request_thread() {
+    let u = users(false);
+    let check = u.check_password("nobody", "some password");
+    // On this single-threaded runtime, a check done in place would finish before the
+    // timeout is even looked at.
+    let in_place = tokio::time::timeout(std::time::Duration::from_micros(1), check).await;
+    assert!(in_place.is_err(), "the check ran on the request thread");
+    assert_eq!(
+        u.check_password("nobody", "some password")
+            .await
+            .unwrap()
+            .unwrap_err(),
+        AuthError::WrongCredentials
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn many_sign_ins_at_once_wait_their_turn() {
+    let u = users(false);
+    u.create("Doodz", "correct horse", false).await.unwrap();
+    let slots = hashing_slots();
+    let checks = (0..slots * 4).map(|i| {
+        let u = u.clone();
+        tokio::spawn(async move { u.check_password("Doodz", &format!("guess {i}")).await })
+    });
+    let mut most = 0;
+    let checks: Vec<_> = checks.collect();
+    while checks.iter().any(|c| !c.is_finished()) {
+        most = most.max(slots - u.hashing.available_permits());
+        tokio::task::yield_now().await;
+    }
+    assert!(most <= slots, "{most} checks at once for {slots} slots");
+    for c in checks {
+        assert_eq!(
+            c.await.unwrap().unwrap().unwrap_err(),
+            AuthError::WrongCredentials
+        );
+    }
+}

@@ -61,6 +61,17 @@ pub struct Users {
     /// Keep an encrypted copy of passwords for the Subsonic `t` + `s` auth.
     pub legacy_auth: bool,
     verified: Arc<Verified>,
+    /// Password checks running at once ([`hashing_slots`]).
+    hashing: Arc<tokio::sync::Semaphore>,
+}
+
+/// How many passwords are checked at once. Each check takes tens of milliseconds of a core
+/// and 19 MiB: without a bound, sign-in attempts sent in bulk (no account needed) would take
+/// every core and the memory, and the music would stop for everyone.
+fn hashing_slots() -> usize {
+    std::thread::available_parallelism()
+        .map_or(1, |n| n.get() / 2)
+        .clamp(1, 4)
 }
 
 /// Passwords checked recently. Subsonic clients send the password with every request (each
@@ -190,7 +201,16 @@ impl Users {
             secrets: Arc::new(secrets),
             legacy_auth,
             verified: Arc::new(Verified::new()),
+            hashing: Arc::new(tokio::sync::Semaphore::new(hashing_slots())),
         }
+    }
+
+    /// Checks a password against a stored hash on a blocking thread, a few at a time: the
+    /// threads that serve requests never wait for it.
+    async fn verify(&self, password: &str, hash: &str) -> Result<bool> {
+        let _slot = self.hashing.acquire().await?;
+        let (password, hash) = (password.to_owned(), hash.to_owned());
+        Ok(tokio::task::spawn_blocking(move || verify_password(&password, &hash)).await?)
     }
 
     pub async fn count(&self) -> Result<i64> {
@@ -344,16 +364,15 @@ impl Users {
     ) -> Result<Result<User, AuthError>> {
         let Some((user, hash, _)) = self.credentials(username).await? else {
             // Same work as a real check, so timing does not tell which usernames exist.
-            let _ = verify_password(
+            self.verify(
                 password,
                 "$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHQ$aGFzaGhhc2hoYXNoaGFzaA",
-            );
+            )
+            .await?;
             return Ok(Err(AuthError::WrongCredentials));
         };
         if !self.verified.knows(&user.id, &hash, password) {
-            let (pw, stored) = (password.to_owned(), hash.clone());
-            let ok = tokio::task::spawn_blocking(move || verify_password(&pw, &stored)).await?;
-            if !ok {
+            if !self.verify(password, &hash).await? {
                 return Ok(Err(AuthError::WrongCredentials));
             }
             self.verified.remember(&user.id, &hash, password);
@@ -376,6 +395,9 @@ impl Users {
             return Ok(Err(AuthError::TokenAuthUnavailable));
         }
         let Some((user, _, legacy)) = self.credentials(username).await? else {
+            // The same work as for a real account, so the time taken does not tell which
+            // account names exist.
+            std::hint::black_box(md5_hex(&format!("{token}{salt}")));
             return Ok(Err(AuthError::WrongCredentials));
         };
         let Some(sealed) = legacy else {

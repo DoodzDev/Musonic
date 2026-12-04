@@ -188,6 +188,43 @@ function LastfmKeyModal({ onClose, onSaved }: { onClose: () => void; onSaved: ()
   );
 }
 
+type ListenBrainzServer = { url: string; custom: boolean };
+
+function ListenBrainzModal({ current, onClose, onSaved }: { current: ListenBrainzServer; onClose: () => void; onSaved: () => void }) {
+  const [url, setUrl] = useState(current.custom ? current.url : '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const l = t.listenbrainz;
+  const send = (value: string) => {
+    setBusy(true);
+    setError(null);
+    api('/v1/admin/scrobbling/listenbrainz', { method: 'PUT', body: { url: value } })
+      .then(() => {
+        onSaved();
+        onClose();
+      })
+      .catch((e: ApiError) => setError(e.message))
+      .finally(() => setBusy(false));
+  };
+  const ready = url.trim() !== '' && !busy;
+  return (
+    <Modal title={l.modalTitle} onClose={onClose}>
+      <p className="muted small">{l.help}</p>
+      <div className="field">
+        <label>{l.url}</label>
+        <input className="input" type="url" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://lb.example.com/apis/listenbrainz" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ready && send(url)} autoFocus />
+      </div>
+      <p className="note">{l.reconnect}</p>
+      <ErrorLine error={error} />
+      <div className="actions">
+        {current.custom && <button className="btn ghost" disabled={busy} onClick={() => send('')}>{l.usePublic}</button>}
+        <button className="btn ghost" onClick={onClose}>{t.common.cancel}</button>
+        <button className="btn primary" disabled={!ready} onClick={() => send(url)}>{busy ? t.imports.credChecking : t.imports.credSave}</button>
+      </div>
+    </Modal>
+  );
+}
+
 type PodcastStatus = { indexConfigured: boolean; shows: number; episodes: number };
 
 export function ImportsPage() {
@@ -203,6 +240,8 @@ export function ImportsPage() {
   const [youtubeKey, setYoutubeKey] = useState(false);
   const [lastfm, setLastfm] = useState<boolean | null>(null);
   const [lastfmKey, setLastfmKey] = useState(false);
+  const [listenbrainz, setListenbrainz] = useState<ListenBrainzServer | null>(null);
+  const [listenbrainzEdit, setListenbrainzEdit] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const settings = useServerSettings();
@@ -211,6 +250,7 @@ export function ImportsPage() {
     api<PodcastStatus>('/v1/admin/podcasts').then(setPodcasts).catch(() => setPodcasts(null));
     api<{ youtubeKeyConfigured: boolean }>('/v1/admin/imports/youtube').then((s) => setYoutube(s.youtubeKeyConfigured)).catch(() => setYoutube(null));
     api<{ lastfmConfigured: boolean }>('/v1/admin/scrobbling/lastfm').then((s) => setLastfm(s.lastfmConfigured)).catch(() => setLastfm(null));
+    api<ListenBrainzServer>('/v1/admin/scrobbling/listenbrainz').then(setListenbrainz).catch(() => setListenbrainz(null));
     const q = new URLSearchParams({ limit: String(limit) });
     if (state !== 'all') q.set('state', state);
     if (search.trim()) q.set('q', search.trim());
@@ -367,8 +407,18 @@ export function ImportsPage() {
             </div>
             <button className="btn sm" style={{ marginLeft: 'auto' }} onClick={() => setLastfmKey(true)}>{lastfm ? t.lastfm.change : t.lastfm.add}</button>
           </div>
+          {listenbrainz && (
+            <div className="list-item">
+              <div className="small">
+                <b>{t.listenbrainz.name}</b>
+                <div className="muted">{listenbrainz.custom ? t.listenbrainz.custom(listenbrainz.url) : t.listenbrainz.public}</div>
+              </div>
+              <button className="btn sm" style={{ marginLeft: 'auto' }} onClick={() => setListenbrainzEdit(true)}>{t.listenbrainz.change}</button>
+            </div>
+          )}
         </div>
       )}
+      {listenbrainzEdit && listenbrainz && <ListenBrainzModal current={listenbrainz} onClose={() => setListenbrainzEdit(false)} onSaved={() => { setNotice(t.listenbrainz.saved); load(); }} />}
       {lastfmKey && <LastfmKeyModal onClose={() => setLastfmKey(false)} onSaved={() => { setNotice(t.lastfm.saved); load(); }} />}
       {youtubeKey && <YouTubeKeyModal onClose={() => setYoutubeKey(false)} onSaved={() => { setNotice(t.youtube.saved); load(); }} />}
       {indexKey && <PodcastIndexModal onClose={() => setIndexKey(false)} onSaved={() => { setNotice(t.podcasts.saved); load(); }} />}

@@ -20,9 +20,11 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   onConnected: (state: ScrobblingState) => void;
+  /** Host of the self-hosted ListenBrainz the server uses, or none for listenbrainz.org. */
+  server?: string | null;
 };
 
-export default function ListenBrainzTokenModal({visible, onClose, onConnected}: Props) {
+export default function ListenBrainzTokenModal({visible, onClose, onConnected, server}: Props) {
   const t = useT();
   const s = t.settings.scrobbling;
   const [token, setToken] = useState('');
@@ -53,7 +55,7 @@ export default function ListenBrainzTokenModal({visible, onClose, onConnected}: 
       <KeyboardAvoidingView style={styles.wrap} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <SafeAreaView style={styles.sheet} edges={['bottom']}>
           <Text variant="title3" style={styles.title}>{s.listenbrainzTitle}</Text>
-          <Text variant="footnote" color="textSecondary">{s.tokenHint}</Text>
+          <Text variant="footnote" color="textSecondary">{server ? s.tokenHintServer(server) : s.tokenHint}</Text>
           <TextField
             label={s.token}
             value={token}

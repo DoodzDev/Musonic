@@ -23,6 +23,8 @@ Cette page explique comment envoyer ce que vous écoutez dans Musonic à votre c
 
    Sur [listenbrainz.org](https://listenbrainz.org), connectez-vous, ouvrez le menu de votre profil → **Settings**, et copiez le **User token**. C'est un long code : gardez-le comme un mot de passe.
 
+   Si votre administrateur a configuré un ListenBrainz auto-hébergé, Musonic indique ce serveur sous le champ du jeton : prenez plutôt le jeton qu'il vous donne.
+
 2. **Ouvrez les réglages de Musonic.**
 
    <Tabs syncKey="client">
@@ -72,7 +74,7 @@ Last.fm refuse les écoutes de plus de 14 jours : celles encore en attente aprè
 
 ## Pour les administrateurs : configurer Last.fm
 
-Last.fm demande une clé d'API par serveur. ListenBrainz n'a besoin de rien côté serveur.
+Last.fm demande une clé d'API par serveur. ListenBrainz n'a besoin de rien côté serveur, sauf si vous [utilisez votre propre serveur](#pour-les-administrateurs--utiliser-un-listenbrainz-auto-hébergé).
 
 <Steps>
 
@@ -82,7 +84,7 @@ Last.fm demande une clé d'API par serveur. ListenBrainz n'a besoin de rien côt
 
 2. **Ajoutez-les dans la console.**
 
-   Ouvrez la console → **Imports** → **Scrobbling Last.fm** → **Ajouter la clé**, collez la clé d'API et le secret partagé, puis **Enregistrer**. Le serveur les teste auprès de Last.fm avant de les garder ; le secret est stocké chiffré et n'est plus jamais affiché.
+   Ouvrez la console → **Imports** → **Scrobbling** → **Ajouter la clé**, collez la clé d'API et le secret partagé, puis **Enregistrer**. Le serveur les teste auprès de Last.fm avant de les garder ; le secret est stocké chiffré et n'est plus jamais affiché.
 
 3. **Prévenez vos utilisateurs.**
 
@@ -93,6 +95,28 @@ Last.fm demande une clé d'API par serveur. ListenBrainz n'a besoin de rien côt
 <Aside type="tip" title="Derrière un proxy">
 Last.fm renvoie le navigateur vers l'adresse que l'appli utilise pour votre serveur (`https://music.example.com/v1/scrobbling/lastfm/callback`). Elle doit être joignable depuis le navigateur, comme elle l'est déjà pour les applis.
 </Aside>
+
+## Pour les administrateurs : utiliser un ListenBrainz auto-hébergé
+
+Par défaut, les écoutes partent vers listenbrainz.org. Si vous faites tourner un serveur qui parle l'API de ListenBrainz (votre propre ListenBrainz, ou un serveur de scrobbling compatible), Musonic peut les y envoyer à la place.
+
+<Steps>
+
+1. **Trouvez l'adresse de son API ListenBrainz.**
+
+   C'est la partie avant `/1/submit-listens`. Par exemple, si le serveur reçoit les écoutes sur `https://lb.example.com/apis/listenbrainz/1/submit-listens`, l'adresse est `https://lb.example.com/apis/listenbrainz`. Un `/` ou un `/1` à la fin ne gêne pas : Musonic les retire.
+
+2. **Indiquez-la dans la console.**
+
+   Ouvrez la console → **Imports** → **Scrobbling** → **Serveur ListenBrainz** → **Changer de serveur**, collez l'adresse, puis **Enregistrer**. Le serveur vérifie que l'API répond à cette adresse (`/1/validate-token`) avant de la garder. L'adresse doit commencer par `http://` ou `https://`, et ne contenir ni nom, ni mot de passe, ni `?`.
+
+3. **Demandez à vos utilisateurs de se reconnecter.**
+
+   Chaque compte colle le jeton donné par votre serveur, comme dans [Connecter ListenBrainz](#connecter-listenbrainz) ; Musonic affiche le nom de votre serveur sous le champ du jeton. Un jeton de listenbrainz.org est refusé par un autre serveur : ces comptes affichent **Refusé : reconnectez-vous**, et leurs écoutes attendent qu'ils le fassent.
+
+</Steps>
+
+Pour revenir à listenbrainz.org, rouvrez **Changer de serveur** et choisissez **Revenir au serveur public**.
 
 ## Pour aller plus loin
 

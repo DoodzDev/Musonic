@@ -125,6 +125,8 @@ async fn blocked(State(state): State<AppState>, auth: Auth) -> Reply {
 #[derive(Deserialize)]
 struct Unblock {
     addr: String,
+    /// Empty: the address was refused for every account.
+    #[serde(default)]
     username: String,
 }
 

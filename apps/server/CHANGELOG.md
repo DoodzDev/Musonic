@@ -10,6 +10,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-04
+
+### Added
+- **ListenBrainz on a server of your own** ([#13](https://github.com/DoodzDev/Musonic/issues/13)):
+  an administrator can send the plays to a self-hosted server that speaks the ListenBrainz API
+  instead of listenbrainz.org (console → Imports → Scrobbling → ListenBrainz server). Paste the
+  address of its API, such as `https://lb.example.com/apis/listenbrainz`; a trailing `/` or `/1`
+  is dropped. The server checks that the API answers there before keeping it, uses it both to
+  check tokens and to send plays, and tells the apps which server to take a token from. An empty
+  address goes back to listenbrainz.org. New routes: `GET`/`PUT /v1/admin/scrobbling/listenbrainz`.
+
+### Security
+- **An address that tries many accounts is blocked for all of them.** Wrong passwords were only
+  counted per account: one address could try a password on as many account names as it liked.
+  After 30 different wrong passwords on any accounts, an address is now refused for every
+  account for 15 minutes (*every account* in Devices and security, where it can be unblocked).
+  The table of failures has a fixed size, and a token sign-in on an unknown account takes as long
+  as on a real one.
+- **Sign-in attempts sent in bulk no longer slow the server down.** Each attempt on an unknown
+  account checked a password on the threads that serve every request: a few dozen at once, with
+  no account needed, were enough to stall the music for everyone. Passwords are now checked
+  apart, a few at a time.
+- **Podcasts: a host name pointing inside the network is refused**, also when it is reached
+  through a redirect or changes after it was checked. A hostile feed could make the server read
+  an address only the server can reach.
+
+### Fixed
+- **Scrobbling: an account whose saved connection can no longer be read stops alone.** After the
+  server's secret key changed (or a database restored without it), one such account stopped the
+  sending for everyone, with nothing shown. It now shows « connect again », its plays wait, and
+  the other accounts go on.
+- **Temporary stream files left by a hard stop** (power cut, killed container) are removed when
+  the server starts.
+
 ## [1.3.1] - 2026-11-13
 
 ### Fixed

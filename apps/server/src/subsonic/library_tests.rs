@@ -2626,3 +2626,172 @@ async fn plays_go_to_listenbrainz_and_lastfm() {
         false
     );
 }
+
+#[tokio::test]
+async fn listenbrainz_can_point_at_a_self_hosted_server() {
+    use crate::scrobbling::Scrobbling;
+    use axum::{Json, http::HeaderMap, routing::get};
+    use serde_json::json;
+    let lib = library("scrobbling-self-hosted").await;
+    // A compatible server behind a path prefix, as a reverse proxy serves it.
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    let app = axum::Router::new().route(
+        "/apis/listenbrainz/1/validate-token",
+        get(|h: HeaderMap| async move {
+            let good = h.get("authorization").and_then(|v| v.to_str().ok()) == Some("Token mine");
+            Json(json!({ "valid": good, "user_name": "doodz-self" }))
+        }),
+    );
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let make = || {
+        Scrobbling::with_urls(
+            lib.st.db.clone(),
+            lib.st.users.clone(),
+            "http://127.0.0.1:9",
+            "http://127.0.0.1:9/lastfm",
+            "https://www.last.fm/api/auth/",
+        )
+        .unwrap()
+    };
+    let scrobbling = make();
+    assert!(!scrobbling.listenbrainz_custom());
+
+    // A wrong path, a refused address: nothing changes.
+    assert!(
+        scrobbling
+            .set_listenbrainz_url(&format!("{base}/wrong"))
+            .await
+            .is_err()
+    );
+    assert!(
+        scrobbling
+            .set_listenbrainz_url("ftp://example.com")
+            .await
+            .is_err()
+    );
+    assert_eq!(scrobbling.listenbrainz_url(), "http://127.0.0.1:9");
+
+    // The address as an admin pastes it, with the API version and a slash.
+    scrobbling
+        .set_listenbrainz_url(&format!("{base}/apis/listenbrainz/1/"))
+        .await
+        .unwrap();
+    assert_eq!(
+        scrobbling.listenbrainz_url(),
+        format!("{base}/apis/listenbrainz")
+    );
+    assert!(scrobbling.listenbrainz_custom());
+
+    // Tokens are checked there, and users see which server to take theirs from.
+    let user: String = lib
+        .st
+        .db
+        .call(|c| {
+            Ok(
+                c.query_row("SELECT id FROM user WHERE username = 'Doodz'", [], |r| {
+                    r.get(0)
+                })?,
+            )
+        })
+        .await
+        .unwrap();
+    let user = user.as_str();
+    assert_eq!(
+        scrobbling.connect_listenbrainz(user, "mine").await.unwrap(),
+        "doodz-self"
+    );
+    assert!(
+        scrobbling
+            .connect_listenbrainz(user, "other")
+            .await
+            .is_err()
+    );
+    let status = scrobbling.status(user).await.unwrap();
+    assert_eq!(status["listenbrainz"]["server"], "127.0.0.1");
+    assert_eq!(status["listenbrainz"]["name"], "doodz-self");
+
+    // Kept across restarts.
+    let after_restart = make();
+    after_restart.load_listenbrainz_url().await;
+    assert_eq!(
+        after_restart.listenbrainz_url(),
+        format!("{base}/apis/listenbrainz")
+    );
+
+    // An empty address goes back to the default, also after a restart.
+    after_restart.set_listenbrainz_url("  ").await.unwrap();
+    assert!(!after_restart.listenbrainz_custom());
+    assert!(after_restart.status(user).await.unwrap()["listenbrainz"]["server"].is_null());
+    let again = make();
+    again.load_listenbrainz_url().await;
+    assert_eq!(again.listenbrainz_url(), "http://127.0.0.1:9");
+}
+
+#[tokio::test]
+async fn an_unreadable_token_stops_only_its_own_account() {
+    use crate::scrobbling::Scrobbling;
+    let mut lib = library("scrobbling-unreadable").await;
+    let (base, fake) = fake_scrobble_services().await;
+    let scrobbling = Arc::new(
+        Scrobbling::with_urls(
+            lib.st.db.clone(),
+            lib.st.users.clone(),
+            &base,
+            &format!("{base}/lastfm"),
+            "https://www.last.fm/api/auth/",
+        )
+        .unwrap(),
+    );
+    lib.st.scrobbling = scrobbling.clone();
+    lib.app = router(lib.st.clone());
+    let user: String = lib
+        .st
+        .db
+        .call(|c| {
+            Ok(
+                c.query_row("SELECT id FROM user WHERE username = 'Doodz'", [], |r| {
+                    r.get(0)
+                })?,
+            )
+        })
+        .await
+        .unwrap();
+    scrobbling.set_lastfm_app("KEY", "SECRET").await.unwrap();
+    scrobbling
+        .connect_listenbrainz(&user, "good")
+        .await
+        .unwrap();
+    // Last.fm comes first in the sending order, with a session sealed by another key.
+    let u = user.clone();
+    lib.st
+        .db
+        .call(move |c| {
+            c.execute(
+                "INSERT INTO scrobble_account(user_id, service, name, secret)
+                 VALUES (?1, 'lastfm', 'doodz-lfm', 'sealed-by-another-key')",
+                [&u],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let song = lib.song_id("hoppipolla").await;
+    lib.get(&format!(
+        "scrobble?id={song}&submission=true&time={}",
+        (crate::scrobbling::tests_now() - 60) * 1000
+    ))
+    .await;
+
+    scrobbling.send_due().await.unwrap();
+    assert_eq!(
+        fake.listens.lock().unwrap().len(),
+        1,
+        "ListenBrainz still sent"
+    );
+    let status = scrobbling.status(&user).await.unwrap();
+    assert!(status["lastfm"]["problem"].is_string());
+    assert_eq!(status["lastfm"]["pending"], 1, "its play keeps waiting");
+    assert!(status["listenbrainz"]["problem"].is_null());
+    assert_eq!(status["listenbrainz"]["pending"], 0);
+}

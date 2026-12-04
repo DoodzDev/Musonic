@@ -61,7 +61,7 @@ curl "https://music.example.com/rest/ping?apiKey=<key>&c=my-script&f=json"
 ```
 
 <Aside type="note">
-After 10 different wrong passwords for one account from one address, that address is refused for that account for 15 minutes, even with the right password. Retrying the same wrong password does not count again. The address is taken from `CF-Connecting-IP`, else `X-Forwarded-For`, else the connection.
+After 10 different wrong passwords for one account from one address, that address is refused for that account for 15 minutes, even with the right password. After 30 different wrong passwords from one address on any accounts together, it is refused for every account for 15 minutes. Retrying the same wrong password does not count again. The address is taken from `CF-Connecting-IP`, else `X-Forwarded-For`, else the connection.
 </Aside>
 
 A suspended account gets error `50` with the message "This account is suspended".

@@ -234,7 +234,7 @@ The Playback screen checks ffmpeg once per start: restart the server after insta
 |---|---|---|
 | A short page "Musonic Server is running" | The console files are not found. The logs say `no administration console installed`. | With the downloaded program, keep the `admin/` folder next to `musonic-server`, or set `MUSONIC_ADMIN_DIR`. The Docker image has it. |
 | "Wrong name or password." | The name or password is wrong. | Check both (the password is case-sensitive, the name is not). See [Forgot the administrator password](#forgot-the-administrator-password). |
-| "too many failed attempts, try again later" | 10 different wrong passwords from your address for this account: blocked for 15 minutes. | Wait 15 minutes, or have another administrator click **Unblock** in Devices and security. |
+| "too many failed attempts, try again later" | 10 different wrong passwords from your address for this account (or 30 on any accounts): blocked for 15 minutes. | Wait 15 minutes, or have another administrator click **Unblock** in Devices and security. |
 | "This account is suspended" | The account was suspended. | Another administrator turns **Active account** back on. |
 | "You are not an administrator" | This account is a user. | Sign in with an administrator account, or have one change its role. |
 | Nothing loads from another computer | The server is only reachable from its machine. | See [The phone cannot reach the server](#the-phone-or-another-computer-cannot-reach-the-server). |

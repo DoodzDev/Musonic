@@ -2,12 +2,13 @@
  * @file connectivityService.ts
  * @description Background polling service that pings the active Subsonic server
  *   every 15 s and updates networkStore.isOffline. Used by ConnectivityMonitor
- *   and the Home screen auto-recovery logic. `checkNow` runs a check at once
- *   (the playback engine calls it on a stream network error). A server that
- *   answers but refuses the account sends it back to sign in (ADR-021)
- *   instead of switching to offline mode.
+ *   and the Home screen auto-recovery logic. `checkNow` runs a check at once.
+ *   `isServerReachable` is the playback engine's check after a stream network
+ *   error: it also works while the loop is stopped (no screen: the car started
+ *   the player alone). A server that answers but refuses the account sends it
+ *   back to sign in (ADR-021) instead of switching to offline mode.
  * @author DoodzProg
- * @version 1.7.1
+ * @version 1.8.0
  * @license CC-BY-NC-4.0
  */
 import {getActiveServer, pingServer, PingError, reportAuthProblem} from '../api/client';
@@ -127,6 +128,23 @@ export function start(): () => void {
 export function checkNow(): Promise<boolean> {
   if (timerId) clearTimeout(timerId);
   return tick();
+}
+
+/**
+ * Whether the server answers now. With the loop running it is the usual check (offline mode
+ * follows it). Without it (the app has no screen: Android Auto started the player alone) the
+ * server is asked directly and nothing else changes.
+ */
+export async function isServerReachable(): Promise<boolean> {
+  if (active) return checkNow();
+  const server = getActiveServer();
+  if (!server) return false;
+  try {
+    await withTimeout(pingServer(server), PING_TIMEOUT_MS);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function stop() {
