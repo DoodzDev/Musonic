@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-04
+
 ### Added
 - **ListenBrainz on a server of your own** ([#13](https://github.com/DoodzDev/Musonic/issues/13)):
   an administrator can send the plays to a self-hosted server that speaks the ListenBrainz API
