@@ -395,6 +395,9 @@ impl Users {
             return Ok(Err(AuthError::TokenAuthUnavailable));
         }
         let Some((user, _, legacy)) = self.credentials(username).await? else {
+            // The same work as for a real account, so the time taken does not tell which
+            // account names exist.
+            std::hint::black_box(md5_hex(&format!("{token}{salt}")));
             return Ok(Err(AuthError::WrongCredentials));
         };
         let Some(sealed) = legacy else {

@@ -2,6 +2,6 @@
 
 export type Blocked = { addr: string, 
 /**
- * The account tried (lower case).
+ * The account tried (lower case); empty when the address is refused for every account.
  */
 username: string, tries: number, until: number, };

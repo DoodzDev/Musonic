@@ -2727,3 +2727,71 @@ async fn listenbrainz_can_point_at_a_self_hosted_server() {
     again.load_listenbrainz_url().await;
     assert_eq!(again.listenbrainz_url(), "http://127.0.0.1:9");
 }
+
+#[tokio::test]
+async fn an_unreadable_token_stops_only_its_own_account() {
+    use crate::scrobbling::Scrobbling;
+    let mut lib = library("scrobbling-unreadable").await;
+    let (base, fake) = fake_scrobble_services().await;
+    let scrobbling = Arc::new(
+        Scrobbling::with_urls(
+            lib.st.db.clone(),
+            lib.st.users.clone(),
+            &base,
+            &format!("{base}/lastfm"),
+            "https://www.last.fm/api/auth/",
+        )
+        .unwrap(),
+    );
+    lib.st.scrobbling = scrobbling.clone();
+    lib.app = router(lib.st.clone());
+    let user: String = lib
+        .st
+        .db
+        .call(|c| {
+            Ok(
+                c.query_row("SELECT id FROM user WHERE username = 'Doodz'", [], |r| {
+                    r.get(0)
+                })?,
+            )
+        })
+        .await
+        .unwrap();
+    scrobbling.set_lastfm_app("KEY", "SECRET").await.unwrap();
+    scrobbling
+        .connect_listenbrainz(&user, "good")
+        .await
+        .unwrap();
+    // Last.fm comes first in the sending order, with a session sealed by another key.
+    let u = user.clone();
+    lib.st
+        .db
+        .call(move |c| {
+            c.execute(
+                "INSERT INTO scrobble_account(user_id, service, name, secret)
+                 VALUES (?1, 'lastfm', 'doodz-lfm', 'sealed-by-another-key')",
+                [&u],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let song = lib.song_id("hoppipolla").await;
+    lib.get(&format!(
+        "scrobble?id={song}&submission=true&time={}",
+        (crate::scrobbling::tests_now() - 60) * 1000
+    ))
+    .await;
+
+    scrobbling.send_due().await.unwrap();
+    assert_eq!(
+        fake.listens.lock().unwrap().len(),
+        1,
+        "ListenBrainz still sent"
+    );
+    let status = scrobbling.status(&user).await.unwrap();
+    assert!(status["lastfm"]["problem"].is_string());
+    assert_eq!(status["lastfm"]["pending"], 1, "its play keeps waiting");
+    assert!(status["listenbrainz"]["problem"].is_null());
+    assert_eq!(status["listenbrainz"]["pending"], 0);
+}

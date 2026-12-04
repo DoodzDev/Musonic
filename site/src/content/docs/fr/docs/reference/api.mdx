@@ -61,7 +61,7 @@ curl "https://music.example.com/rest/ping?apiKey=<clé>&c=mon-script&f=json"
 ```
 
 <Aside type="note">
-Après 10 mots de passe faux différents pour un même compte depuis une même adresse, cette adresse est refusée pour ce compte pendant 15 minutes, même avec le bon mot de passe. Réessayer le même mauvais mot de passe ne compte pas deux fois. L'adresse est prise dans `CF-Connecting-IP`, sinon `X-Forwarded-For`, sinon la connexion.
+Après 10 mots de passe faux différents pour un même compte depuis une même adresse, cette adresse est refusée pour ce compte pendant 15 minutes, même avec le bon mot de passe. Après 30 mots de passe faux différents depuis une même adresse, tous comptes confondus, elle est refusée pour tous les comptes pendant 15 minutes. Réessayer le même mauvais mot de passe ne compte pas deux fois. L'adresse est prise dans `CF-Connecting-IP`, sinon `X-Forwarded-For`, sinon la connexion.
 </Aside>
 
 Un compte suspendu reçoit l'erreur `50` avec le message « This account is suspended ».
