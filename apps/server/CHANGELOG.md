@@ -32,6 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   account checked a password on the threads that serve every request: a few dozen at once, with
   no account needed, were enough to stall the music for everyone. Passwords are now checked
   apart, a few at a time.
+- **`url` updated to 2.5.9** ([RUSTSEC-2026-0592](https://rustsec.org/advisories/RUSTSEC-2026-0592):
+  a stack overflow on nested `blob:` addresses; Musonic does not call the affected function).
 - **Podcasts: a host name pointing inside the network is refused**, also when it is reached
   through a redirect or changes after it was checked. A hostile feed could make the server read
   an address only the server can reach.
