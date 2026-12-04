@@ -129,6 +129,11 @@ pub fn init_tracing() {
 pub async fn run(mut config: Config, mut ext: Extensions) -> Result<()> {
     std::fs::create_dir_all(&config.data_dir)
         .with_context(|| format!("creating {}", config.data_dir.display()))?;
+    // Stream files of a hard stop (power cut, killed container) would stay for ever.
+    let leftovers = stream::remove_leftover_parts(&config.data_dir.join("tmp/streams"));
+    if leftovers > 0 {
+        tracing::info!(files = leftovers, "removed leftover stream files");
+    }
     let db = Db::open(&config.data_dir.join("musonic.db"))?;
     // Settings changed in the console go over the configuration.
     config = db

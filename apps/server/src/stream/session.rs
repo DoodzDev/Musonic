@@ -276,9 +276,56 @@ impl SessionManager {
     }
 }
 
+/// Removes the temporary stream files a hard stop left behind (`*.part` directly in `dir`,
+/// nothing else). Called once at start, before any session can open one. Returns how many.
+pub fn remove_leftover_parts(dir: &Path) -> usize {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return 0;
+    };
+    entries
+        .flatten()
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        .filter(|e| e.path().extension().is_some_and(|x| x == "part"))
+        .filter(|e| std::fs::remove_file(e.path()).is_ok())
+        .count()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn leftover_parts_are_removed_and_nothing_else() {
+        let dir = std::env::temp_dir().join(format!("musonic-parts-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        for f in [
+            "a.mp3.part",
+            "b.flac.part",
+            "keep.mp3",
+            "part",
+            "sub/c.part",
+        ] {
+            std::fs::write(dir.join(f), b"x").unwrap();
+        }
+        assert_eq!(remove_leftover_parts(&dir), 2);
+        let mut left: Vec<String> = walk(&dir);
+        left.sort();
+        assert_eq!(left, ["keep.mp3", "part", "sub", "sub/c.part"]);
+        assert_eq!(remove_leftover_parts(&dir.join("missing")), 0);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn walk(dir: &Path) -> Vec<String> {
+        let mut out = Vec::new();
+        for e in std::fs::read_dir(dir).unwrap().flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if e.file_type().unwrap().is_dir() {
+                out.extend(walk(&e.path()).into_iter().map(|n| format!("{name}/{n}")));
+            }
+            out.push(name);
+        }
+        out
+    }
     use async_trait::async_trait;
     use std::sync::atomic::AtomicU32;
 
