@@ -86,6 +86,7 @@ object MusonicPlayback {
 
   /** End of a crossfade: [next], already playing the next track, becomes the session's player. */
   fun takeOver(next: ExoPlayer) {
+    remotePlayer = null
     player?.removeListener(events)
     val line = (session?.player as? MusonicPlayerService.RemoteControls)?.line
     player = next
@@ -94,7 +95,30 @@ object MusonicPlayback {
     announceTrack(next, next.currentMediaItem)
   }
 
+  /** The device controlled through Connect, while the session shows it (ISS-060). */
+  private var remotePlayer: MusonicRemotePlayer? = null
+
+  /**
+   * Shows [remote] (the device the phone controls) in the session in place of the phone's
+   * player, or the phone's player again for null.
+   */
+  fun showRemote(remote: MusonicRemotePlayer.Remote?) {
+    val session = session ?: return
+    if (remote == null) {
+      remotePlayer ?: return
+      remotePlayer = null
+      player?.let { session.player = MusonicPlayerService.RemoteControls(it) }
+      return
+    }
+    val shown = remotePlayer ?: MusonicRemotePlayer().also { remotePlayer = it }
+    shown.show(remote)
+    if ((session.player as? MusonicPlayerService.RemoteControls)?.wrappedPlayer !== shown) {
+      session.player = MusonicPlayerService.RemoteControls(shown)
+    }
+  }
+
   fun detach() {
+    remotePlayer = null
     player?.removeListener(events)
     player = null
     session = null
