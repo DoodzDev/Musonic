@@ -88,7 +88,7 @@ Valeurs oui/non : dans l'environnement, `1`, `true`, `yes` et `on` veulent dire 
 | `MUSONIC_ONLINE_PREVIEWS` | `online_previews` | oui/non | oui | Jouer l'extrait de 30 secondes d'un titre en ligne qu'aucun fournisseur n'a. |
 | `MUSONIC_DEEZER_API_URL` | `deezer_api_url` | URL | `https://api.deezer.com` | Adresse de cette API. Pour les tests seulement. |
 | `MUSONIC_SUBSONIC_PROVIDER_URL` | `subsonic_provider_url` | URL | aucune | Un autre serveur compatible Subsonic dont relayer l'audio. |
-| `MUSONIC_SUBSONIC_PROVIDER_USER` | `subsonic_provider_user` | texte | aucun | Son nom de compte. Obligatoire avec l'URL. |
+| `MUSONIC_SUBSONIC_PROVIDER_USER` | `subsonic_provider_user` | texte | aucun | Son nom de compte. Obligatoire avec l'URL. Si un compte de ce nom existe sur ce serveur, il ne voit que la bibliothèque (pour un OctoFiesta placé devant ce serveur, voir [Catalogue en ligne](/fr/docs/library/online-catalogue/)). |
 | `MUSONIC_SUBSONIC_PROVIDER_PASSWORD` | — | texte | aucun | Son mot de passe. Environnement uniquement. Obligatoire avec l'URL. |
 | `MUSONIC_IMPORT` | `import` | oui/non | oui | Importer en fichiers les titres en ligne likés ou ajoutés à une playlist (il faut un fournisseur qui importe). |
 | `MUSONIC_IMPORT_DIR` | `import_dir` | nom de dossier | `Musonic` | Dossier des imports, dans le dossier de musique. |

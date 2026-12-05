@@ -224,3 +224,33 @@ async fn many_sign_ins_at_once_wait_their_turn() {
         );
     }
 }
+
+#[tokio::test]
+async fn the_relay_account_only_sees_the_library() {
+    // ADR-031: an OctoFiesta in front of this server comes back with the relay's account.
+    let u = users(false).with_relay_account(Some(" OctoFiesta "));
+    assert_eq!(u.relay_account(), Some("octofiesta"));
+    // Even as an administrator, and whatever its own limits say.
+    let relay = u
+        .create("octofiesta", "relay password", true)
+        .await
+        .unwrap();
+    u.set_limits(&relay.id, admin::Limits::default())
+        .await
+        .unwrap();
+    let limits = u.limits(&relay.id).await.unwrap();
+    assert!(!limits.can_online, "no online catalog nor providers");
+    assert!(!limits.can_import);
+    assert!(limits.can_download, "the rest is untouched");
+
+    let other = u.create("alice", "her password", false).await.unwrap();
+    assert!(u.limits(&other.id).await.unwrap().can_online);
+    let admin = u.create("doodz", "his password", true).await.unwrap();
+    assert!(u.limits(&admin.id).await.unwrap().can_online);
+
+    // No relay, no special account.
+    assert_eq!(
+        users(false).with_relay_account(Some("  ")).relay_account(),
+        None
+    );
+}

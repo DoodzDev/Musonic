@@ -52,14 +52,31 @@ impl Default for Limits {
     }
 }
 
-/// Limits of a user (`None` for administrators: nothing limited).
-pub fn limits_of(c: &Connection, user_id: &str) -> rusqlite::Result<Limits> {
-    let admin: bool = c
-        .query_row("SELECT is_admin FROM user WHERE id = ?1", [user_id], |r| {
-            r.get(0)
-        })
+/// Limits of a user (administrators: nothing limited). `relay_account` is the account of the
+/// Subsonic relay (lowercase, [`super::Users::relay_account`]): it gets the library only, even
+/// as an administrator, so a server in front of this one that signs in with it (an OctoFiesta
+/// using this server as its backend, ADR-031) never reaches the online catalog nor the
+/// providers, which would relay back to it in a loop.
+pub fn limits_of(
+    c: &Connection,
+    user_id: &str,
+    relay_account: Option<&str>,
+) -> rusqlite::Result<Limits> {
+    let (admin, username): (bool, String) = c
+        .query_row(
+            "SELECT is_admin, username FROM user WHERE id = ?1",
+            [user_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
         .optional()?
-        .unwrap_or(false);
+        .unwrap_or_default();
+    if relay_account.is_some_and(|relay| username.to_lowercase() == relay) {
+        return Ok(Limits {
+            can_import: false,
+            can_online: false,
+            ..Limits::default()
+        });
+    }
     if admin {
         return Ok(Limits::default());
     }
@@ -280,7 +297,10 @@ impl Users {
 
     pub async fn limits(&self, user_id: &str) -> Result<Limits> {
         let id = user_id.to_owned();
-        self.db.call(move |c| Ok(limits_of(c, &id)?)).await
+        let relay = self.relay_account.clone();
+        self.db
+            .call(move |c| Ok(limits_of(c, &id, relay.as_deref())?))
+            .await
     }
 
     pub async fn set_limits(&self, user_id: &str, limits: Limits) -> Result<()> {

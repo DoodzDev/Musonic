@@ -460,7 +460,17 @@ fn open_users(config: &Config, db: Db) -> Result<Users> {
         key.as_deref().filter(|k| !k.trim().is_empty()),
         &config.data_dir,
     )?;
-    Ok(Users::new(db, secrets, config.legacy_auth))
+    // The relay's account, when the relay is on (ADR-031).
+    let relay = config
+        .subsonic_provider_url
+        .as_ref()
+        .and(config.subsonic_provider_user.as_deref());
+    if let Some(name) = relay {
+        tracing::info!(
+            "Subsonic relay: the account {name:?}, if it exists here, sees the library only"
+        );
+    }
+    Ok(Users::new(db, secrets, config.legacy_auth).with_relay_account(relay))
 }
 
 /// `musonic-server user add <name> [--admin]`, password from `MUSONIC_PASSWORD` or stdin.

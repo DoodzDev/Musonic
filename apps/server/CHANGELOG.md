@@ -16,8 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   manifest (`/.well-known/musonic-extension.json`), a health route, `POST /api/v1/audio/resolve`
   (`200` with a session, or `204`: not here), byte-range sessions, a Bearer token, JSON errors
   (`credentials_expired` becomes the console's alert). While the path is `/api/v1/` the
-  protocol only grows, and v1 stays served for at least 24 months after any v2. Adding an
-  extension from the console comes in a next version.
+  protocol only grows, and v1 stays served for at least 24 months after any v2.
 - **`musonic-server extension check <address> --provider-id <id>`**: 15 checks of an extension
   the way the server uses it (token from `MUSONIC_EXTENSION_TOKEN`).
 - Reference: `docs/EXTENSIONS.md`, `docs/extensions/audio-v1.yaml` (OpenAPI 3.1), examples in
@@ -32,6 +31,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Kept in the database (token sealed), loaded at start-up from their last manifest without
   waiting for them. New routes under `/v1/admin/extensions`; the changes appear in the
   administration log.
+- **OctoFiesta without Navidrome** ([#14](https://github.com/DoodzDev/Musonic/issues/14)):
+  Musonic Server can be the Subsonic backend of an OctoFiesta it also relays songs from. The
+  account named in `subsonic_provider_user` now sees **the library only**, whatever its rights,
+  even as an administrator: no online catalogue, no online song played, no provider asked, no
+  import. An OctoFiesta in front of this server signs in with that account, so asking it never
+  loops back through the relay. The server says at start-up which account it is. Guide with a
+  `compose.yml` example: Online catalogue and imports → Use OctoFiesta without Navidrome.
 
 ### Changed
 - With imports on, the import worker now always runs, so that songs from an extension added

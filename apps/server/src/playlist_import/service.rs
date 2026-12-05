@@ -312,13 +312,7 @@ async fn run(state: &AppState, id: &str) -> Result<()> {
     let mut done = total - pending.len() as u32;
     progress(done);
     read_links(state, id, &job, &mut pending).await?;
-    let can_online = {
-        let user = job.user.clone();
-        state
-            .db
-            .call(move |c| Ok(crate::users::admin::limits_of(c, &user)?.can_online))
-            .await?
-    };
+    let can_online = state.users.limits(&job.user).await?.can_online;
     let mut last = Instant::now();
     for p in pending.iter().filter(|p| !p.song.title.is_empty()) {
         let mut tries = 0;
