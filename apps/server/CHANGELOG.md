@@ -10,6 +10,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-05
+
+This release opens the server to **extensions**: programs that run next to it, in any
+language, and that it talks to over HTTP. You add one from the console with its address; the
+server gives it a token, asks it in the order you choose, and shows whether it works and how
+fast it answers. Nothing to rebuild, no restart, and an extension written today keeps working
+with later versions of the server (protocol v1 is frozen and only grows).
+
+The first kind of extension gives the server **audio for songs it has no file for**: music
+kept on another machine or in storage of your own, for example. Other kinds will come the same
+way, each as a capability that an extension declares and the administrator accepts: being told
+what happens on the server (plays, likes, imports), fetching metadata, lyrics or covers, and
+importing playlists. Whatever their kind, extensions only get what the server sends them: no
+access to its database, files or accounts.
+
+Also in this release: OctoFiesta can use Musonic Server as its backend without Navidrome, and
+songs without a file start sooner.
+
 ### Added
 - **Audio extensions, protocol v1** (frozen): a program of your own, in any language, can give
   the server audio for songs it has no file for, over HTTP, without rebuilding the server. A
