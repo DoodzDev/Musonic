@@ -10,6 +10,7 @@
 //! [`conformance::check`]. See `docs/PROVIDERS.md`.
 
 pub mod conformance;
+pub mod extension;
 mod http;
 mod memory;
 mod preview;
