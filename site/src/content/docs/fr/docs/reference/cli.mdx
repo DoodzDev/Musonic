@@ -20,6 +20,7 @@ Cette page recense toutes les commandes du programme `musonic-server`, pour les 
 | `musonic-server scan [--full]` | Scanne une fois le dossier de musique, affiche un bilan et s'arrête. |
 | `musonic-server user add <nom> [--admin]` | Crée un compte. |
 | `musonic-server import-navidrome <navidrome.db> [--replace-playlists] [--new-ids]` | Importe playlists, « j'aime », notes et écoutes depuis une copie de la base de Navidrome. |
+| `musonic-server extension check <adresse> --provider-id <id>` | Vérifie une extension audio selon le protocole v1, puis s'arrête. |
 
 - `<nom>` : le nom d'utilisateur du nouveau compte (de 1 à 64 caractères).
 - `<navidrome.db>` : le chemin d'une **copie** du fichier de base de données de Navidrome.
@@ -27,7 +28,7 @@ Cette page recense toutes les commandes du programme `musonic-server`, pour les 
 Il n'y a pas d'option `--help` : une commande inconnue affiche la liste des commandes et se termine en erreur.
 
 ```text
-Error: unknown command "--help" (expected: scan [--full], user add <name> [--admin], import-navidrome <navidrome.db>)
+Error: unknown command "--help" (expected: scan [--full], user add <name> [--admin], import-navidrome <navidrome.db>, extension check <address>)
 ```
 
 ## Lancer une commande
@@ -181,6 +182,24 @@ Champs de la sortie : `users`, `users_skipped`, `files_matched`, `files_not_foun
 
 Le guide complet de migration se trouve dans [Venir de Navidrome](/fr/docs/migration/navidrome/).
 
+## `extension check`
+
+Vérifie une [extension audio](/fr/docs/reference/extensions/) comme le serveur l'utilisera : son manifeste, son jeton, 15 contrôles en tout. La commande affiche une ligne par contrôle et `All 15 checks passed.`, ou le nombre d'échecs avec un code d'erreur.
+
+```sh
+docker compose exec -e MUSONIC_EXTENSION_TOKEN=<jeton> musonic-server \
+  musonic-server extension check http://mon-extension:8090 --provider-id "<id>"
+```
+
+| Option | Sens |
+|---|---|
+| `<adresse>` | L'adresse de l'extension, par exemple `http://mon-extension:8090`. |
+| `--provider-id <id>` | Un titre que l'extension sert, par son propre identifiant. |
+| `--title <titre>`, `--artist <artiste>` | Ou le titre par son nom et ses artistes (`--artist` peut se répéter). |
+| `--album`, `--isrc`, `--duration <secondes>` | Détails facultatifs du titre. |
+
+Le jeton est lu uniquement dans `MUSONIC_EXTENSION_TOKEN`. Sans lui, ou sans titre, la commande affiche son mode d'emploi et s'arrête avec une erreur. Les contrôles et leur sens : [Vérifier une extension](/fr/docs/reference/extensions/#vérifier-une-extension).
+
 ## Variables d'environnement lues par les commandes
 
 Tous les [réglages de configuration](/fr/docs/admin/configuration/) s'appliquent. Ceux-ci comptent le plus en ligne de commande :
@@ -191,6 +210,7 @@ Tous les [réglages de configuration](/fr/docs/admin/configuration/) s'appliquen
 | `MUSONIC_MUSIC_DIR` | serveur, `scan` | Dossier de musique. `/music` dans Docker. |
 | `MUSONIC_CONFIG` | toutes | Chemin d'un fichier de configuration TOML. |
 | `MUSONIC_PASSWORD` | `user add` | Le mot de passe, au lieu de le taper. |
+| `MUSONIC_EXTENSION_TOKEN` | `extension check` | Le jeton partagé avec l'extension. |
 | `MUSONIC_SECRET_KEY` | serveur, `user add` | Clé (64 caractères hexadécimaux) qui chiffre les mots de passe gardés pour la connexion Subsonic par jeton. Par défaut : `secret.key` dans le dossier de données, créé au premier démarrage. |
 | `RUST_LOG` | toutes | Niveau de journalisation, par exemple `info` ou `debug` (`info` par défaut). |
 

@@ -10,6 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Audio extensions, protocol v1** (frozen): a program of your own, in any language, can give
+  the server audio for songs it has no file for, over HTTP, without rebuilding the server. A
+  manifest (`/.well-known/musonic-extension.json`), a health route, `POST /api/v1/audio/resolve`
+  (`200` with a session, or `204`: not here), byte-range sessions, a Bearer token, JSON errors
+  (`credentials_expired` becomes the console's alert). While the path is `/api/v1/` the
+  protocol only grows, and v1 stays served for at least 24 months after any v2. Adding an
+  extension from the console comes in a next version.
+- **`musonic-server extension check <address> --provider-id <id>`**: 15 checks of an extension
+  the way the server uses it (token from `MUSONIC_EXTENSION_TOKEN`).
+- Reference: `docs/EXTENSIONS.md`, `docs/extensions/audio-v1.yaml` (OpenAPI 3.1), examples in
+  Python (standard library only) and Rust (`examples/folder_extension.rs`), and the page
+  Reference → Audio extensions on the site.
+
 ### Changed
 - **Songs without a file start sooner.** The first audio of a song never played now waits for
   its first 128 KiB only, instead of a whole 1 MiB segment; the rest follows in the background.

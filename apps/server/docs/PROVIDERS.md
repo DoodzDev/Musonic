@@ -4,6 +4,14 @@ An audio provider gives the server audio for tracks it has no file for. The serv
 provider answers with a file it can read by byte ranges. Everything else is done by the server:
 one id per track, a shared disk cache, import into the library, tags, covers and rescans.
 
+There are two ways to write one:
+
+- **An extension** ([EXTENSIONS.md](EXTENSIONS.md)): a program of its own, in any language, that
+  the server calls over HTTP. Nothing to rebuild, and it keeps working with later servers. This
+  is the way for most people.
+- **A provider built into the binary** (this page): Rust code compiled with the server, for a
+  build of your own.
+
 ## The contract (`src/providers/mod.rs`)
 
 ```rust

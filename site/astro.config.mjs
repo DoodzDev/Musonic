@@ -94,6 +94,7 @@ export default defineConfig({
             { slug: 'docs/reference/privacy', label: 'Privacy and network', translations: { fr: 'Vie privée et réseau' } },
             { slug: 'docs/reference/api', label: 'API', translations: { fr: 'API' } },
             { slug: 'docs/reference/cli', label: 'Command line', translations: { fr: 'Ligne de commande' } },
+            { slug: 'docs/reference/extensions', label: 'Audio extensions', translations: { fr: 'Extensions audio' } },
             { slug: 'docs/reference/architecture', label: 'Architecture', translations: { fr: 'Architecture' } },
           ],
         },

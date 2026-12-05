@@ -16,7 +16,7 @@ use std::{
 
 use musonic_server::providers::{
     AudioFormat, AudioProvider, MemoryProvider, Quality, TrackQuery,
-    extension::{HttpExtension, reference},
+    extension::{HttpExtension, Manifest, reference},
 };
 
 const SEGMENT: u64 = 1024 * 1024;
@@ -126,10 +126,12 @@ async fn main() {
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
-    let router = reference::router(inner.clone(), "bench-token");
+    let manifest = Manifest::audio("dev.musonic.bench", "Bench", "1");
+    let router = reference::router(inner.clone(), "bench-token", manifest);
     tokio::spawn(async move { axum::serve(listener, router).await });
 
-    let warm: Arc<dyn AudioProvider> = Arc::new(HttpExtension::new(&base, "bench-token").unwrap());
+    let warm: Arc<dyn AudioProvider> =
+        Arc::new(HttpExtension::connect(&base, "bench-token").await.unwrap());
     // Warm-up: connections, allocator, caches.
     for _ in 0..50 {
         first_audio(inner.as_ref()).await;
@@ -154,8 +156,11 @@ async fn main() {
         let built_in = stats(run(Arc::new(move || i.clone()), total, concurrency).await);
         let w = warm.clone();
         let ext_warm = stats(run(Arc::new(move || w.clone()), total, concurrency).await);
-        let cold: Arc<dyn AudioProvider> =
-            Arc::new(HttpExtension::without_connection_reuse(&base, "bench-token").unwrap());
+        let cold: Arc<dyn AudioProvider> = Arc::new(
+            HttpExtension::without_connection_reuse(&base, "bench-token")
+                .await
+                .unwrap(),
+        );
         let ext_cold = stats(run(Arc::new(move || cold.clone()), total, concurrency).await);
         line(format!("built in, concurrency {concurrency}"), built_in);
         line(

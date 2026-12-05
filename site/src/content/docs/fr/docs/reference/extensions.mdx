@@ -1,0 +1,226 @@
+---
+title: Extensions audio
+description: Écrire une extension audio pour Musonic Server dans n'importe quel langage — protocole v1 (manifeste, résolution, sessions par plages d'octets, erreurs), la promesse de compatibilité, les exemples en Python et en Rust, et la commande musonic-server extension check.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Une **extension audio** est un petit programme à vous, dans n'importe quel langage, qui tourne à côté de Musonic Server et lui fournit l'audio des titres dont il n'a pas le fichier. Musonic Server lui parle en HTTP. Vous ne touchez jamais au serveur et ne le recompilez pas, et une extension écrite aujourd'hui continue de fonctionner avec ses versions suivantes.
+
+**Ce qu'il vous faut**
+
+- Un programme capable de répondre à des requêtes HTTP (n'importe quel langage : l'exemple Python n'utilise que sa bibliothèque standard).
+- Musonic Server 1.4 ou plus récent, pour la commande `extension check`.
+
+<Aside type="note">
+**Le protocole v1 est figé** : ce que décrit cette page continuera de fonctionner. L'ajout d'une extension à un serveur en marche, depuis une zone « Extensions » de la console, arrive dans une prochaine version. En attendant, vous pouvez écrire une extension et la vérifier avec `musonic-server extension check`.
+</Aside>
+
+## Comment ça marche
+
+1. Un auditeur lance un titre dont la bibliothèque n'a pas le fichier. Musonic Server interroge ses fournisseurs audio dans l'ordre ; votre extension en fait partie. Il envoie la **description** du titre : titre, artistes, album, ISRC, durée, et votre propre identifiant du titre quand il le connaît.
+2. Votre extension répond **« pas ici »** (`204`), et le serveur passe au fournisseur suivant, ou **« le voici »** (`200`) avec une **session** : la taille exacte, le format et la qualité d'un fichier.
+3. Le serveur **lit le fichier par plages d'octets** depuis cette session et garde les morceaux dans son propre cache, partagé par tous les auditeurs. Il peut aussi importer le fichier dans la bibliothèque, si votre extension le permet.
+
+Tout le reste est le travail du serveur : un identifiant par titre, le cache, l'import, les tags, les pochettes, les applis. Votre extension répond seulement « est-ce que je l'ai, et voici ses octets ».
+
+## Les routes
+
+| Route | Jeton | Ce qu'elle fait |
+|---|---|---|
+| `GET /.well-known/musonic-extension.json` | non | Le **manifeste** : ce qu'est l'extension. |
+| `GET /api/v1/health` | oui | `{"status": "ok"}`. Répondre en moins d'1 seconde. |
+| `POST /api/v1/audio/resolve` | oui | `200` et une session, ou `204`. Répondre en moins de 2 secondes. |
+| `GET /api/v1/audio/sessions/{id}` | oui | Une plage d'octets du fichier (`206`). |
+| `HEAD /api/v1/audio/sessions/{id}` | oui | La taille (`Content-Length`). |
+| `DELETE /api/v1/audio/sessions/{id}` | oui | Le serveur n'a plus besoin du fichier (`204`). |
+
+**Le jeton.** Chaque requête, sauf le manifeste, porte `Authorization: Bearer <jeton>`, un secret partagé par le serveur et l'extension. Refusez toute autre valeur avec `401`, et comparez-la en temps constant. **Lisez tout le corps de la requête, même pour la refuser** : le serveur garde les connexions ouvertes, et un corps non lu serait pris pour la requête suivante.
+
+### Le manifeste
+
+```json
+{
+  "manifestVersion": 1,
+  "id": "dev.example.mon-extension",
+  "name": "Mon extension",
+  "version": "1.0.0",
+  "description": "Ce qu'elle fait, en une phrase.",
+  "license": "MIT",
+  "protocol": { "min": 1, "max": 1 },
+  "capabilities": ["audio.resolve"],
+  "audio": { "namespace": "moncatalogue", "imports": true }
+}
+```
+
+| Champ | Obligatoire | Règle |
+|---|---|---|
+| `manifestVersion` | oui | `1`. |
+| `id` | oui | Stable et unique, en nom de domaine inversé : minuscules, chiffres et tirets, au moins un point. Ne le changez jamais. |
+| `name` | oui | 1 à 80 caractères. |
+| `version` | oui | La version de votre extension. |
+| `protocol` | oui | Les versions du protocole que vous parlez. Doit inclure `1`. |
+| `capabilities` | oui | Doit contenir `audio.resolve`. |
+| `audio.namespace` | non | Le catalogue dont vous comprenez les identifiants dans `providerTrackId`. |
+| `audio.imports` | non | `false` si vos fichiers ne doivent jamais être importés dans la bibliothèque. `true` par défaut. |
+| `description`, `author`, `homepage`, `license` | non | Montrés à l'administrateur. |
+
+### Résoudre un titre
+
+```http
+POST /api/v1/audio/resolve
+Authorization: Bearer <jeton>
+Content-Type: application/json
+
+{
+  "requestId": "4f1c…",
+  "track": {
+    "providerTrackId": "12345",
+    "title": "Hoppípolla",
+    "artists": ["Sigur Rós"],
+    "album": "Takk…",
+    "isrc": "GBAAA0500123",
+    "durationSeconds": 268
+  },
+  "wanted": { "quality": "flac", "formats": ["mp3", "flac"] }
+}
+```
+
+- Cherchez d'abord par `providerTrackId` quand il est présent (c'est votre propre identifiant), puis par `isrc`, puis par titre, artistes et durée.
+- `wanted.quality` est la **meilleure** qualité voulue, de la plus basse à la plus haute : `mp3_128`, `mp3_320`, `flac`. Répondez celle-ci ou une plus basse, jamais une plus haute, dans l'un des `wanted.formats`.
+
+| Réponse | Quand | Corps |
+|---|---|---|
+| `200` | Vous avez le titre. | `{"sessionId": "…", "size": 7190567, "format": "flac", "quality": "flac"}` |
+| `204` | Vous ne l'avez pas. Ce n'est pas une erreur. | aucun |
+| `400` | La requête est illisible. | erreur |
+| `401` | Mauvais jeton. | erreur |
+| `429` | Trop de requêtes (`rate_limited`). Peut porter `Retry-After`. | erreur |
+| `503` | Votre propre compte ou clé ne fonctionne plus (`credentials_expired`) : le serveur affiche une alerte à son administrateur. Ou vous êtes en panne (`unavailable`). | erreur |
+
+`sessionId` fait 1 à 128 lettres, chiffres, `-` ou `_`. `size` est la taille exacte en octets, 2 Gio au plus.
+
+### Lire une session
+
+```http
+GET /api/v1/audio/sessions/4f1c…
+Authorization: Bearer <jeton>
+Range: bytes=0-131071
+```
+
+La réponse est `206 Partial Content`, avec `Content-Range: bytes 0-131071/7190567` et exactement ces octets.
+
+- Le serveur envoie toujours `Range: bytes=<début>-<fin>`, les deux bornes comprises. Les débuts sont des multiples de 128 Kio. Pour un titre jamais joué, il demande d'abord les 128 premiers Kio seuls (le premier son n'attend rien de plus), puis le reste du premier Mio, puis des morceaux de 1 Mio.
+- Les plages arrivent dans n'importe quel ordre, plusieurs à la fois.
+- Sans `Range` : tout le fichier, avec `200`. Une plage qui commence après la fin : `416` avec `Content-Range: bytes */<taille>`. Une session inconnue : `404`.
+
+### Erreurs
+
+```json
+{ "error": { "code": "credentials_expired", "message": "La clé d'API a été révoquée." } }
+```
+
+Codes : `unauthorized`, `bad_request`, `not_found`, `credentials_expired`, `rate_limited`, `unavailable`. Le serveur traite un code inconnu comme un échec et passe au fournisseur suivant.
+
+## Les règles
+
+1. **Les mêmes octets pendant toute la session.** La taille ne change jamais, et une plage lue deux fois donne les mêmes octets. Gardez une session au moins **10 minutes après sa dernière requête**.
+2. **Des longueurs exactes.** Une plage `a-b` renvoie exactement `b - a + 1` octets.
+3. **Des octets lisibles.** Du MP3 ou du FLAC, tel qu'une appli le lirait.
+4. **Des réponses rapides.** Santé en moins d'1 s, résolution en moins de 2 s, une plage en moins de 15 s. Gardez les connexions ouvertes (HTTP/1.1 keep-alive).
+5. **Rien de plus que demandé.** Une extension reçoit la description d'un titre. Elle n'a accès ni à la base du serveur, ni à ses fichiers, ni aux comptes.
+
+<Aside type="caution">
+N'utilisez que des sources que vous avez le droit d'utiliser. Vous êtes responsable des sources que lit votre extension et du respect de leurs conditions.
+</Aside>
+
+## La promesse de compatibilité
+
+- Tant que le chemin est `/api/v1/`, le protocole **ne fait que grandir** : nouveaux champs facultatifs, nouvelles capacités, nouveaux codes d'erreur. Ignorez les champs que vous ne connaissez pas ; le serveur fait de même avec les vôtres.
+- Rien de facultatif ne devient obligatoire, et aucun champ ne change de sens.
+- Les nouvelles fonctions arrivent sous forme de **capacités** que le serveur et l'extension déclarent tous les deux, jamais par un test de version.
+- Une rupture passerait par un `/api/v2/`, et Musonic Server continuerait de parler la v1 **au moins 24 mois** après (ou deux versions majeures, le plus long des deux).
+
+## Écrire votre première extension
+
+Les deux exemples servent les fichiers MP3 et FLAC d'un dossier. Un titre est trouvé par son `providerTrackId` (le nom du fichier sans son extension), ou par `<premier artiste> - <titre>` correspondant à un nom de fichier. Ils sont dans le domaine public (CC0) : copiez-en un et remplacez le dossier par votre propre source.
+
+<Steps>
+
+1. **Récupérez l'exemple** dans le dépôt : [`folder_extension.py`](https://github.com/DoodzDev/Musonic/blob/main/apps/server/docs/extensions/examples/folder_extension.py) (Python 3, bibliothèque standard seule) ou [`folder_extension.rs`](https://github.com/DoodzDev/Musonic/blob/main/apps/server/examples/folder_extension.rs) (Rust).
+
+2. **Choisissez un jeton**, un long secret aléatoire :
+
+   ```sh
+   openssl rand -hex 32
+   ```
+
+3. **Lancez l'extension** sur un dossier qui contient au moins un titre de plus de 1 Mio :
+
+   ```sh
+   MUSONIC_EXTENSION_TOKEN=<jeton> python3 folder_extension.py /chemin/vers/dossier 8090
+   ```
+
+   Elle affiche `<n> audio files, listening on http://127.0.0.1:8090`.
+
+4. **Vérifiez-la** avec la commande ci-dessous. Chaque ligne doit dire `ok`.
+
+</Steps>
+
+## Vérifier une extension
+
+```sh
+MUSONIC_EXTENSION_TOKEN=<jeton> musonic-server extension check http://127.0.0.1:8090 --provider-id "<nom du fichier sans extension>"
+```
+
+Avec Docker, depuis le conteneur du serveur (l'extension sur le même réseau Docker) :
+
+```sh
+docker compose exec -e MUSONIC_EXTENSION_TOKEN=<jeton> musonic-server \
+  musonic-server extension check http://mon-extension:8090 --provider-id "<id>"
+```
+
+| Option | Sens |
+|---|---|
+| `<adresse>` | L'adresse de l'extension, par exemple `http://127.0.0.1:8090`. |
+| `--provider-id <id>` | Un titre que l'extension sert, par son propre identifiant. |
+| `--title <titre>`, `--artist <artiste>` | Ou le titre par son nom et ses artistes (`--artist` peut se répéter). |
+| `--album`, `--isrc`, `--duration <secondes>` | Détails facultatifs du titre. |
+
+Le jeton est lu uniquement dans la variable `MUSONIC_EXTENSION_TOKEN`, jamais sur la ligne de commande (qui reste dans l'historique du terminal). La commande affiche chaque contrôle, puis `All 15 checks passed.`, ou le nombre d'échecs et un code d'erreur :
+
+```text
+ok    manifest is valid
+ok    health answers "ok" within 1 s
+ok    a wrong token is refused with 401
+ok    the connection still works after a refused request
+ok    unknown track gives Ok(None)
+ok    known track opens
+ok    size is not zero
+ok    first segment has the exact length
+ok    the first 128 KiB, then the rest of the first segment, match it
+ok    last segment is clamped to the size
+ok    the same range gives the same bytes
+ok    HEAD gives the size
+ok    a range past the end gives 416
+ok    DELETE frees the session (then 404)
+ok    resolves within 2 s (10 times)
+All 15 checks passed.
+```
+
+Un contrôle en échec dit ce qui ne va pas, par exemple `FAIL  the connection still works after a refused request: health: HTTP 501 Not Implemented (read the whole request body, even to refuse it)`.
+
+## Performance
+
+Mesuré sur un serveur ARM à 2 cœurs : une extension sur la même machine ajoute **environ 0,5 ms** avant le premier son d'un titre, par rapport à un fournisseur intégré au serveur. C'est le temps réseau de votre source (souvent 100 à 300 ms) qui compte.
+
+## Fichiers de référence
+
+- [`EXTENSIONS.md`](https://github.com/DoodzDev/Musonic/blob/main/apps/server/docs/EXTENSIONS.md) : ce protocole, dans le dépôt (en anglais).
+- [`audio-v1.yaml`](https://github.com/DoodzDev/Musonic/blob/main/apps/server/docs/extensions/audio-v1.yaml) : le même en description **OpenAPI 3.1**, pour les générateurs de code et les validateurs.
+- [`PROVIDERS.md`](https://github.com/DoodzDev/Musonic/blob/main/apps/server/docs/PROVIDERS.md) : un fournisseur intégré au serveur, en Rust, pour une version compilée par vos soins.
+
+## Et ensuite
+
+- [Catalogue en ligne et imports](/fr/docs/library/online-catalogue/) : ce qui se lit quand un titre n'a pas de fichier.
+- [Ligne de commande](/fr/docs/reference/cli/)

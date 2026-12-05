@@ -20,6 +20,7 @@ This page lists every command of the `musonic-server` program, for administrator
 | `musonic-server scan [--full]` | Scans the music folder once, prints a summary, and exits. |
 | `musonic-server user add <name> [--admin]` | Creates an account. |
 | `musonic-server import-navidrome <navidrome.db> [--replace-playlists] [--new-ids]` | Imports playlists, likes, ratings and plays from a copy of a Navidrome database. |
+| `musonic-server extension check <address> --provider-id <id>` | Checks an audio extension against protocol v1, and exits. |
 
 - `<name>`: the username of the new account (1 to 64 characters).
 - `<navidrome.db>`: the path of a **copy** of Navidrome's database file.
@@ -27,7 +28,7 @@ This page lists every command of the `musonic-server` program, for administrator
 There is no `--help` option: an unknown command prints the list of commands and exits with an error.
 
 ```text
-Error: unknown command "--help" (expected: scan [--full], user add <name> [--admin], import-navidrome <navidrome.db>)
+Error: unknown command "--help" (expected: scan [--full], user add <name> [--admin], import-navidrome <navidrome.db>, extension check <address>)
 ```
 
 ## How to run a command
@@ -181,6 +182,24 @@ Output fields: `users`, `users_skipped`, `files_matched`, `files_not_found`, `id
 
 The full migration guide is in [Coming from Navidrome](/docs/migration/navidrome/).
 
+## `extension check`
+
+Checks an [audio extension](/docs/reference/extensions/) the way the server will use it: its manifest, its token, 15 checks in all. It prints one line per check and `All 15 checks passed.`, or the number of failures with an error code.
+
+```sh
+docker compose exec -e MUSONIC_EXTENSION_TOKEN=<token> musonic-server \
+  musonic-server extension check http://my-extension:8090 --provider-id "<id>"
+```
+
+| Option | Meaning |
+|---|---|
+| `<address>` | The extension's address, such as `http://my-extension:8090`. |
+| `--provider-id <id>` | A song the extension serves, by its own id. |
+| `--title <title>`, `--artist <artist>` | Or the song by its title and artists (`--artist` can be repeated). |
+| `--album`, `--isrc`, `--duration <seconds>` | Optional details of the song. |
+
+The token is read from `MUSONIC_EXTENSION_TOKEN` only. Without it, or without a song, the command prints its usage and exits with an error. The checks and their meaning: [Check an extension](/docs/reference/extensions/#check-an-extension).
+
 ## Environment variables read by the commands
 
 All the [configuration settings](/docs/admin/configuration/) apply. These ones matter most on the command line:
@@ -191,6 +210,7 @@ All the [configuration settings](/docs/admin/configuration/) apply. These ones m
 | `MUSONIC_MUSIC_DIR` | serve, `scan` | Music folder. `/music` in Docker. |
 | `MUSONIC_CONFIG` | all | Path of a TOML configuration file. |
 | `MUSONIC_PASSWORD` | `user add` | The password, instead of typing it. |
+| `MUSONIC_EXTENSION_TOKEN` | `extension check` | The token shared with the extension. |
 | `MUSONIC_SECRET_KEY` | serve, `user add` | Key (64 hex characters) that encrypts the passwords kept for Subsonic token sign-in. Default: `secret.key` in the data folder, created on first start. |
 | `RUST_LOG` | all | Log level, for example `info` or `debug` (default `info`). |
 

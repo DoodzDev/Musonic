@@ -58,7 +58,8 @@ pub struct Extensions {
 /// `<binary> user add <name> [--admin]` creates an account (password from `MUSONIC_PASSWORD`
 /// or typed in); `<binary> import-navidrome <navidrome.db> [--replace-playlists] [--new-ids]`
 /// imports playlists, likes and plays from a copy of a Navidrome database (see
-/// [`library::navidrome`]).
+/// [`library::navidrome`]); `<binary> extension check <address> …` checks an extension against
+/// protocol v1 (token from `MUSONIC_EXTENSION_TOKEN`, see [`providers::extension`]).
 pub async fn cli(extensions: impl FnOnce(&Config) -> Result<Extensions>) -> Result<()> {
     init_tracing();
     let config = Config::load()?;
@@ -95,10 +96,13 @@ pub async fn cli(extensions: impl FnOnce(&Config) -> Result<Extensions>) -> Resu
             println!("{}", serde_json::to_string_pretty(&report)?);
             Ok(())
         }
+        Some("extension") if args.get(1).map(String::as_str) == Some("check") => {
+            extension_check(&args[2..]).await
+        }
         Some(other) => {
             anyhow::bail!(
                 "unknown command {other:?} (expected: scan [--full], user add <name> [--admin], \
-                 import-navidrome <navidrome.db>)"
+                 import-navidrome <navidrome.db>, extension check <address>)"
             )
         }
         None => {
@@ -106,6 +110,51 @@ pub async fn cli(extensions: impl FnOnce(&Config) -> Result<Extensions>) -> Resu
             run(config, ext).await
         }
     }
+}
+
+const EXTENSION_CHECK_USAGE: &str = "usage: extension check <address> \
+    (--provider-id <id> | --title <title> [--artist <artist>]...) [--album <album>] \
+    [--isrc <isrc>] [--duration <seconds>]; the token is read from MUSONIC_EXTENSION_TOKEN";
+
+/// `extension check`: runs [`providers::extension::check_http`] and prints the report.
+async fn extension_check(args: &[String]) -> Result<()> {
+    let address = args
+        .first()
+        .filter(|a| !a.starts_with("--"))
+        .ok_or_else(|| anyhow::anyhow!(EXTENSION_CHECK_USAGE))?;
+    let mut track = providers::TrackQuery::default();
+    let mut rest = args[1..].iter();
+    while let Some(flag) = rest.next() {
+        let value = rest
+            .next()
+            .ok_or_else(|| anyhow::anyhow!("{flag} needs a value; {EXTENSION_CHECK_USAGE}"))?
+            .clone();
+        match flag.as_str() {
+            "--provider-id" => track.provider_id = Some(value),
+            "--title" => track.title = value,
+            "--artist" => track.artists.push(value),
+            "--album" => track.album = Some(value),
+            "--isrc" => track.isrc = Some(value),
+            "--duration" => track.duration = value.parse().context("--duration: seconds")?,
+            _ => anyhow::bail!("unknown option {flag}; {EXTENSION_CHECK_USAGE}"),
+        }
+    }
+    anyhow::ensure!(
+        track.provider_id.is_some() || !track.title.is_empty(),
+        "{EXTENSION_CHECK_USAGE}"
+    );
+    let token = std::env::var("MUSONIC_EXTENSION_TOKEN").unwrap_or_default();
+    anyhow::ensure!(!token.is_empty(), "{EXTENSION_CHECK_USAGE}");
+    let report = providers::extension::check_http(address, &token, &track).await?;
+    print!("{report}");
+    let failed = report.checks.iter().filter(|(_, r)| r.is_err()).count();
+    anyhow::ensure!(
+        failed == 0,
+        "{failed} of {} checks failed",
+        report.checks.len()
+    );
+    println!("All {} checks passed.", report.checks.len());
+    Ok(())
 }
 
 pub fn init_tracing() {

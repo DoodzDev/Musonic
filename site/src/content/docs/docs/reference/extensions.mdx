@@ -1,0 +1,226 @@
+---
+title: Audio extensions
+description: Write an audio extension for Musonic Server in any language — protocol v1 (manifest, resolve, byte-range sessions, errors), the compatibility promise, the examples in Python and Rust, and the musonic-server extension check command.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+An **audio extension** is a small program of your own, in any language, that runs next to Musonic Server and gives it audio for songs it has no file for. Musonic Server talks to it over HTTP. You never touch or rebuild the server, and an extension written today keeps working with later versions of it.
+
+**What you need**
+
+- A program that can answer HTTP requests (any language: the Python example uses only its standard library).
+- Musonic Server 1.4 or later, for the `extension check` command.
+
+<Aside type="note">
+**Protocol v1 is frozen**: what this page describes will keep working. Adding an extension to a running server, from an "Extensions" area of the console, comes in a next version. Until then, you can write an extension and check it with `musonic-server extension check`.
+</Aside>
+
+## How it works
+
+1. A listener plays a song the library has no file for. Musonic Server asks its audio providers in order; your extension is one of them. It sends the song's **description**: title, artists, album, ISRC, duration, and your own id for it when it has one.
+2. Your extension answers **"not here"** (`204`), and the server asks its next provider, or **"here it is"** (`200`) with a **session**: the exact size, the format and the quality of a file.
+3. The server **reads the file by byte ranges** from that session and keeps the pieces in its own cache, shared by every listener. It may also import the file into the library, when your extension allows it.
+
+Everything else is the server's job: one id per song, the cache, the import, tags, covers, the apps. Your extension only answers "do I have it, and here are its bytes".
+
+## The routes
+
+| Route | Token | What it does |
+|---|---|---|
+| `GET /.well-known/musonic-extension.json` | no | The **manifest**: what the extension is. |
+| `GET /api/v1/health` | yes | `{"status": "ok"}`. Answer within 1 second. |
+| `POST /api/v1/audio/resolve` | yes | `200` and a session, or `204`. Answer within 2 seconds. |
+| `GET /api/v1/audio/sessions/{id}` | yes | A byte range of the file (`206`). |
+| `HEAD /api/v1/audio/sessions/{id}` | yes | The size (`Content-Length`). |
+| `DELETE /api/v1/audio/sessions/{id}` | yes | The server no longer needs the file (`204`). |
+
+**The token.** Every request but the manifest carries `Authorization: Bearer <token>`, a secret shared by the server and the extension. Refuse any other value with `401`, and compare it in constant time. **Read the whole request body, even to refuse a request**: the server keeps connections open, and an unread body would be read as the next request.
+
+### The manifest
+
+```json
+{
+  "manifestVersion": 1,
+  "id": "dev.example.my-extension",
+  "name": "My extension",
+  "version": "1.0.0",
+  "description": "What it does, in one sentence.",
+  "license": "MIT",
+  "protocol": { "min": 1, "max": 1 },
+  "capabilities": ["audio.resolve"],
+  "audio": { "namespace": "mycatalogue", "imports": true }
+}
+```
+
+| Field | Required | Rule |
+|---|---|---|
+| `manifestVersion` | yes | `1`. |
+| `id` | yes | Stable and unique, reverse domain form: lowercase letters, digits and dashes, at least one dot. Never change it. |
+| `name` | yes | 1 to 80 characters. |
+| `version` | yes | Your extension's own version. |
+| `protocol` | yes | The protocol versions you speak. Must include `1`. |
+| `capabilities` | yes | Must contain `audio.resolve`. |
+| `audio.namespace` | no | The catalogue whose ids you understand in `providerTrackId`. |
+| `audio.imports` | no | `false` if your files must never be imported into the library. Default `true`. |
+| `description`, `author`, `homepage`, `license` | no | Shown to the administrator. |
+
+### Resolve a song
+
+```http
+POST /api/v1/audio/resolve
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{
+  "requestId": "4f1c…",
+  "track": {
+    "providerTrackId": "12345",
+    "title": "Hoppípolla",
+    "artists": ["Sigur Rós"],
+    "album": "Takk…",
+    "isrc": "GBAAA0500123",
+    "durationSeconds": 268
+  },
+  "wanted": { "quality": "flac", "formats": ["mp3", "flac"] }
+}
+```
+
+- Match on `providerTrackId` when it is there (it is your own id), then on `isrc`, then on title, artists and duration.
+- `wanted.quality` is the **best** quality wanted, from lowest to highest `mp3_128`, `mp3_320`, `flac`. Answer that one or a lower one, never a higher one, in one of `wanted.formats`.
+
+| Answer | When | Body |
+|---|---|---|
+| `200` | You have the song. | `{"sessionId": "…", "size": 7190567, "format": "flac", "quality": "flac"}` |
+| `204` | You do not have it. Not an error. | none |
+| `400` | The request could not be read. | error |
+| `401` | Wrong token. | error |
+| `429` | Too many requests (`rate_limited`). May carry `Retry-After`. | error |
+| `503` | Your own account or key no longer works (`credentials_expired`): the server shows an alert to its administrator. Or you are down (`unavailable`). | error |
+
+`sessionId` is 1 to 128 letters, digits, `-` or `_`. `size` is the exact size in bytes, at most 2 GiB.
+
+### Read a session
+
+```http
+GET /api/v1/audio/sessions/4f1c…
+Authorization: Bearer <token>
+Range: bytes=0-131071
+```
+
+The answer is `206 Partial Content`, with `Content-Range: bytes 0-131071/7190567` and exactly those bytes.
+
+- The server always sends `Range: bytes=<start>-<end>`, both ends included. Starts are multiples of 128 KiB. For a song never played, it first asks for the first 128 KiB alone (the first audio waits for nothing more), then the rest of the first MiB, then pieces of 1 MiB.
+- Ranges come in any order, several at a time.
+- Without `Range`: the whole file, with `200`. A range starting past the end: `416` with `Content-Range: bytes */<size>`. An unknown session: `404`.
+
+### Errors
+
+```json
+{ "error": { "code": "credentials_expired", "message": "The API key was revoked." } }
+```
+
+Codes: `unauthorized`, `bad_request`, `not_found`, `credentials_expired`, `rate_limited`, `unavailable`. The server reads an unknown code as a failure and tries its next provider.
+
+## The rules
+
+1. **The same bytes for the whole session.** The size never changes, and a range read twice gives the same bytes. Keep a session at least **10 minutes after its last request**.
+2. **Exact lengths.** A range `a-b` returns exactly `b - a + 1` bytes.
+3. **Playable bytes.** MP3 or FLAC, as an app would play it.
+4. **Fast answers.** Health within 1 s, resolve within 2 s, a range within 15 s. Keep connections open (HTTP/1.1 keep-alive).
+5. **Nothing more than asked.** An extension receives the description of one song. It has no access to the server's database, files or accounts.
+
+<Aside type="caution">
+Use only sources you have the right to use. You are responsible for the sources your extension reads, and for respecting their terms.
+</Aside>
+
+## The compatibility promise
+
+- While the path is `/api/v1/`, the protocol **only grows**: new optional fields, new capabilities, new error codes. Ignore the fields you do not know; the server does the same with yours.
+- Nothing optional becomes required, and no field changes meaning.
+- New features arrive as **capabilities** that the server and the extension both declare, never as a version test.
+- A breaking change would be a `/api/v2/`, and Musonic Server keeps speaking v1 **for at least 24 months** after it (or two major versions, whichever is longer).
+
+## Write your first extension
+
+The two examples serve the MP3 and FLAC files of a folder. A song is found by its `providerTrackId` (the file name without its extension), or by `<first artist> - <title>` matching a file name. They are public domain (CC0): copy one and replace the folder with your own source.
+
+<Steps>
+
+1. **Get the example** from the repository: [`folder_extension.py`](https://github.com/DoodzDev/Musonic/blob/main/apps/server/docs/extensions/examples/folder_extension.py) (Python 3, standard library only) or [`folder_extension.rs`](https://github.com/DoodzDev/Musonic/blob/main/apps/server/examples/folder_extension.rs) (Rust).
+
+2. **Choose a token**, a long random secret:
+
+   ```sh
+   openssl rand -hex 32
+   ```
+
+3. **Start the extension** on a folder holding at least one song of more than 1 MiB:
+
+   ```sh
+   MUSONIC_EXTENSION_TOKEN=<token> python3 folder_extension.py /path/to/folder 8090
+   ```
+
+   It prints `<n> audio files, listening on http://127.0.0.1:8090`.
+
+4. **Check it** with the command below. Every line must say `ok`.
+
+</Steps>
+
+## Check an extension
+
+```sh
+MUSONIC_EXTENSION_TOKEN=<token> musonic-server extension check http://127.0.0.1:8090 --provider-id "<file name without extension>"
+```
+
+With Docker, from the server's container (the extension on the same Docker network):
+
+```sh
+docker compose exec -e MUSONIC_EXTENSION_TOKEN=<token> musonic-server \
+  musonic-server extension check http://my-extension:8090 --provider-id "<id>"
+```
+
+| Option | Meaning |
+|---|---|
+| `<address>` | The extension's address, such as `http://127.0.0.1:8090`. |
+| `--provider-id <id>` | A song the extension serves, by its own id. |
+| `--title <title>`, `--artist <artist>` | Or the song by its title and artists (`--artist` can be repeated). |
+| `--album`, `--isrc`, `--duration <seconds>` | Optional details of the song. |
+
+The token is read from the `MUSONIC_EXTENSION_TOKEN` variable only, never from the command line (which stays in your shell history). The command prints each check, then `All 15 checks passed.`, or the number of failures and an error code:
+
+```text
+ok    manifest is valid
+ok    health answers "ok" within 1 s
+ok    a wrong token is refused with 401
+ok    the connection still works after a refused request
+ok    unknown track gives Ok(None)
+ok    known track opens
+ok    size is not zero
+ok    first segment has the exact length
+ok    the first 128 KiB, then the rest of the first segment, match it
+ok    last segment is clamped to the size
+ok    the same range gives the same bytes
+ok    HEAD gives the size
+ok    a range past the end gives 416
+ok    DELETE frees the session (then 404)
+ok    resolves within 2 s (10 times)
+All 15 checks passed.
+```
+
+A failed check says what is wrong, for example `FAIL  the connection still works after a refused request: health: HTTP 501 Not Implemented (read the whole request body, even to refuse it)`.
+
+## Performance
+
+Measured on a 2-core ARM server: an extension on the same machine adds **about 0.5 ms** before the first audio of a song, compared with a provider built into the server. The network time of your source (often 100 to 300 ms) is what counts.
+
+## Reference files
+
+- [`EXTENSIONS.md`](https://github.com/DoodzDev/Musonic/blob/main/apps/server/docs/EXTENSIONS.md): this protocol, in the repository.
+- [`audio-v1.yaml`](https://github.com/DoodzDev/Musonic/blob/main/apps/server/docs/extensions/audio-v1.yaml): the same as an **OpenAPI 3.1** description, for code generators and validators.
+- [`PROVIDERS.md`](https://github.com/DoodzDev/Musonic/blob/main/apps/server/docs/PROVIDERS.md): a provider built into the server, in Rust, for a build of your own.
+
+## Next steps
+
+- [Online catalogue and imports](/docs/library/online-catalogue/): what plays when a song has no file.
+- [Command line](/docs/reference/cli/)

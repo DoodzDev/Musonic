@@ -1,0 +1,310 @@
+openapi: 3.1.0
+info:
+  title: Musonic Server audio extension protocol
+  version: "1"
+  summary: What an audio extension serves, for Musonic Server to read songs it has no file for.
+  description: |
+    An extension is a program of its own, in any language, that runs next to Musonic Server
+    (same machine or Docker network). Musonic Server is the client: it asks the extension for a
+    song (`resolve`), then reads the file by byte ranges from the session it gets back. The
+    server keeps its own segment cache, imports, tags and covers.
+
+    Human-readable reference, examples and compatibility promise: `apps/server/docs/EXTENSIONS.md`.
+
+    **Compatibility.** While the path is `/api/v1/`, this protocol only grows: new optional
+    fields, new capabilities, new error codes. Both sides ignore fields they do not know.
+    Nothing optional becomes required and no field changes meaning. A breaking change would be
+    a `/api/v2/`, and Musonic Server keeps speaking v1 for at least 24 months after it.
+  license:
+    name: CC0-1.0
+    identifier: CC0-1.0
+servers:
+  - url: http://127.0.0.1:8090
+    description: An extension on the same machine as Musonic Server
+security:
+  - token: []
+components:
+  securitySchemes:
+    token:
+      type: http
+      scheme: bearer
+      description: |
+        A secret shared by Musonic Server and the extension. The extension refuses any other
+        value with `401`. Compare it in constant time.
+  schemas:
+    Manifest:
+      type: object
+      required: [manifestVersion, id, name, version, protocol, capabilities]
+      properties:
+        manifestVersion:
+          type: integer
+          const: 1
+        id:
+          type: string
+          description: Stable and unique, reverse domain form, lowercase letters, digits and dashes.
+          pattern: "^[a-z0-9-]+(\\.[a-z0-9-]+)+$"
+          maxLength: 100
+          examples: [dev.example.my-extension]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        version:
+          type: string
+          description: The extension's own version.
+          minLength: 1
+          maxLength: 40
+        description:
+          type: string
+        author:
+          type: string
+        homepage:
+          type: string
+          format: uri
+        license:
+          type: string
+          description: An SPDX identifier.
+        protocol:
+          type: object
+          description: The protocol versions the extension speaks. Must include 1.
+          required: [min, max]
+          properties:
+            min: { type: integer, minimum: 1 }
+            max: { type: integer, minimum: 1 }
+        capabilities:
+          type: array
+          description: Must contain `audio.resolve`. Unknown names are ignored.
+          items:
+            type: string
+          examples: [[audio.resolve]]
+        audio:
+          type: object
+          properties:
+            namespace:
+              type: string
+              description: |
+                The catalogue whose ids the extension understands in `providerTrackId`, if any.
+              pattern: "^[A-Za-z0-9-]{1,40}$"
+            imports:
+              type: boolean
+              default: true
+              description: Whether its files may be imported into the library.
+    Quality:
+      type: string
+      description: |
+        From lowest to highest: `mp3_128`, `mp3_320`, `flac`. Other values may be added through
+        a new capability; an extension never answers a value it was not offered.
+      enum: [mp3_128, mp3_320, flac]
+    Format:
+      type: string
+      enum: [mp3, flac]
+    ResolveRequest:
+      type: object
+      required: [track, wanted]
+      properties:
+        requestId:
+          type: string
+          description: Unique per request, for the extension's logs.
+        track:
+          type: object
+          required: [title]
+          properties:
+            providerTrackId:
+              type: string
+              description: The song's id in the extension's catalogue (`audio.namespace`), when known.
+            title:
+              type: string
+            artists:
+              type: array
+              items: { type: string }
+            album:
+              type: string
+            isrc:
+              type: string
+              description: Match on it first when present.
+            durationSeconds:
+              type: integer
+        wanted:
+          type: object
+          required: [quality]
+          properties:
+            quality:
+              $ref: "#/components/schemas/Quality"
+              description: The best quality wanted. Answer it or a lower one, never a higher one.
+            formats:
+              type: array
+              description: The formats Musonic Server accepts (all of them when absent).
+              items:
+                $ref: "#/components/schemas/Format"
+    Session:
+      type: object
+      required: [sessionId, size, format, quality]
+      properties:
+        sessionId:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{1,128}$"
+        size:
+          type: integer
+          minimum: 1
+          maximum: 2147483648
+          description: Exact size in bytes, the same for the whole session.
+        format:
+          $ref: "#/components/schemas/Format"
+        quality:
+          $ref: "#/components/schemas/Quality"
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          description: Other values are read as `degraded`.
+          enum: [ok, degraded, credentials_expired]
+        message:
+          type: string
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code]
+          properties:
+            code:
+              type: string
+              description: |
+                `unauthorized`, `bad_request`, `not_found`, `credentials_expired`,
+                `rate_limited`, `unavailable`. Unknown codes are read as a failure.
+            message:
+              type: string
+  responses:
+    Unauthorized:
+      description: Missing or wrong token.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NoSession:
+      description: No such session (unknown, freed or expired).
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  parameters:
+    SessionId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9_-]{1,128}$"
+paths:
+  /.well-known/musonic-extension.json:
+    get:
+      operationId: getManifest
+      summary: What the extension is and what it does
+      description: Readable without the token.
+      security: []
+      responses:
+        "200":
+          description: The manifest.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Manifest" }
+  /api/v1/health:
+    get:
+      operationId: getHealth
+      summary: How the extension is
+      description: Answer within 1 second.
+      responses:
+        "200":
+          description: The state.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/audio/resolve:
+    post:
+      operationId: resolve
+      summary: Can you serve this song?
+      description: |
+        Answer within 2 seconds. On `200`, the session must serve the same bytes for at least
+        10 minutes after its last request.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResolveRequest" }
+      responses:
+        "200":
+          description: Found. Read it from the session.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "204":
+          description: Not here. Musonic Server asks its next provider. Not an error.
+        "400":
+          description: The request could not be read.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429":
+          description: Too many requests (`rate_limited`). May carry `Retry-After`.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: |
+            The extension's own account or key no longer works (`credentials_expired`): Musonic
+            Server shows it as an alert to the administrator. Or it is down (`unavailable`).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/audio/sessions/{id}:
+    parameters:
+      - $ref: "#/components/parameters/SessionId"
+    get:
+      operationId: readSession
+      summary: Read a byte range of the file
+      description: |
+        Musonic Server always sends `Range: bytes=<start>-<end>` (both inclusive) and may read
+        ranges in any order and in parallel. Starts are multiples of 131072 (128 KiB).
+      parameters:
+        - name: Range
+          in: header
+          required: false
+          schema:
+            type: string
+            examples: ["bytes=0-131071"]
+      responses:
+        "206":
+          description: Exactly the bytes asked for, with `Content-Range`.
+          headers:
+            Content-Range:
+              schema: { type: string, examples: ["bytes 0-131071/7190567"] }
+          content:
+            audio/*:
+              schema: { type: string, format: binary }
+        "200":
+          description: The whole file, when no `Range` is sent.
+          content:
+            audio/*:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoSession" }
+        "416":
+          description: "The range starts past the end of the file. `Content-Range: bytes */<size>`."
+    head:
+      operationId: describeSession
+      summary: The size of the file
+      responses:
+        "200":
+          description: "`Content-Length` is the exact size; `Accept-Ranges: bytes`."
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NoSession" }
+    delete:
+      operationId: freeSession
+      summary: Musonic Server no longer needs the file
+      responses:
+        "204":
+          description: Freed (also when it was already gone).
+        "401": { $ref: "#/components/responses/Unauthorized" }
