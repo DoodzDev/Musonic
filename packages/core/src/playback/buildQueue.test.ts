@@ -5,7 +5,7 @@
  *   E special cases). C5 (repeat one at the natural end) and E2-E4 are
  *   engine behaviours, tested with the engine.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.1.1
  * @license CC-BY-NC-4.0
  */
 import { describe, expect, it } from 'vitest';
@@ -140,11 +140,19 @@ describe('A. Starting playback', () => {
 });
 
 describe('B. Changing modes while playing', () => {
-  it('B1 turning shuffle on: the current track continues, only the tracks to come are shuffled', () => {
+  it('B1 turning shuffle on: the current track continues, the whole list is shuffled behind it', () => {
     const s = setShuffle(start(OFF, '3'), 'on', seeded());
     expect(s.current?.id).toBe('3');
-    expect(sorted(ids(s.upcoming))).toEqual(sorted(['4', '5', '6', '7', '8', '9', '10']));
-    expect(ids(s.upcoming)).not.toEqual(['4', '5', '6', '7', '8', '9', '10']);
+    expect(sorted(ids(s.upcoming))).toEqual(sorted(['1', '2', '4', '5', '6', '7', '8', '9', '10']));
+    expect(ids(s.upcoming)).not.toEqual(['1', '2', '4', '5', '6', '7', '8', '9', '10']);
+  });
+
+  it('B1 Magic → on: suggestions are dropped, the list is shuffled again', () => {
+    let s = start(OFF, '5');
+    s = {...s, upcoming: interleaveMagic(s.upcoming, list('m1', 'm2'))};
+    s = setShuffle(s, 'on', seeded());
+    expect(s.upcoming.some(t => t.isMagic)).toBe(false);
+    expect(sorted(ids(s.upcoming))).toEqual(sorted(['1', '2', '3', '4', '6', '7', '8', '9', '10']));
   });
 
   it('B2 turning shuffle off: the original order resumes after the current track', () => {
