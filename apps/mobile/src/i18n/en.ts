@@ -3,7 +3,7 @@
  * @description English UI strings. Mirrors the structure of fr.ts exactly.
  *   Swap the active locale in i18n/index.ts to enable English.
  * @author DoodzProg
- * @version 1.7.0
+ * @version 1.7.1
  * @license CC-BY-NC-4.0
  */
 export const en = {
@@ -525,6 +525,7 @@ export const en = {
     select: (title: string) => `Select ${title}`,
     deselect: (title: string) => `Deselect ${title}`,
     reorder: (title: string) => `Move ${title}`,
+    play: (title: string, artist: string) => `Play ${title}, ${artist}`,
     magicSuggestion: 'Magic suggestion',
     empty: 'Nothing up next',
     playNext: 'Play next',

@@ -9,7 +9,7 @@
  *   repeat one (C5) and the crossfade rule (E3) are handled by the engine.
  *   Shared by the mobile and web clients (`@musonic/core/playback`).
  * @author DoodzProg
- * @version 1.3.1
+ * @version 1.4.0
  * @license CC-BY-NC-4.0
  */
 
@@ -281,6 +281,23 @@ export function moveById<T extends QueueTrack>(state: QueueState<T>, id: string,
   }
   const zone = without[target];
   return {...without, [target]: [...zone.slice(0, index), joinZone(moved, target), ...zone.slice(index)]};
+}
+
+/**
+ * Plays an entry to come at once (D5, tap in the queue sheet). It leaves its
+ * zone and becomes the current track, the track playing goes to the history,
+ * every other entry keeps its place.
+ */
+export function playEntry<T extends QueueTrack>(state: QueueState<T>, key: string): QueueState<T> {
+  const zone = ZONES.find(z => state[z].some(t => entryKey(t) === key));
+  if (!zone) return state;
+  const picked = state[zone].find(t => entryKey(t) === key) as T;
+  return {
+    ...state,
+    [zone]: state[zone].filter(t => entryKey(t) !== key),
+    history: pushHistory(state.history, state.current),
+    current: picked,
+  };
 }
 
 /** "Clear queue": everything to come goes, the current track stays. */

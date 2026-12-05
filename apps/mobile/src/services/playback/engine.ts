@@ -24,7 +24,7 @@
  *   - After a stream network error the engine asks the server itself until
  *     it answers again: the app's ping loop does not run without a screen.
  * @author DoodzProg
- * @version 1.3.0
+ * @version 1.4.0
  * @license CC-BY-NC-4.0
  */
 import TrackPlayer, {RepeatMode as NativeRepeat} from '../player';
@@ -674,6 +674,20 @@ export const playbackEngine = {
         await native(TrackPlayer.remove([1 + from]));
         await native(TrackPlayer.add([toRNTPTrack(after[to])], 1 + to));
       }
+    });
+  },
+
+  /** Tap in the queue sheet (D5): this entry plays at once, the rest of the queue keeps its order. */
+  playEntry(id: string): Promise<void> {
+    if (!active) return Promise.resolve();
+    return run('playEntry', async () => {
+      const picked = Q.playEntry(state, id);
+      if (picked === state) return;
+      state = picked;
+      manualSkip = true;
+      publish();
+      await loadNative();
+      afterChange();
     });
   },
 
