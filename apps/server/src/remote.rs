@@ -16,7 +16,7 @@ use crate::{
 #[derive(Clone)]
 pub struct Remote {
     pub db: Db,
-    pub providers: Arc<Vec<Arc<dyn AudioProvider>>>,
+    pub providers: Arc<crate::providers::ProviderChain>,
     pub sessions: Arc<SessionManager>,
     pub health: Arc<ProviderHealth>,
     /// Temporary stream files.
@@ -85,9 +85,9 @@ pub async fn open(
 ) -> Result<Option<(Arc<AudioSession>, &'static str)>> {
     let providers: Vec<Arc<dyn AudioProvider>> = r
         .providers
-        .iter()
+        .list()
+        .into_iter()
         .filter(|p| !for_import || p.imports())
-        .cloned()
         .collect();
     if providers.is_empty() {
         return Ok(None);

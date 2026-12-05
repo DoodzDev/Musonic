@@ -65,7 +65,7 @@ Mot de passe administrateur oublié ? Il n'existe pas de commande de réinitiali
 |---|---|
 | — | Tableau de bord |
 | Personnes | Comptes · Appareils et sécurité |
-| Musique | Bibliothèque · Imports · Lecture |
+| Musique | Bibliothèque · Imports · Extensions · Lecture |
 | Serveur | Données · Réglages et maintenance · Activité · Journal d'administration |
 
 Sous le logo : l'adresse du serveur et sa version. En bas : votre nom et le bouton **Se déconnecter**.
@@ -170,6 +170,16 @@ Quand quelqu'un like un titre en ligne, like son album ou l'ajoute à une playli
 - **Import YouTube Music** : **Ajouter la clé** enregistre une clé YouTube Data API, nécessaire pour importer les playlists publiques YouTube et YouTube Music. Le serveur la teste avant de la garder.
 
 Sans fournisseur qui importe, seuls les fichiers de la bibliothèque se lisent en entier : voir [Fournisseurs audio](https://github.com/DoodzDev/Musonic/blob/main/apps/server/docs/PROVIDERS.md) (en anglais).
+
+## Extensions
+
+Les extensions audio que le serveur interroge : de petits programmes qui tournent à côté de lui et lui donnent l'audio des titres sans fichier (voir [Extensions audio](/fr/docs/reference/extensions/)).
+
+- **Ajouter une extension** : tapez l'adresse où elle répond, depuis le serveur (`http://mon-extension:8090` sur le même réseau Docker). Le serveur lit son manifeste, puis affiche un **jeton une seule fois** : donnez-le à l'extension (en général sa variable `MUSONIC_EXTENSION_TOKEN`) et redémarrez-la.
+- **Une carte par extension**, numérotée dans l'ordre où elles sont interrogées (après les fournisseurs propres au serveur, avant le relais Subsonic et les extraits) : nom, version, description, adresse, identifiant, licence, si ses fichiers peuvent être importés, son **état** (Fonctionne, Dégradée, Identifiants expirés, Jeton refusé, Injoignable, Désactivée) et ses **temps de réponse** (médiane et 95e centile des dernières demandes).
+- **Boutons** : l'interrupteur l'active ou la désactive ; ↑ ↓ changent sa place ; **Relire le manifeste** après une mise à jour ; **Nouveau jeton** (l'ancien cesse de fonctionner) ; **Retirer** (l'extension elle-même continue de tourner : arrêtez-la de votre côté).
+
+Tout changement s'applique aussitôt, sans redémarrage. Les ajouts, retraits, activations et nouveaux jetons apparaissent dans le journal d'administration.
 
 ## Lecture
 

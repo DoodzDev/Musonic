@@ -13,10 +13,11 @@ extension written today keeps working with later versions of the server.
 | [`../examples/folder_extension.rs`](../examples/folder_extension.rs) | The same in Rust, on the reference implementation |
 | `src/providers/extension.rs` | The server side, the reference implementation and the checks |
 
-**Status.** Protocol v1 is frozen: what this page describes will keep working. Adding an
-extension to a running server, from the console's "Extensions" area, comes in the next step of
-the work (ADR-030). Until then you can write an extension and check it with
-`musonic-server extension check`.
+**Status.** Protocol v1 is frozen: what this page describes will keep working. An
+administrator adds an extension from the console (**Extensions** → **Add an extension**, with
+its address): the server reads its manifest and shows a token once, to give to the extension.
+The server asks extensions in the order of the console, after its own providers and before the
+Subsonic relay and the previews; every change applies without a restart.
 
 ## How it works
 

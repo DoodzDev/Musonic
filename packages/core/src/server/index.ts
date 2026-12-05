@@ -4,7 +4,7 @@
  *   generated from the server's Rust code (`apps/server`, `cargo test`; see ADR-018).
  *   Never edit `generated/` by hand.
  * @author DoodzProg
- * @version 1.6.0
+ * @version 1.7.0
  * @license CC-BY-NC-4.0
  */
 
@@ -54,6 +54,8 @@ export type { ImportList } from './generated/ImportList.ts';
 export type { LibraryOverview } from './generated/LibraryOverview.ts';
 export type { LogLine } from './generated/LogLine.ts';
 export type { ProviderInfo } from './generated/ProviderInfo.ts';
+export type { ExtensionInfo } from './generated/ExtensionInfo.ts';
+export type { ExtensionToken } from './generated/ExtensionToken.ts';
 export type { SettingValue } from './generated/SettingValue.ts';
 export type { Settings } from './generated/Settings.ts';
 export type { SignIn } from './generated/SignIn.ts';

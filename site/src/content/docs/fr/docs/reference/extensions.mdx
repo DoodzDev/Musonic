@@ -10,10 +10,10 @@ Une **extension audio** est un petit programme à vous, dans n'importe quel lang
 **Ce qu'il vous faut**
 
 - Un programme capable de répondre à des requêtes HTTP (n'importe quel langage : l'exemple Python n'utilise que sa bibliothèque standard).
-- Musonic Server 1.4 ou plus récent, pour la commande `extension check`.
+- Musonic Server 1.4 ou plus récent.
 
 <Aside type="note">
-**Le protocole v1 est figé** : ce que décrit cette page continuera de fonctionner. L'ajout d'une extension à un serveur en marche, depuis une zone « Extensions » de la console, arrive dans une prochaine version. En attendant, vous pouvez écrire une extension et la vérifier avec `musonic-server extension check`.
+**Le protocole v1 est figé** : ce que décrit cette page continuera de fonctionner avec les versions suivantes du serveur.
 </Aside>
 
 ## Comment ça marche
@@ -166,6 +166,28 @@ Les deux exemples servent les fichiers MP3 et FLAC d'un dossier. Un titre est tr
 4. **Vérifiez-la** avec la commande ci-dessous. Chaque ligne doit dire `ok`.
 
 </Steps>
+
+## Ajouter une extension à votre serveur
+
+<Steps>
+
+1. **Lancez l'extension** là où le serveur peut la joindre : sur la même machine, ou comme service du même `compose.yml` (son adresse est alors `http://<nom du service>:<port>`). Ne publiez pas son port sur Internet : seul le serveur lui parle.
+
+2. **Ouvrez la console, puis Extensions → Ajouter une extension.** Tapez son adresse, par exemple `http://mon-extension:8090`.
+
+   Le serveur lit son manifeste et l'ajoute, en dernier dans l'ordre.
+
+3. **Copiez le jeton affiché, donnez-le à l'extension et redémarrez-la.**
+
+   Pour les exemples de cette page : la variable `MUSONIC_EXTENSION_TOKEN`. Le jeton n'est affiché qu'une fois ; **Nouveau jeton** en crée un autre (l'ancien cesse de fonctionner).
+
+4. **Vérifiez son état sur sa carte :** « Fonctionne ».
+
+   « Jeton refusé » veut dire que l'extension n'a pas encore le jeton. « Injoignable » : l'adresse est fausse, ou l'extension est arrêtée.
+
+</Steps>
+
+Dès lors, le serveur l'interroge pour chaque titre sans fichier, dans l'ordre des cartes : après les fournisseurs propres au serveur, avant le relais Subsonic et les extraits de 30 secondes. Un titre qu'elle sert se lit en entier, et s'importe dans la bibliothèque quand quelqu'un l'aime (sauf si son manifeste dit `"imports": false`). Tout changement sur la page Extensions s'applique aussitôt, sans redémarrage.
 
 ## Vérifier une extension
 

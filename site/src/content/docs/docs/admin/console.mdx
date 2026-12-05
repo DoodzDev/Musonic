@@ -65,7 +65,7 @@ Forgot the administrator password? There is no reset command, but there is a way
 |---|---|
 | — | Dashboard |
 | People | Accounts · Devices and security |
-| Music | Library · Imports · Playback |
+| Music | Library · Imports · Extensions · Playback |
 | Server | Data · Settings and maintenance · Activity · Administration log |
 
 Under the logo: the server's address and its version. At the bottom: your name and the **Sign out** button.
@@ -170,6 +170,16 @@ When someone likes an online song, likes its album or adds it to a playlist, the
 - **YouTube Music import**: **Add the key** stores a YouTube Data API key, needed to import public YouTube and YouTube Music playlists. The server tests it before keeping it.
 
 Without a provider that imports, only the library's files play in full: see [Audio providers](https://github.com/DoodzDev/Musonic/blob/main/apps/server/docs/PROVIDERS.md).
+
+## Extensions
+
+The audio extensions the server calls: small programs that run next to it and give it audio for songs without a file (see [Audio extensions](/docs/reference/extensions/)).
+
+- **Add an extension**: type the address where it answers, from the server (`http://my-extension:8090` on the same Docker network). The server reads its manifest, then shows a **token once**: give it to the extension (usually its `MUSONIC_EXTENSION_TOKEN` variable) and restart it.
+- **One card per extension**, numbered in the order they are asked (after the server's own providers, before the Subsonic relay and the previews): name, version, description, address, identifier, licence, whether its files may be imported, its **state** (Working, Degraded, Credentials expired, Token refused, Unreachable, Disabled) and its **response times** (median and 95th percentile of the last requests).
+- **Buttons**: the switch turns it on or off; ↑ ↓ change its place; **Read the manifest again** after you update it; **New token** (the old one stops working); **Remove** (the extension itself keeps running: stop it on your side).
+
+Every change applies at once, without a restart. Adding, removing, turning on or off and new tokens appear in the Administration log.
 
 ## Playback
 

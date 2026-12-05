@@ -10,6 +10,7 @@ pub mod config;
 pub mod connect;
 pub mod db;
 pub mod events;
+pub mod extension_registry;
 pub mod ids;
 pub mod journal;
 pub mod library;
@@ -265,6 +266,14 @@ pub async fn run(mut config: Config, mut ext: Extensions) -> Result<()> {
     );
     state.playlist_sources = Arc::new(sources);
     state.providers = Arc::new(providers(&config, ext, state.online.clone())?);
+    // Extensions added from the console, from their last manifest: nothing waits for them.
+    if let Err(e) = state
+        .extensions
+        .reload(&state.db, &state.users, &state.providers)
+        .await
+    {
+        tracing::warn!("audio extensions not loaded: {e:#}");
+    }
     // Credentials set in the console (checked online: in the background).
     {
         let state = state.clone();
@@ -272,13 +281,12 @@ pub async fn run(mut config: Config, mut ext: Extensions) -> Result<()> {
     }
     state.podcasts.load_index().await;
     tracing::info!(
-        providers = ?state.providers.iter().map(|p| p.id()).collect::<Vec<_>>(),
+        providers = ?state.providers.list().iter().map(|p| p.id()).collect::<Vec<_>>(),
         "audio providers"
     );
     // Streams nobody listens to any more free their disk space.
-    if let (true, Some(root)) = (config.import, &config.music_dir)
-        && state.providers.iter().any(|p| p.imports())
-    {
+    // Extensions can be added later from the console: the worker runs whenever imports are on.
+    if let (true, Some(root)) = (config.import, &config.music_dir) {
         let quality = model::Quality::parse(&config.import_quality)
             .with_context(|| format!("import_quality: {}", config.import_quality))?;
         state.imports = Some(
@@ -397,14 +405,14 @@ fn admin_dir(config: &Config) -> Option<std::path::PathBuf> {
         .find(|d| d.join("index.html").is_file())
 }
 
-/// Providers in the order they are tried: the binary's own, the configured Subsonic server,
-/// then online previews.
+/// Providers in the order they are tried: the binary's own, the extensions added from the
+/// console ([`extension_registry`]), the configured Subsonic server, then online previews.
 fn providers(
     config: &Config,
     ext: Extensions,
     online: Option<Arc<online::Deezer>>,
-) -> Result<Vec<Arc<dyn AudioProvider>>> {
-    let mut all = ext.providers;
+) -> Result<providers::ProviderChain> {
+    let mut last: Vec<Arc<dyn AudioProvider>> = Vec::new();
     if let Some(url) = &config.subsonic_provider_url {
         let user = config
             .subsonic_provider_user
@@ -412,14 +420,14 @@ fn providers(
             .context("subsonic_provider_url needs subsonic_provider_user")?;
         let password = std::env::var("MUSONIC_SUBSONIC_PROVIDER_PASSWORD")
             .context("subsonic_provider_url needs MUSONIC_SUBSONIC_PROVIDER_PASSWORD")?;
-        all.push(Arc::new(providers::SubsonicProvider::new(
+        last.push(Arc::new(providers::SubsonicProvider::new(
             url, user, &password,
         )?));
     }
     if let Some(dz) = online.filter(|_| config.online_previews) {
-        all.push(Arc::new(providers::DeezerPreview::new(dz)));
+        last.push(Arc::new(providers::DeezerPreview::new(dz)));
     }
-    Ok(all)
+    Ok(providers::ProviderChain::new(ext.providers, last))
 }
 
 /// Imports from a copy of a Navidrome database (scan the library first: tracks are matched by

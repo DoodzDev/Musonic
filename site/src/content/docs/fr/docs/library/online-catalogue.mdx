@@ -86,7 +86,7 @@ Un fournisseur audio donne au serveur l'audio des titres dont il n'a pas le fich
 | **Extraits en ligne** | L'extrait de 30 secondes d'un titre en ligne, quand aucun autre fournisseur ne l'a. Jamais importé. | Activé par défaut (`online_previews`). |
 | **Relais Subsonic** | Un autre serveur compatible Subsonic (un Navidrome, un autre Musonic Server…). Le titre y est cherché (par ISRC quand les deux le connaissent, sinon par nom, artistes et durée) et son fichier relayé tel quel. Ses titres se lisent en entier et peuvent être importés. | `subsonic_provider_url`, `subsonic_provider_user` et `MUSONIC_SUBSONIC_PROVIDER_PASSWORD`. |
 | **Votre propre fournisseur** | N'importe quelle source que vous écrivez en Rust, derrière une interface documentée. | Un programme à vous construit sur la crate `musonic-server`. |
-| **Extension audio** | Un programme à vous, dans n'importe quel langage, que le serveur appelle en HTTP ([protocole v1](/fr/docs/reference/extensions/)). | Protocole figé et vérifiable dès aujourd'hui ; l'ajout depuis la console arrive dans une prochaine version. |
+| **Extension audio** | Un programme à vous, dans n'importe quel langage, que le serveur appelle en HTTP ([protocole v1](/fr/docs/reference/extensions/)). | Console → **Extensions** → **Ajouter une extension**. |
 
 Un **dossier d'import** (déposer n'importe quel fichier audio dans un dossier surveillé pour qu'il soit tagué, rangé et ajouté) est prévu ; il n'est pas dans le serveur 1.2.1.
 

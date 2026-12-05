@@ -285,6 +285,44 @@ pub struct HttpExtension {
     id: &'static str,
     name: &'static str,
     namespace: Option<&'static str>,
+    /// The last resolve times, for the console.
+    latencies: std::sync::Mutex<std::collections::VecDeque<Duration>>,
+}
+
+/// How many resolve times are kept per extension.
+const LATENCIES_KEPT: usize = 200;
+
+/// A `&'static str` per distinct value: provider ids and names live as long as the server, and
+/// an extension rebuilt (enabled again, reordered) gets the same one back.
+fn intern(value: String) -> &'static str {
+    static ALL: std::sync::Mutex<std::collections::BTreeSet<&'static str>> =
+        std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let mut all = ALL.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(known) = all.get(value.as_str()) {
+        return known;
+    }
+    let leaked: &'static str = Box::leak(value.into_boxed_str());
+    all.insert(leaked);
+    leaked
+}
+
+/// The state of an extension, as the console shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Probe {
+    Ok,
+    Degraded(String),
+    CredentialsExpired(String),
+    /// The extension does not accept the server's token (not set on its side yet?).
+    TokenRefused,
+    Unreachable(String),
+}
+
+/// A new token for an extension: 32 random bytes, hex.
+pub fn new_token() -> String {
+    use rand::RngCore;
+    let mut bytes = [0u8; 32];
+    rand::thread_rng().fill_bytes(&mut bytes);
+    hex::encode(bytes)
 }
 
 fn client(reuse: bool) -> Result<reqwest::Client> {
@@ -300,7 +338,13 @@ fn client(reuse: bool) -> Result<reqwest::Client> {
     Ok(http.build()?)
 }
 
-fn base_url(base: &str) -> Result<String> {
+/// The provider id of the extension `manifest_id`, as in the health alerts.
+pub fn provider_id(manifest_id: &str) -> String {
+    format!("extension:{manifest_id}")
+}
+
+/// The address of an extension, checked and without its trailing `/`.
+pub fn base_url(base: &str) -> Result<String> {
     let base = base.trim().trim_end_matches('/');
     let url = reqwest::Url::parse(base).with_context(|| format!("address {base:?}"))?;
     ensure!(
@@ -308,6 +352,14 @@ fn base_url(base: &str) -> Result<String> {
         "address {base:?}: http or https"
     );
     Ok(base.to_owned())
+}
+
+/// Reads and checks the manifest of the extension at the address an administrator typed.
+/// Returns the address as kept (checked, without a trailing `/`) and the manifest.
+pub async fn fetch_manifest(address: &str) -> Result<(String, Manifest)> {
+    let base = base_url(address)?;
+    let manifest = read_manifest(&client(true)?, &base).await?;
+    Ok((base, manifest))
 }
 
 /// Reads and checks the manifest at `base`.
@@ -359,14 +411,29 @@ impl HttpExtension {
         let base = base_url(base)?;
         let http = client(reuse)?;
         let manifest = read_manifest(&http, &base).await?;
-        // A handful of extensions per server, each named once: leaking is fine.
-        let id = Box::leak(format!("extension:{}", manifest.id).into_boxed_str());
-        let name = Box::leak(manifest.name.clone().into_boxed_str());
+        Self::assemble(http, base, token, manifest)
+    }
+
+    /// An extension from a manifest read earlier: no request, the server starts without waiting
+    /// for its extensions.
+    pub fn from_manifest(base: &str, token: &str, manifest: Manifest) -> Result<Self> {
+        manifest.validate()?;
+        Self::assemble(client(true)?, base_url(base)?, token, manifest)
+    }
+
+    fn assemble(
+        http: reqwest::Client,
+        base: String,
+        token: &str,
+        manifest: Manifest,
+    ) -> Result<Self> {
+        let id = intern(provider_id(&manifest.id));
+        let name = intern(manifest.name.clone());
         let namespace = manifest
             .audio
             .as_ref()
             .and_then(|a| a.namespace.clone())
-            .map(|n| &*Box::leak(n.into_boxed_str()));
+            .map(intern);
         Ok(Self {
             http,
             base,
@@ -375,7 +442,63 @@ impl HttpExtension {
             id,
             name,
             namespace,
+            latencies: std::sync::Mutex::default(),
         })
+    }
+
+    /// How the extension is: its health route, read with the server's token.
+    pub async fn probe(&self) -> Probe {
+        let res = self
+            .http
+            .get(format!("{}/api/v1/health", self.base))
+            .bearer_auth(&self.token)
+            .timeout(HEALTH_TIMEOUT)
+            .send()
+            .await;
+        let res = match res {
+            Ok(r) => r,
+            Err(e) => return Probe::Unreachable(e.without_url().to_string()),
+        };
+        match res.status() {
+            StatusCode::UNAUTHORIZED => return Probe::TokenRefused,
+            StatusCode::OK => {}
+            other => return Probe::Unreachable(format!("HTTP {other}")),
+        }
+        match res.json::<Health>().await {
+            Ok(h) => {
+                let message = h.message.unwrap_or_default();
+                match h.status.as_str() {
+                    "ok" => Probe::Ok,
+                    "credentials_expired" => Probe::CredentialsExpired(message),
+                    _ => Probe::Degraded(message),
+                }
+            }
+            Err(_) => Probe::Unreachable("health: not valid JSON".into()),
+        }
+    }
+
+    /// Median and 95th percentile of the last resolve times, and how many there are.
+    pub fn latency(&self) -> (Option<Duration>, Option<Duration>, usize) {
+        let mut times: Vec<Duration> = self
+            .latencies
+            .lock()
+            .map(|l| l.iter().copied().collect())
+            .unwrap_or_default();
+        if times.is_empty() {
+            return (None, None, 0);
+        }
+        times.sort();
+        let at = |p: f64| times[((times.len() - 1) as f64 * p).round() as usize];
+        (Some(at(0.5)), Some(at(0.95)), times.len())
+    }
+
+    fn record(&self, took: Duration) {
+        if let Ok(mut l) = self.latencies.lock() {
+            if l.len() == LATENCIES_KEPT {
+                l.pop_front();
+            }
+            l.push_back(took);
+        }
     }
 
     pub fn manifest(&self) -> &Manifest {
@@ -511,7 +634,12 @@ impl AudioProvider for HttpExtension {
     }
 
     async fn open(&self, track: &TrackQuery, wanted: Quality) -> Result<Option<RemoteAudio>> {
-        let Some(answer) = self.resolve(track, wanted).await? else {
+        let started = std::time::Instant::now();
+        let answer = self.resolve(track, wanted).await;
+        if answer.is_ok() {
+            self.record(started.elapsed());
+        }
+        let Some(answer) = answer? else {
             return Ok(None);
         };
         Ok(Some(RemoteAudio {
@@ -704,16 +832,29 @@ pub mod reference {
 
     struct Ext {
         provider: Arc<dyn AudioProvider>,
-        token: String,
+        token: Arc<std::sync::RwLock<String>>,
         manifest: Manifest,
         sessions: Mutex<HashMap<String, RemoteAudio>>,
     }
 
     /// The extension's routes, for `provider`, accepting `token`.
     pub fn router(provider: Arc<dyn AudioProvider>, token: &str, manifest: Manifest) -> Router {
+        router_with_token(
+            provider,
+            Arc::new(std::sync::RwLock::new(token.to_owned())),
+            manifest,
+        )
+    }
+
+    /// The same, with a token that can change while it runs (given by the server's console).
+    pub fn router_with_token(
+        provider: Arc<dyn AudioProvider>,
+        token: Arc<std::sync::RwLock<String>>,
+        manifest: Manifest,
+    ) -> Router {
         let ext = Arc::new(Ext {
             provider,
-            token: token.to_owned(),
+            token,
             manifest,
             sessions: Mutex::default(),
         });
@@ -746,7 +887,7 @@ pub mod reference {
             .get(header::AUTHORIZATION)
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Bearer "))
-            .is_some_and(|t| t == ext.token);
+            .is_some_and(|t| ext.token.read().is_ok_and(|token| t == *token));
         if ok {
             Ok(())
         } else {

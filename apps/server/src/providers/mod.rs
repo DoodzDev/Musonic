@@ -9,6 +9,7 @@
 //! build can add its own next to the ones shipped here. Every provider should pass
 //! [`conformance::check`]. See `docs/PROVIDERS.md`.
 
+mod chain;
 pub mod conformance;
 pub mod extension;
 mod http;
@@ -25,6 +26,7 @@ use anyhow::Result;
 use async_trait::async_trait;
 use bytes::Bytes;
 
+pub use chain::ProviderChain;
 pub use memory::MemoryProvider;
 pub use preview::DeezerPreview;
 pub use subsonic::SubsonicProvider;

@@ -3,7 +3,7 @@
  * @description Routes of the console. The public link pages (invitation, password reset) work
  *   without signing in; everything else needs an administrator.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.2.0
  * @license CC-BY-NC-4.0
  */
 
@@ -17,6 +17,7 @@ import { DashboardPage } from './pages/DashboardPage.tsx';
 import { DataPage } from './pages/DataPage.tsx';
 import { PlaybackPage } from './pages/PlaybackPage.tsx';
 import { ImportsPage } from './pages/ImportsPage.tsx';
+import { ExtensionsPage } from './pages/ExtensionsPage.tsx';
 import { InvitePage } from './pages/InvitePage.tsx';
 import { ActivityPage, AdminJournalPage } from './pages/JournalPage.tsx';
 import { LibraryPage } from './pages/LibraryPage.tsx';
@@ -71,6 +72,7 @@ export default function App() {
         <Route path=":id" element={<TrackPage />} />
       </Route>
       <Route path="/imports" element={gate(<ImportsPage />)} />
+      <Route path="/extensions" element={gate(<ExtensionsPage />)} />
       <Route path="/playback" element={gate(<PlaybackPage />)} />
       <Route path="/data" element={gate(<DataPage />)} />
       <Route path="/settings" element={gate(<SettingsPage />)} />

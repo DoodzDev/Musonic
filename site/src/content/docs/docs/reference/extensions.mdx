@@ -10,10 +10,10 @@ An **audio extension** is a small program of your own, in any language, that run
 **What you need**
 
 - A program that can answer HTTP requests (any language: the Python example uses only its standard library).
-- Musonic Server 1.4 or later, for the `extension check` command.
+- Musonic Server 1.4 or later.
 
 <Aside type="note">
-**Protocol v1 is frozen**: what this page describes will keep working. Adding an extension to a running server, from an "Extensions" area of the console, comes in a next version. Until then, you can write an extension and check it with `musonic-server extension check`.
+**Protocol v1 is frozen**: what this page describes will keep working with later versions of the server.
 </Aside>
 
 ## How it works
@@ -166,6 +166,28 @@ The two examples serve the MP3 and FLAC files of a folder. A song is found by it
 4. **Check it** with the command below. Every line must say `ok`.
 
 </Steps>
+
+## Add an extension to your server
+
+<Steps>
+
+1. **Start the extension** where the server can reach it: on the same machine, or as a service of the same `compose.yml` (then its address is `http://<service name>:<port>`). Do not publish its port to the internet: only the server talks to it.
+
+2. **Open the console, then Extensions → Add an extension.** Type its address, for example `http://my-extension:8090`.
+
+   The server reads its manifest and adds it, last in the order.
+
+3. **Copy the token shown, give it to the extension, and restart it.**
+
+   For the examples on this page: the `MUSONIC_EXTENSION_TOKEN` variable. The token is shown only once; **New token** makes another (the old one stops working).
+
+4. **Check its state on its card:** "Working".
+
+   "Token refused" means the extension does not have the token yet. "Unreachable": the address is wrong, or the extension is stopped.
+
+</Steps>
+
+From then on, the server asks it for every song without a file, in the order of the cards: after the server's own providers, before the Subsonic relay and the 30-second previews. A song it serves plays in full, and is imported into the library when someone likes it (unless its manifest says `"imports": false`). Every change on the Extensions page applies at once, without a restart.
 
 ## Check an extension
 

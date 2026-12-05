@@ -86,7 +86,7 @@ An audio provider gives the server audio for songs it has no file for. The serve
 | **Online previews** | The 30-second preview of an online song, when no other provider has it. Never imported. | On by default (`online_previews`). |
 | **Subsonic relay** | Another Subsonic-compatible server (a Navidrome, another Musonic Server…). The song is found there by search (ISRC when both know it, else title, artists and length) and its file relayed as is. Its songs play in full and can be imported. | `subsonic_provider_url`, `subsonic_provider_user` and `MUSONIC_SUBSONIC_PROVIDER_PASSWORD`. |
 | **Your own provider** | Any source you write in Rust, behind a documented interface. | A program of your own built on the `musonic-server` crate. |
-| **Audio extension** | A program of your own, in any language, that the server calls over HTTP ([protocol v1](/docs/reference/extensions/)). | Protocol frozen and checkable today; adding one from the console comes in a next version. |
+| **Audio extension** | A program of your own, in any language, that the server calls over HTTP ([protocol v1](/docs/reference/extensions/)). | Console → **Extensions** → **Add an extension**. |
 
 An **import folder** (drop any audio file into a watched folder to have it tagged, filed and added) is planned; it is not in server 1.2.1.
 

@@ -62,7 +62,9 @@ pub struct AppState {
     /// Online catalog, when enabled.
     pub online: Option<Arc<crate::online::Deezer>>,
     /// Where audio comes from for tracks without a file, tried in order.
-    pub providers: Arc<Vec<Arc<dyn crate::providers::AudioProvider>>>,
+    pub providers: Arc<crate::providers::ProviderChain>,
+    /// The audio extensions added from the console, placed in `providers`.
+    pub extensions: Arc<crate::extension_registry::ExtensionRegistry>,
     /// Their streams, cached on disk and shared by every listener.
     pub sessions: Arc<crate::stream::SessionManager>,
     /// Their last problems (expired credentials…).
@@ -119,6 +121,7 @@ impl AppState {
             genres: Arc::default(),
             online: None,
             providers: Arc::default(),
+            extensions: Arc::default(),
             sessions: Arc::default(),
             provider_health: Arc::default(),
             imports: None,
@@ -387,7 +390,7 @@ pub async fn health_details(state: &AppState) -> Value {
         "version": env!("CARGO_PKG_VERSION"),
         "schema": schema,
         "scan": state.library.as_ref().map(LibraryService::status),
-        "providers": state.providers.iter().map(|p| p.id()).collect::<Vec<_>>(),
+        "providers": state.providers.list().iter().map(|p| p.id()).collect::<Vec<_>>(),
         "alerts": alerts,
         "imports": imports,
     })

@@ -266,6 +266,7 @@ async fn providers(State(state): State<AppState>, auth: Auth) -> Reply {
         .await?;
     let out: Vec<ProviderInfo> = state
         .providers
+        .list()
         .iter()
         .map(|p| ProviderInfo {
             id: p.id().to_owned(),
@@ -296,9 +297,9 @@ async fn set_credential(
     admin(&auth)?;
     let Some(p) = state
         .providers
-        .iter()
+        .list()
+        .into_iter()
         .find(|p| p.id() == id && p.credential().is_some())
-        .cloned()
     else {
         return Err(ApiError(StatusCode::NOT_FOUND, "no such provider".into()));
     };
@@ -341,7 +342,12 @@ async fn set_credential(
 
 /// At start: providers get the credential last set from the console (over the environment).
 pub async fn restore_credentials(state: &AppState) {
-    for p in state.providers.iter().filter(|p| p.credential().is_some()) {
+    for p in state
+        .providers
+        .list()
+        .iter()
+        .filter(|p| p.credential().is_some())
+    {
         let key = format!("{SECRET_PREFIX}{}", p.id());
         let saved: Option<String> = state
             .db

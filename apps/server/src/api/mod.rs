@@ -45,6 +45,7 @@ use serde_json::{Value, json};
 use crate::{server::AppState, users::User};
 
 mod admin;
+mod extensions;
 mod imports;
 pub use imports::restore_credentials;
 mod journal;
@@ -150,6 +151,7 @@ pub fn router() -> Router<AppState> {
         .merge(measures::router())
         .merge(journal::router())
         .merge(imports::router())
+        .merge(extensions::router())
         .merge(library_admin::router())
         .merge(security::router())
         .merge(system::router())

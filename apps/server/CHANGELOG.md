@@ -23,8 +23,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reference: `docs/EXTENSIONS.md`, `docs/extensions/audio-v1.yaml` (OpenAPI 3.1), examples in
   Python (standard library only) and Rust (`examples/folder_extension.rs`), and the page
   Reference → Audio extensions on the site.
+- **Console → Extensions**: add an audio extension by its address (the server reads its
+  manifest and gives a token, shown once), turn it on or off, put the extensions in order, make
+  a new token, read the manifest again, remove it. Each card shows its live state (working,
+  degraded, credentials expired, token refused, unreachable, disabled) and its response times
+  (median and 95th percentile). Every change applies at once, without a restart; extensions
+  are asked after the server's own providers and before the Subsonic relay and the previews.
+  Kept in the database (token sealed), loaded at start-up from their last manifest without
+  waiting for them. New routes under `/v1/admin/extensions`; the changes appear in the
+  administration log.
 
 ### Changed
+- With imports on, the import worker now always runs, so that songs from an extension added
+  later are imported too.
 - **Songs without a file start sooner.** The first audio of a song never played now waits for
   its first 128 KiB only, instead of a whole 1 MiB segment; the rest follows in the background.
   About 45 ms less on a 20 MB/s link, for every audio provider (Subsonic relay, extensions, your

@@ -1095,7 +1095,7 @@ async fn songs_without_a_file_play_from_providers_with_ranges() {
     use crate::providers::{AudioFormat, MemoryProvider, Quality};
     let data = audio(2 * 1024 * 1024 + 300, 1);
     let mut lib = library("remote-stream").await;
-    lib.st.providers = Arc::new(vec![Arc::new(MemoryProvider::default().with(
+    lib.st.providers = chain(vec![Arc::new(MemoryProvider::default().with(
         "m1",
         data.clone(),
         AudioFormat::Mp3,
@@ -1145,7 +1145,7 @@ async fn songs_without_a_file_play_from_providers_with_ranges() {
 async fn online_songs_play_their_preview_when_nothing_else_has_them() {
     let (dz, _) = fake_deezer().await;
     let mut lib = library_with("preview", Some(dz.clone())).await;
-    lib.st.providers = Arc::new(vec![Arc::new(crate::providers::DeezerPreview::new(dz))]);
+    lib.st.providers = chain(vec![Arc::new(crate::providers::DeezerPreview::new(dz))]);
     lib.app = router(lib.st.clone());
     let (status, _, body) = get_range(&lib, "dz-track-1001", None).await;
     assert_eq!(status, StatusCode::OK);
@@ -1236,7 +1236,7 @@ async fn the_subsonic_relay_passes_the_conformance_checks() {
 async fn online_songs_play_from_the_subsonic_relay_before_previews() {
     let (dz, _) = fake_deezer().await;
     let mut lib = library_with("relay", Some(dz.clone())).await;
-    lib.st.providers = Arc::new(vec![
+    lib.st.providers = chain(vec![
         Arc::new(
             crate::providers::SubsonicProvider::new(&fake_subsonic().await, "relay", "secret")
                 .unwrap(),
@@ -1309,7 +1309,7 @@ async fn importing(
 ) -> (Lib, Arc<crate::library::import::Importer>) {
     let (dz, _) = fake_deezer().await;
     let mut lib = library_with(name, Some(dz.clone())).await;
-    lib.st.providers = Arc::new(vec![
+    lib.st.providers = chain(vec![
         Arc::new(DeezerFiles { fail }),
         Arc::new(crate::providers::DeezerPreview::new(dz)),
     ]);
@@ -2794,4 +2794,143 @@ async fn an_unreadable_token_stops_only_its_own_account() {
     assert_eq!(status["lastfm"]["pending"], 1, "its play keeps waiting");
     assert!(status["listenbrainz"]["problem"].is_null());
     assert_eq!(status["listenbrainz"]["pending"], 0);
+}
+
+fn chain(
+    providers: Vec<Arc<dyn crate::providers::AudioProvider>>,
+) -> Arc<crate::providers::ProviderChain> {
+    Arc::new(providers.into())
+}
+
+#[tokio::test]
+async fn extensions_are_added_from_the_console_and_play() {
+    use crate::providers::{
+        AudioFormat, MemoryProvider, Quality,
+        extension::{Manifest, reference},
+    };
+    let data = audio(1024 * 1024 + 4321, 7);
+    let mut lib = library("extensions-console").await;
+    lib.st.providers = Arc::new(crate::providers::ProviderChain::default());
+    lib.app = router(lib.st.clone());
+    let id = remote_track(&lib, "m1").await;
+
+    // An extension that does not know the server's token yet.
+    let token = Arc::new(std::sync::RwLock::new(String::from("not set yet")));
+    let mut manifest = Manifest::audio("dev.musonic.test-console", "Console test", "1.2.3");
+    manifest.audio.as_mut().unwrap().namespace = Some("memory".into());
+    let ext = reference::router_with_token(
+        Arc::new(MemoryProvider::default().with(
+            "m1",
+            data.clone(),
+            AudioFormat::Mp3,
+            Quality::Mp3_320,
+        )),
+        token.clone(),
+        manifest,
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, ext).await });
+
+    // Nothing plays before it is added.
+    let (_, _, body) = get_range(&lib, &id, None).await;
+    assert_ne!(body, data);
+
+    // Added by its address: the manifest is read, a token is given once.
+    let (s, added) = console(
+        &lib,
+        "POST",
+        "/v1/admin/extensions",
+        Some(serde_json::json!({ "url": url })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{added}");
+    assert_eq!(added["id"], "dev.musonic.test-console");
+    let given = added["token"].as_str().unwrap().to_owned();
+    assert_eq!(given.len(), 64);
+    let (s, _) = console(
+        &lib,
+        "POST",
+        "/v1/admin/extensions",
+        Some(serde_json::json!({ "url": url })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::CONFLICT, "added once");
+    let (s, _) = console(
+        &lib,
+        "POST",
+        "/v1/admin/extensions",
+        Some(serde_json::json!({ "url": "http://127.0.0.1:9" })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY, "nothing there");
+
+    let (_, list) = console(&lib, "GET", "/v1/admin/extensions", None).await;
+    assert_eq!(list[0]["state"], "token_refused", "{list}");
+    assert_eq!(list[0]["version"], "1.2.3");
+    assert_eq!(list[0]["url"], url.trim_end_matches('/'));
+    assert!(list[0].get("token").is_none(), "never shown again");
+
+    // The token set on the extension's side: it plays, without a restart.
+    *token.write().unwrap() = given;
+    let (_, list) = console(&lib, "GET", "/v1/admin/extensions", None).await;
+    assert_eq!(list[0]["state"], "ok", "{list}");
+    let (status, _, body) = get_range(&lib, &id, None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, data);
+    let (_, list) = console(&lib, "GET", "/v1/admin/extensions", None).await;
+    assert_eq!(list[0]["resolves"], 1);
+    assert!(list[0]["latencyP95Ms"].is_number());
+    let (_, providers) = console(&lib, "GET", "/v1/admin/providers", None).await;
+    assert_eq!(providers[0]["id"], "extension:dev.musonic.test-console");
+
+    // Disabled: out of the chain, still listed.
+    let path = "/v1/admin/extensions/dev.musonic.test-console";
+    console(
+        &lib,
+        "PATCH",
+        path,
+        Some(serde_json::json!({ "enabled": false })),
+    )
+    .await;
+    assert!(lib.st.providers.list().is_empty());
+    let (_, list) = console(&lib, "GET", "/v1/admin/extensions", None).await;
+    assert_eq!(list[0]["state"], "disabled");
+    console(
+        &lib,
+        "PATCH",
+        path,
+        Some(serde_json::json!({ "enabled": true })),
+    )
+    .await;
+    assert_eq!(lib.st.providers.list().len(), 1);
+
+    // A new token: the old one no longer works.
+    let (_, renewed) = console(&lib, "POST", &format!("{path}/token"), None).await;
+    assert_ne!(
+        renewed["token"].as_str().unwrap(),
+        token.read().unwrap().as_str()
+    );
+    let (_, list) = console(&lib, "GET", "/v1/admin/extensions", None).await;
+    assert_eq!(list[0]["state"], "token_refused");
+    let (s, refreshed) = console(&lib, "POST", &format!("{path}/refresh"), None).await;
+    assert_eq!(s, StatusCode::OK, "{refreshed}");
+
+    // Kept across a restart: the registry is rebuilt from the table.
+    let again = crate::extension_registry::ExtensionRegistry::default();
+    let chain = crate::providers::ProviderChain::default();
+    again
+        .reload(&lib.st.db, &lib.st.users, &chain)
+        .await
+        .unwrap();
+    assert_eq!(chain.list().len(), 1);
+
+    // Removed.
+    let (s, _) = console(&lib, "DELETE", path, None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(lib.st.providers.list().is_empty());
+    let (_, list) = console(&lib, "GET", "/v1/admin/extensions", None).await;
+    assert_eq!(list.as_array().unwrap().len(), 0);
+    let (s, _) = console(&lib, "DELETE", path, None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
 }
