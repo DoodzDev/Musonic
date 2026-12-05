@@ -120,6 +120,67 @@ N'utilisez que des sources que vous avez le droit d'utiliser. Vous êtes respons
 
 Si `MUSONIC_SUBSONIC_PROVIDER_URL` est réglé sans l'utilisateur ou sans le mot de passe, le serveur ne démarre pas, et dit lequel manque dans ses journaux.
 
+### Utiliser OctoFiesta sans Navidrome
+
+[OctoFiesta](https://github.com/V1ck3s/octo-fiesta) est un proxy Subsonic tiers : il se place devant un serveur Subsonic qui sert votre bibliothèque, et ajoute les sources que vous configurez chez lui. Il lui fallait un Navidrome derrière lui. Musonic Server peut prendre cette place : Musonic sert votre bibliothèque et vos applis, relaie depuis OctoFiesta les titres que vous n'avez pas, et OctoFiesta enregistre ce qu'il récupère dans le dossier de musique de Musonic.
+
+```
+Applis ──► Musonic Server ──(relais Subsonic)──► OctoFiesta ──► ses sources
+               ▲                                     │
+               └── bibliothèque seule (compte du relais) ┘
+```
+
+**Comment la boucle est évitée.** OctoFiesta se connecte à son serveur avec le compte de son premier client, ici le compte du relais. Musonic Server donne **au compte nommé dans `subsonic_provider_user` la bibliothèque seule**, quels que soient ses droits dans la console, même administrateur : pas de résultats en ligne, aucun titre en ligne lu, aucun fournisseur sollicité. Une demande d'OctoFiesta à Musonic ne revient donc jamais à OctoFiesta.
+
+<Steps>
+
+1. **Créez le compte du relais dans Musonic Server**, un compte ordinaire (pas administrateur) :
+
+   ```sh
+   docker compose exec musonic-server musonic-server user add octofiesta
+   ```
+
+2. **Mettez les deux services dans le même `compose.yml`**, avec le dossier de musique en commun :
+
+   ```yaml
+   services:
+     musonic-server:
+       image: ghcr.io/doodzdev/musonic-server:1
+       # … vos réglages habituels (utilisateur, dossier de données, ports) …
+       environment:
+         MUSONIC_SUBSONIC_PROVIDER_URL: "http://octo-fiesta:8080"
+         MUSONIC_SUBSONIC_PROVIDER_USER: "octofiesta"
+         MUSONIC_SUBSONIC_PROVIDER_PASSWORD: "<le mot de passe de l'étape 1>"
+       volumes:
+         - ./data:/data
+         - /chemin/vers/musique:/music
+
+     octo-fiesta:
+       image: ghcr.io/v1ck3s/octo-fiesta
+       restart: unless-stopped
+       env_file: [octo-fiesta.env]   # ses sources, comme l'indique sa documentation
+       environment:
+         Subsonic__Url: "http://musonic-server:4533"
+         Subsonic__StorageMode: "Permanent"
+         # Musonic repère seul les nouveaux fichiers : pas de compte administrateur pour OctoFiesta.
+         Subsonic__DisableLibraryScan: "true"
+         Library__DownloadPath: "/app/downloads"
+       volumes:
+         - /chemin/vers/musique/OctoFiesta:/app/downloads
+   ```
+
+   Ne publiez pas le port d'OctoFiesta : seul Musonic Server lui parle.
+
+3. **Démarrez-les :** `docker compose up -d`.
+
+4. **Branchez vos applis sur Musonic Server uniquement**, jamais sur OctoFiesta : OctoFiesta garde le compte de la première appli qui le contacte.
+
+5. **Vérifiez.** Dans la console, la page « Imports » affiche « Subsonic relay » dans « Fournisseurs ». Un titre en ligne se lit maintenant en entier ; le fichier qu'OctoFiesta enregistre apparaît dans votre bibliothèque après le scan rapide suivant.
+
+</Steps>
+
+Au démarrage, les journaux de Musonic indiquent quel compte est celui du relais (« sees the library only »). Laissez la connexion par jeton activée (`MUSONIC_LEGACY_AUTH`, activée par défaut) : le relais l'utilise.
+
 ### Écrire votre propre fournisseur
 
 Un fournisseur est un type Rust qui implémente l'interface `AudioProvider` : à partir d'un titre (nom, artistes, album, ISRC, durée, et son identifiant dans le catalogue du fournisseur quand il est connu), il répond par un fichier que le serveur lit par plages d'octets, ou dit qu'il n'a pas ce titre. Il indique aussi si ses fichiers peuvent être importés, et peut exposer un identifiant (un jeton, une clé d'API) que les administrateurs renouvellent depuis la console. Des tests de conformité vérifient un fournisseur avant de l'utiliser.

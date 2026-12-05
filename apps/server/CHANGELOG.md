@@ -10,6 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **OctoFiesta without Navidrome** ([#14](https://github.com/DoodzDev/Musonic/issues/14)):
+  Musonic Server can be the Subsonic backend of an OctoFiesta it also relays songs from. The
+  account named in `subsonic_provider_user` now sees **the library only**, whatever its rights,
+  even as an administrator: no online catalogue, no online song played, no provider asked, no
+  import. An OctoFiesta in front of this server signs in with that account, so asking it never
+  loops back through the relay. The server says at start-up which account it is. Guide with a
+  `compose.yml` example: Online catalogue and imports → Use OctoFiesta without Navidrome.
+
 ## [1.3.2] - 2026-12-04
 
 ### Added

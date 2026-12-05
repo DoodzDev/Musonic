@@ -68,7 +68,9 @@ pub fn queue(c: &Connection, track: &str, user: Option<&str>) -> rusqlite::Resul
 
 /// The user's right to import, and their quotas (see `users::admin::Limits`).
 fn may_import(c: &Connection, user: &str) -> rusqlite::Result<bool> {
-    let limits = crate::users::admin::limits_of(c, user)?;
+    // The relay's account (ADR-031) is not checked here: it has no online catalog, so it can
+    // neither like nor add an online song, and an import never relays back to it.
+    let limits = crate::users::admin::limits_of(c, user, None)?;
     if !limits.can_import {
         return Ok(false);
     }

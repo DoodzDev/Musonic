@@ -88,7 +88,7 @@ Yes/no values: in the environment, `1`, `true`, `yes` and `on` mean **yes** (any
 | `MUSONIC_ONLINE_PREVIEWS` | `online_previews` | yes/no | yes | Play the 30-second preview of an online song no provider has. |
 | `MUSONIC_DEEZER_API_URL` | `deezer_api_url` | URL | `https://api.deezer.com` | Address of that API. Only for tests. |
 | `MUSONIC_SUBSONIC_PROVIDER_URL` | `subsonic_provider_url` | URL | none | Another Subsonic-compatible server to relay audio from. |
-| `MUSONIC_SUBSONIC_PROVIDER_USER` | `subsonic_provider_user` | text | none | Its account name. Required with the URL. |
+| `MUSONIC_SUBSONIC_PROVIDER_USER` | `subsonic_provider_user` | text | none | Its account name. Required with the URL. If an account of that name exists on this server, it sees the library only (for an OctoFiesta in front of this server, see [Online catalogue](/docs/library/online-catalogue/)). |
 | `MUSONIC_SUBSONIC_PROVIDER_PASSWORD` | — | text | none | Its password. Environment only. Required with the URL. |
 | `MUSONIC_IMPORT` | `import` | yes/no | yes | Import online songs as files when they are liked or added to a playlist (needs a provider that imports). |
 | `MUSONIC_IMPORT_DIR` | `import_dir` | folder name | `Musonic` | Folder of the imports, inside the music folder. |

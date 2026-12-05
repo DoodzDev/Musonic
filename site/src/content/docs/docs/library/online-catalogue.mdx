@@ -120,6 +120,67 @@ Use only sources you have the right to use. You are responsible for the services
 
 If `MUSONIC_SUBSONIC_PROVIDER_URL` is set without the user or the password, the server does not start, and says which one is missing in its logs.
 
+### Use OctoFiesta without Navidrome
+
+[OctoFiesta](https://github.com/V1ck3s/octo-fiesta) is a third-party Subsonic proxy: it sits in front of a Subsonic server for your library and adds the sources you configure in it. It used to need a Navidrome behind it. Musonic Server can take that place: Musonic serves your library and your apps, relays the songs you do not have from OctoFiesta, and OctoFiesta saves what it fetches into Musonic's music folder.
+
+```
+Apps ──► Musonic Server ──(Subsonic relay)──► OctoFiesta ──► its sources
+              ▲                                   │
+              └──── library only (relay account) ─┘
+```
+
+**How the loop is avoided.** OctoFiesta signs in to its backend with the account its first client used, here the relay's account. Musonic Server gives **the account named in `subsonic_provider_user` the library only**, whatever its rights in the console, even an administrator: no online results, no online song played, no provider asked. So OctoFiesta asking Musonic never comes back to OctoFiesta.
+
+<Steps>
+
+1. **Create the relay's account in Musonic Server**, an ordinary account (not an administrator):
+
+   ```sh
+   docker compose exec musonic-server musonic-server user add octofiesta
+   ```
+
+2. **Put both services in the same `compose.yml`**, sharing the music folder:
+
+   ```yaml
+   services:
+     musonic-server:
+       image: ghcr.io/doodzdev/musonic-server:1
+       # … your usual settings (user, data folder, ports) …
+       environment:
+         MUSONIC_SUBSONIC_PROVIDER_URL: "http://octo-fiesta:8080"
+         MUSONIC_SUBSONIC_PROVIDER_USER: "octofiesta"
+         MUSONIC_SUBSONIC_PROVIDER_PASSWORD: "<the password of step 1>"
+       volumes:
+         - ./data:/data
+         - /path/to/music:/music
+
+     octo-fiesta:
+       image: ghcr.io/v1ck3s/octo-fiesta
+       restart: unless-stopped
+       env_file: [octo-fiesta.env]   # its sources, as its documentation says
+       environment:
+         Subsonic__Url: "http://musonic-server:4533"
+         Subsonic__StorageMode: "Permanent"
+         # Musonic notices new files by itself: no administrator account for OctoFiesta.
+         Subsonic__DisableLibraryScan: "true"
+         Library__DownloadPath: "/app/downloads"
+       volumes:
+         - /path/to/music/OctoFiesta:/app/downloads
+   ```
+
+   Do not publish OctoFiesta's port: only Musonic Server talks to it.
+
+3. **Start them:** `docker compose up -d`.
+
+4. **Point your apps at Musonic Server only**, never at OctoFiesta: OctoFiesta keeps the account of the first app that reaches it.
+
+5. **Check it.** In the console, the "Imports" page shows "Subsonic relay" in "Providers". An online song you play now plays in full; the file OctoFiesta saves appears in your library after the next quick scan.
+
+</Steps>
+
+Musonic's logs say at start-up which account is the relay's ("sees the library only"). Keep the token sign-in on (`MUSONIC_LEGACY_AUTH`, on by default): the relay signs in with it.
+
 ### Write your own provider
 
 A provider is a Rust type that implements the `AudioProvider` interface: given a song (title, artists, album, ISRC, duration, and its id in the provider's catalogue when known), it answers with a file the server reads by byte ranges, or says it does not have the song. It also says whether its files may be imported, and may expose a credential (a token, an API key) that administrators renew from the console. Conformance checks verify a provider before you use it.

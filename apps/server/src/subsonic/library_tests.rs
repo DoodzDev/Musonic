@@ -2795,3 +2795,58 @@ async fn an_unreadable_token_stops_only_its_own_account() {
     assert!(status["listenbrainz"]["problem"].is_null());
     assert_eq!(status["listenbrainz"]["pending"], 0);
 }
+
+#[tokio::test]
+async fn the_relay_account_never_reaches_the_providers() {
+    // ADR-031: OctoFiesta uses this server as its backend with the relay's account. If that
+    // account reached the online catalog or the providers, the relay would ask OctoFiesta,
+    // which asks this server again: a loop.
+    let (mut lib, importer) = importing("relay-loop", None).await;
+    lib.st.users = lib.st.users.clone().with_relay_account(Some("octofiesta"));
+    lib.app = router(lib.st.clone());
+    lib.st
+        .users
+        .create("octofiesta", "relay password", true)
+        .await
+        .unwrap();
+    let as_relay = |q: &str| format!("{q}&u=octofiesta&p=relay%20password&f=json");
+    let get_relay = async |q: &str| -> Value {
+        let (_, _, body) = lib.raw(&as_relay(q), None).await;
+        serde_json::from_slice::<Value>(&body).unwrap()["subsonic-response"].clone()
+    };
+
+    // The library's songs only: no online results, even though it is an administrator.
+    let found = get_relay("search3?query=one%20more").await;
+    assert!(
+        found["searchResult3"]["song"]
+            .as_array()
+            .is_none_or(|songs| songs.iter().all(|s| s.get("online").is_none())),
+        "library only: {found}"
+    );
+    let local = lib.song_id("hoppipolla").await;
+    let song = get_relay(&format!("getSong?id={local}")).await;
+    assert_eq!(song["status"], "ok", "local songs are served");
+
+    // An online song is not streamed, and nothing is asked of a provider.
+    // (A Subsonic error comes as JSON with HTTP 200, audio would not.)
+    assert_eq!(
+        get_relay("stream?id=dz-track-1001").await["error"]["code"],
+        70
+    );
+    assert_eq!(
+        get_relay("star?id=dz-track-1001").await["error"]["code"],
+        70
+    );
+    importer.clone().run_due().await.unwrap();
+    assert_eq!(
+        lib.get("getStarred2?").await["starred2"]["song"]
+            .as_array()
+            .map_or(0, Vec::len),
+        0,
+        "nothing liked nor imported for it"
+    );
+
+    // Other accounts keep the online catalog.
+    let others = lib.get("search3?query=one%20more").await;
+    assert_eq!(others["searchResult3"]["song"][0]["id"], "dz-track-1001");
+}

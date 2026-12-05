@@ -63,6 +63,10 @@ pub struct Users {
     verified: Arc<Verified>,
     /// Password checks running at once ([`hashing_slots`]).
     hashing: Arc<tokio::sync::Semaphore>,
+    /// The account the Subsonic relay signs in with on the other server (ADR-031): when that
+    /// server is an OctoFiesta in front of this one, it comes back with it, so that account
+    /// only ever sees the library ([`admin::limits_of`]). Lowercase.
+    relay_account: Option<Arc<str>>,
 }
 
 /// How many passwords are checked at once. Each check takes tens of milliseconds of a core
@@ -202,7 +206,22 @@ impl Users {
             legacy_auth,
             verified: Arc::new(Verified::new()),
             hashing: Arc::new(tokio::sync::Semaphore::new(hashing_slots())),
+            relay_account: None,
         }
+    }
+
+    /// Names the account of the Subsonic relay (ADR-031): library only, whatever its limits.
+    pub fn with_relay_account(mut self, name: Option<&str>) -> Self {
+        self.relay_account = name
+            .map(str::trim)
+            .filter(|n| !n.is_empty())
+            .map(|n| Arc::from(n.to_lowercase()));
+        self
+    }
+
+    /// The account of the Subsonic relay, lowercase, when one is set.
+    pub fn relay_account(&self) -> Option<&str> {
+        self.relay_account.as_deref()
     }
 
     /// Checks a password against a stored hash on a blocking thread, a few at a time: the
