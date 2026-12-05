@@ -24,7 +24,7 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use tokio_util::io::ReaderStream;
 
 use super::{ApiError, Code, Ctx, Reply, model, one, online, transcoded};
-use crate::{online::OnlineId, server::AppState, stream::SEGMENT_SIZE};
+use crate::{online::OnlineId, server::AppState, stream::AudioSession};
 
 /// Read size when sending audio: each read of a `tokio::fs::File` is a trip to a blocking
 /// thread, so the 4 KiB default sends a song in about a thousand trips.
@@ -481,7 +481,7 @@ async fn remote_stream(ctx: &Ctx, id: &str, download: bool) -> Result<Response, 
             if pos > end {
                 return None;
             }
-            let len = (end + 1 - pos).min(SEGMENT_SIZE - pos % SEGMENT_SIZE);
+            let len = (end + 1 - pos).min(AudioSession::chunk_end(pos) - pos);
             match session.read(pos, len).await {
                 Ok(data) => Some((Ok(data), pos + len)),
                 Err(e) => Some((Err(std::io::Error::other(e)), end + 1)),

@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Songs without a file start sooner.** The first audio of a song never played now waits for
+  its first 128 KiB only, instead of a whole 1 MiB segment; the rest follows in the background.
+  About 45 ms less on a 20 MB/s link, for every audio provider (Subsonic relay, extensions, your
+  own). Providers now also receive ranges that start on any multiple of 128 KiB (the first
+  128 KiB of a file, then the rest of its first segment); the conformance checks test it.
+
 ## [1.3.2] - 2026-12-04
 
 ### Added

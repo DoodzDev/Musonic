@@ -3,4 +3,4 @@
 
 mod session;
 
-pub use session::{AudioSession, SEGMENT_SIZE, SessionManager, remove_leftover_parts};
+pub use session::{AudioSession, FIRST_READ, SEGMENT_SIZE, SessionManager, remove_leftover_parts};

@@ -34,8 +34,10 @@ pub use crate::model::{AudioFormat, Quality};
 /// Reads a byte range of a provider's file (already playable bytes).
 #[async_trait]
 pub trait RangeFetcher: Send + Sync {
-    /// `end` is inclusive. The server always asks for ranges aligned on
-    /// [`crate::stream::SEGMENT_SIZE`], the last one being clamped to the file size.
+    /// `end` is inclusive. Every range starts on a multiple of [`crate::stream::FIRST_READ`]
+    /// (128 KiB) and ends before the next [`crate::stream::SEGMENT_SIZE`] boundary or at the end
+    /// of the file: a whole segment, the first 128 KiB of a file, or the rest of its first
+    /// segment.
     async fn fetch(&self, start: u64, end: u64) -> Result<Bytes>;
 }
 

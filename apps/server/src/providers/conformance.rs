@@ -12,7 +12,7 @@ use std::fmt;
 use anyhow::Result;
 
 use super::{AudioProvider, Quality, TrackQuery};
-use crate::stream::SEGMENT_SIZE;
+use crate::stream::{FIRST_READ, SEGMENT_SIZE};
 
 /// Result of each check, in order.
 #[derive(Debug, Default)]
@@ -95,6 +95,30 @@ pub async fn check(
         },
     );
 
+    // The start of a file alone, then the rest of its first segment (the first audio).
+    let head_end = FIRST_READ.min(audio.size) - 1;
+    let head = audio.fetcher.fetch(0, head_end).await;
+    let rest = if head_end < first_end {
+        audio.fetcher.fetch(head_end + 1, first_end).await.map(Some)
+    } else {
+        Ok(None)
+    };
+    report.push(
+        "the first 128 KiB, then the rest of the first segment, match it",
+        match (&first, &head, &rest) {
+            (Ok(f), Ok(h), Ok(r)) => {
+                let joined: Vec<u8> = h.iter().chain(r.iter().flatten()).copied().collect();
+                if joined == f[..] {
+                    Ok(())
+                } else {
+                    Err("different bytes".into())
+                }
+            }
+            (_, Err(e), _) | (_, _, Err(e)) => Err(format!("{e:#}")),
+            (Err(_), _, _) => Err("first segment unreadable".into()),
+        },
+    );
+
     let last_start = (audio.size - 1) / SEGMENT_SIZE * SEGMENT_SIZE;
     report.push(
         "last segment is clamped to the size",
@@ -142,7 +166,7 @@ mod tests {
         let p = MemoryProvider::default().with("a", data, AudioFormat::Mp3, Quality::Mp3_320);
         let report = check(&p, &query("a"), &query("missing")).await.unwrap();
         assert!(report.passed(), "{report}");
-        assert_eq!(report.checks.len(), 6);
+        assert_eq!(report.checks.len(), 7);
     }
 
     #[tokio::test]

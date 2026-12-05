@@ -64,8 +64,11 @@ pub trait RangeFetcher: Send + Sync {
 ```
 
 The server reads 1 MiB segments (`stream::SEGMENT_SIZE`), the last one clamped to the file size,
-and caches each segment once whatever the number of listeners. `fetch` must return exactly
-`end - start + 1` bytes of playable audio, the same bytes every time.
+and caches each segment once whatever the number of listeners. For a track never played, it
+first asks for the first 128 KiB alone (`stream::FIRST_READ`), so the first audio does not wait
+for a whole segment, then for the rest of the first segment. Every range starts on a multiple of
+128 KiB. `fetch` must return exactly `end - start + 1` bytes of playable audio, the same bytes
+every time.
 
 ## Checking a provider
 
@@ -77,7 +80,8 @@ assert!(report.passed(), "{report}");
 ```
 
 They check that an unknown track gives `Ok(None)`, that a known one opens with a non-zero size,
-that the first and last segments have the exact length, and that a range reads the same twice.
+that the first and last segments have the exact length, that the first 128 KiB and the rest of
+the first segment match the whole segment, and that a range reads the same twice.
 
 ## Plugging a provider in
 

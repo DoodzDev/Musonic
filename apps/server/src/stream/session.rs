@@ -26,6 +26,10 @@ use crate::{
 };
 
 pub const SEGMENT_SIZE: u64 = 1024 * 1024;
+/// The first bytes of a file are fetched on their own, so the first audio does not wait for a
+/// whole segment (about 50 ms less for 1 MiB at 20 MB/s). The rest of the first segment
+/// follows in the background. Every range asked of a fetcher starts on a multiple of it.
+pub const FIRST_READ: u64 = 128 * 1024;
 const PREFETCH: usize = 2;
 const DOWNLOAD_PARALLELISM: usize = 4;
 const IDLE_EVICTION: Duration = Duration::from_secs(600);
@@ -39,6 +43,8 @@ pub struct AudioSession {
     path: PathBuf,
     file: Arc<std::fs::File>,
     segments: Vec<OnceCell<()>>,
+    /// `[0, FIRST_READ)` on disk ahead of segment 0 ([`FIRST_READ`]).
+    head: OnceCell<()>,
     filled: AtomicUsize,
     last_access: StdMutex<Instant>,
     downloading: AtomicBool,
@@ -69,6 +75,7 @@ impl AudioSession {
             path,
             file: Arc::new(file),
             segments: (0..count).map(|_| OnceCell::new()).collect(),
+            head: OnceCell::new(),
             filled: AtomicUsize::new(0),
             last_access: StdMutex::new(Instant::now()),
             downloading: AtomicBool::new(false),
@@ -92,21 +99,44 @@ impl AudioSession {
     async fn ensure(&self, idx: usize) -> Result<()> {
         self.segments[idx]
             .get_or_try_init(|| async {
-                let start = idx as u64 * SEGMENT_SIZE;
+                let mut start = idx as u64 * SEGMENT_SIZE;
                 let end = (start + SEGMENT_SIZE).min(self.size) - 1;
-                let data = self.fetcher.fetch(start, end).await?;
-                ensure!(
-                    data.len() as u64 == end - start + 1,
-                    "short segment {idx}: {} bytes",
-                    data.len()
-                );
-                let file = self.file.clone();
-                tokio::task::spawn_blocking(move || file.write_all_at(&data, start)).await??;
+                // The head already on disk is not fetched again.
+                if idx == 0 && self.head.initialized() {
+                    start = self.head_len();
+                }
+                if start <= end {
+                    self.fetch_to_file(start, end).await?;
+                }
                 self.filled.fetch_add(1, Ordering::AcqRel);
                 Ok(())
             })
             .await
             .map(|_| ())
+    }
+
+    fn head_len(&self) -> u64 {
+        FIRST_READ.min(self.size)
+    }
+
+    /// Puts `[0, FIRST_READ)` on disk, alone: what the first audio needs.
+    async fn ensure_head(&self) -> Result<()> {
+        self.head
+            .get_or_try_init(|| self.fetch_to_file(0, self.head_len() - 1))
+            .await
+            .map(|_| ())
+    }
+
+    async fn fetch_to_file(&self, start: u64, end: u64) -> Result<()> {
+        let data = self.fetcher.fetch(start, end).await?;
+        ensure!(
+            data.len() as u64 == end - start + 1,
+            "short range {start}-{end}: {} bytes",
+            data.len()
+        );
+        let file = self.file.clone();
+        tokio::task::spawn_blocking(move || file.write_all_at(&data, start)).await??;
+        Ok(())
     }
 
     fn prefetch(self: &Arc<Self>, from: usize) {
@@ -132,10 +162,16 @@ impl AudioSession {
         }
         let first = (start / SEGMENT_SIZE) as usize;
         let last = ((end - 1) / SEGMENT_SIZE) as usize;
-        for idx in first..=last {
-            self.ensure(idx).await?;
+        if end <= self.head_len() && !self.segments[0].initialized() {
+            // The start of a track never played: only its head is waited for.
+            self.ensure_head().await?;
+            self.prefetch(0);
+        } else {
+            for idx in first..=last {
+                self.ensure(idx).await?;
+            }
+            self.prefetch(last + 1);
         }
-        self.prefetch(last + 1);
         let file = self.file.clone();
         let buf = tokio::task::spawn_blocking(move || -> std::io::Result<Vec<u8>> {
             let mut buf = vec![0; (end - start) as usize];
@@ -144,6 +180,16 @@ impl AudioSession {
         })
         .await??;
         Ok(Bytes::from(buf))
+    }
+
+    /// Where the next chunk sent to a client should end (exclusive), from `pos`: the head
+    /// first, then segment by segment, so each chunk is sent as soon as its bytes are on disk.
+    pub fn chunk_end(pos: u64) -> u64 {
+        if pos < FIRST_READ {
+            FIRST_READ
+        } else {
+            (pos / SEGMENT_SIZE + 1) * SEGMENT_SIZE
+        }
     }
 
     /// Downloads every missing segment. Returns once the whole file is on disk.
@@ -390,5 +436,85 @@ mod tests {
         let path = s.path().to_owned();
         drop(s);
         assert!(!path.exists(), "temp file removed on drop");
+    }
+
+    /// A provider over a network: `rtt` per request, then 20 MB/s. Records what it is asked.
+    struct Slow {
+        data: Vec<u8>,
+        rtt: Duration,
+        ranges: StdMutex<Vec<(u64, u64)>>,
+    }
+
+    #[async_trait]
+    impl RangeFetcher for Slow {
+        async fn fetch(&self, start: u64, end: u64) -> Result<Bytes> {
+            self.ranges.lock().unwrap().push((start, end));
+            let len = end - start + 1;
+            tokio::time::sleep(self.rtt + Duration::from_nanos(len * 50)).await;
+            Ok(Bytes::copy_from_slice(
+                &self.data[start as usize..=end as usize],
+            ))
+        }
+    }
+
+    #[tokio::test]
+    async fn the_first_audio_waits_for_the_head_only() {
+        let size = (SEGMENT_SIZE * 2 + 999) as usize;
+        let slow = Arc::new(Slow {
+            data: (0..size).map(|i| (i % 253) as u8).collect(),
+            rtt: Duration::from_millis(30),
+            ranges: StdMutex::default(),
+        });
+        let remote = RemoteAudio {
+            size: size as u64,
+            format: AudioFormat::Flac,
+            quality: Quality::Flac,
+            fetcher: slow.clone(),
+        };
+        let dir = std::env::temp_dir().join("musonic-server-tests");
+        let s = AudioSession::create("t", remote, &dir).unwrap();
+
+        // As the stream route reads: the head first.
+        assert_eq!(AudioSession::chunk_end(0), FIRST_READ);
+        let t = Instant::now();
+        let head = s.read(0, FIRST_READ).await.unwrap();
+        let first_audio = t.elapsed();
+        assert_eq!(&head[..], &slow.data[..FIRST_READ as usize]);
+        // 30 ms + 6.5 ms for 128 KiB, instead of 30 ms + 52 ms for the whole segment.
+        assert!(
+            first_audio < Duration::from_millis(65),
+            "first audio after {first_audio:?}"
+        );
+
+        // Then the rest, which was already on its way.
+        assert_eq!(AudioSession::chunk_end(FIRST_READ), SEGMENT_SIZE);
+        let rest = s.read(FIRST_READ, SEGMENT_SIZE - FIRST_READ).await.unwrap();
+        assert_eq!(
+            &rest[..],
+            &slow.data[FIRST_READ as usize..SEGMENT_SIZE as usize]
+        );
+        s.download_all().await.unwrap();
+        assert!(s.is_complete());
+        let all = s.read(0, size as u64).await.unwrap();
+        assert_eq!(&all[..], &slow.data[..]);
+
+        // The head is never fetched twice, and every range starts on a multiple of 128 KiB.
+        let ranges = slow.ranges.lock().unwrap().clone();
+        assert_eq!(ranges[0], (0, FIRST_READ - 1));
+        assert!(
+            ranges.contains(&(FIRST_READ, SEGMENT_SIZE - 1)),
+            "{ranges:?}"
+        );
+        assert!(ranges.iter().all(|(start, _)| start % FIRST_READ == 0));
+        assert_eq!(ranges.len(), 4, "head, rest of segment 0, segments 1 and 2");
+    }
+
+    #[tokio::test]
+    async fn a_file_smaller_than_the_head_is_fetched_once() {
+        let (s, fake) = session(1000);
+        assert_eq!(s.read(0, 1000).await.unwrap().len(), 1000);
+        s.download_all().await.unwrap();
+        assert!(s.is_complete());
+        assert_eq!(fake.calls.load(Ordering::SeqCst), 1);
     }
 }
