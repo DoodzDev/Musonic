@@ -16,6 +16,7 @@ mod http;
 mod memory;
 mod preview;
 mod subsonic;
+pub mod wasm;
 
 use std::{
     collections::BTreeMap,

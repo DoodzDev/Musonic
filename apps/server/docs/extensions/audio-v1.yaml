@@ -73,10 +73,47 @@ components:
             max: { type: integer, minimum: 1 }
         capabilities:
           type: array
-          description: Must contain `audio.resolve`. Unknown names are ignored.
+          description: |
+            What the extension does: `audio.resolve` and/or `playlists.import`, plus `settings`
+            (a Settings page drawn by the console from `settings`) and `auth.register` (it gives
+            the server its own token, nothing to copy). Unknown names are ignored.
           items:
             type: string
-          examples: [[audio.resolve]]
+          examples: [[audio.resolve], [audio.resolve, settings, auth.register]]
+        settings:
+          type: array
+          description: The fields of the Settings page (capability `settings`), at most 20.
+          maxItems: 20
+          items: { $ref: "#/components/schemas/SettingField" }
+        playlists:
+          type: object
+          description: The playlists it reads (capability `playlists.import`).
+          required: [urlPatterns]
+          properties:
+            urlPatterns:
+              type: array
+              description: "`https://<domain>/…` addresses, `*` standing for any characters (never in the domain)."
+              maxItems: 20
+              items: { type: string }
+              examples: [["https://music.example.org/playlist/*"]]
+        translations:
+          type: object
+          description: "Its name, description and license in other languages, by lowercase language code (server 1.5; older servers ignore it). The fields above are the default."
+          maxProperties: 20
+          additionalProperties:
+            type: object
+            properties:
+              name: { type: string, minLength: 1, maxLength: 80 }
+              description: { type: string, maxLength: 500 }
+              license: { type: string, maxLength: 80 }
+          examples: [{ fr: { name: "Ma source", description: "Les titres complets de ma source." } }]
+        permissions:
+          type: object
+          description: For an extension shipped as a `.musonic` file only (ignored here).
+          properties:
+            network:
+              type: array
+              items: { type: string }
         audio:
           type: object
           properties:
@@ -89,6 +126,47 @@ components:
               type: boolean
               default: true
               description: Whether its files may be imported into the library.
+    Text:
+      description: "One text for every language, or one per language: `{\"fr\": …, \"en\": …}`."
+      oneOf:
+        - type: string
+        - type: object
+          additionalProperties: { type: string }
+    SettingField:
+      type: object
+      required: [key, label, type]
+      properties:
+        key:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{1,40}$"
+        label: { $ref: "#/components/schemas/Text" }
+        help: { $ref: "#/components/schemas/Text" }
+        type:
+          type: string
+          description: "`secret` values are masked, kept encrypted and never sent back to the console."
+          enum: [text, secret, number, boolean, select, url]
+        required: { type: boolean, default: false }
+        default:
+          type: string
+          description: Not for a `secret`.
+        options:
+          type: array
+          description: The choices of a `select` field (required for one, refused otherwise).
+          items:
+            type: object
+            required: [value, label]
+            properties:
+              value: { type: string }
+              label: { $ref: "#/components/schemas/Text" }
+    PlaylistTrack:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string }
+        artists: { type: array, items: { type: string } }
+        album: { type: string }
+        isrc: { type: string }
+        durationSeconds: { type: integer, minimum: 0 }
     Quality:
       type: string
       description: |
@@ -189,6 +267,12 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
   parameters:
+    Language:
+      name: Accept-Language
+      in: header
+      required: false
+      description: "The language of the console (one lowercase code, such as `fr`): write the messages in it when you can, in English otherwise."
+      schema: { type: string, examples: [fr] }
     SessionId:
       name: id
       in: path
@@ -214,6 +298,8 @@ paths:
       operationId: getHealth
       summary: How the extension is
       description: Answer within 1 second.
+      parameters:
+        - $ref: "#/components/parameters/Language"
       responses:
         "200":
           description: The state.
@@ -308,3 +394,120 @@ paths:
         "204":
           description: Freed (also when it was already gone).
         "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/settings:
+    put:
+      operationId: configure
+      summary: New Settings values (capability `settings`)
+      description: |
+        Sent when the administrator saves the extension's Settings page. `values` holds every
+        field of the manifest (an empty string when not set). With `check`, make sure they work
+        (for an account: that its service accepts it). Refused values must not be kept: the
+        previous ones stay active. The server keeps an encrypted copy and sends them again with
+        `check` false when it starts and when the extension comes back after being unreachable.
+      parameters:
+        - $ref: "#/components/parameters/Language"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [values, check]
+              properties:
+                values:
+                  type: object
+                  additionalProperties: { type: string }
+                check: { type: boolean }
+      responses:
+        "204": { description: Accepted and kept. }
+        "422":
+          description: Refused; `fields` say which values and why (shown under each field).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code: { type: string, const: invalid_settings }
+                      message: { type: string }
+                      fields:
+                        type: array
+                        items:
+                          type: object
+                          required: [key, message]
+                          properties:
+                            key: { type: string, description: "Empty: about the whole form." }
+                            message: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/playlists/read:
+    post:
+      operationId: readPlaylist
+      summary: Reads a playlist (capability `playlists.import`)
+      description: |
+        `url` matches one of the manifest's `playlists.urlPatterns`. Answer its songs as the
+        service shows them: the server matches them with its catalogue itself. Answer within
+        60 s; at most 20 000 songs (`truncated` when you stopped before the end).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+      responses:
+        "200":
+          description: The playlist.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, tracks]
+                properties:
+                  name: { type: string }
+                  tracks:
+                    type: array
+                    items: { $ref: "#/components/schemas/PlaylistTrack" }
+                  truncated: { type: boolean, default: false }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No such playlist, or a private one.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /api/v1/register:
+    post:
+      operationId: register
+      summary: Gives the server its own token (capability `auth.register`)
+      description: |
+        Called without a token when the administrator adds the extension. Make a random token
+        (at least 32 characters), keep it, answer it. Accept this **once**: while a token is
+        kept, answer `409`; resetting it is up to the extension's administrator (deleting its
+        token file, for example). Until a server registered, refuse every other request (an
+        empty token matches nothing).
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                server: { type: string, description: A name for the server, for your logs. }
+      responses:
+        "200":
+          description: The token.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                properties:
+                  token: { type: string, minLength: 32, maxLength: 200 }
+        "409":
+          description: A server already has a token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }

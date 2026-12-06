@@ -8,7 +8,7 @@
  * @license CC-BY-NC-4.0
  */
 
-import { t } from './i18n/index.ts';
+import { lang, t } from './i18n/index.ts';
 
 const TOKEN_KEY = 'musonic.admin.session';
 
@@ -46,7 +46,8 @@ export const session = {
 
 /** Calls `path` (JSON in and out). A 401 ends the session. */
 export async function api<T>(path: string, options: { method?: string; body?: unknown; auth?: boolean } = {}): Promise<T> {
-  const headers: Record<string, string> = {};
+  // The console's language: the extensions' names and messages follow it when they can.
+  const headers: Record<string, string> = { 'Accept-Language': lang };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   const token = session.token;
   if (token && options.auth !== false) headers.Authorization = `Bearer ${token}`;
@@ -63,6 +64,25 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   const data = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) {
     if (res.status === 401 && options.auth !== false) session.clear();
+    throw new ApiError(res.status, data.error ?? t.common.error(res.status));
+  }
+  return data as T;
+}
+
+/** Sends a file as it is (`application/octet-stream`), JSON out. A 401 ends the session. */
+export async function apiBytes<T>(path: string, file: Blob): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/octet-stream', 'Accept-Language': lang };
+  const token = session.token;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  let res: Response;
+  try {
+    res = await fetch(path, { method: 'POST', headers, body: file });
+  } catch {
+    throw new ApiError(0, t.common.noAnswer);
+  }
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) {
+    if (res.status === 401) session.clear();
     throw new ApiError(res.status, data.error ?? t.common.error(res.status));
   }
   return data as T;

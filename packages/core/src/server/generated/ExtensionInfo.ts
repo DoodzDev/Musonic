@@ -3,11 +3,39 @@
 /**
  * An extension, as the console shows it.
  */
-export type ExtensionInfo = { id: string, name: string, version: string, description: string | null, author: string | null, homepage: string | null, license: string | null, url: string, enabled: boolean, 
+export type ExtensionInfo = { id: string, name: string, version: string, description: string | null, author: string | null, homepage: string | null, license: string | null, url: string, 
+/**
+ * `http`: a program the server calls by address; `wasm`: a `.musonic` file it runs.
+ */
+kind: string, enabled: boolean, 
 /**
  * May its files be imported into the library.
  */
 imports: boolean, 
+/**
+ * What it does: `audio.resolve`, `settings`, `playlists.import`…
+ */
+capabilities: Array<string>, 
+/**
+ * The domains a `.musonic` extension may call.
+ */
+network: Array<string>, 
+/**
+ * The playlist addresses it reads.
+ */
+playlistPatterns: Array<string>, 
+/**
+ * Whether it has a Settings page, and whether a required field is still empty.
+ */
+hasSettings: boolean, settingsMissing: boolean, 
+/**
+ * The version kept before this one (a `.musonic` extension can go back to it).
+ */
+previousVersion: string | null, 
+/**
+ * Memory held by a `.musonic` extension's instances kept ready, in bytes.
+ */
+memoryBytes: number | null, 
 /**
  * `ok`, `degraded`, `credentials_expired`, `token_refused`, `unreachable` or `disabled`.
  */

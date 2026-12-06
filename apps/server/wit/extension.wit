@@ -1,0 +1,139 @@
+// Musonic Server — the interface of an extension shipped as a file (`.musonic`, ADR-032).
+//
+// The same operations as the HTTP protocol v1 (docs/EXTENSIONS.md), as a WebAssembly
+// component (WASI 0.2). The server runs it in a sandbox: no file system, network only to the
+// domains the manifest declares (HTTPS), limited memory and time per call.
+//
+// An extension exports the interfaces of the capabilities its manifest declares:
+//   audio.resolve   -> `audio`
+//   settings        -> `settings`   (the manifest's `settings` fields)
+//   playlists.import -> `playlists`
+// The server looks each one up on its own: a missing optional interface is fine.
+//
+// Compatibility: `musonic:extension@1.x` only grows (new interfaces, new optional functions in
+// new interfaces). A breaking change would be a `@2`, and the server keeps loading `@1` for at
+// least 24 months after it.
+package musonic:extension@1.0.0;
+
+interface types {
+    variant error {
+        /// The extension's own account or key no longer works: the console shows an alert.
+        credentials-expired(string),
+        rate-limited(string),
+        unavailable(string),
+    }
+}
+
+interface audio {
+    use types.{error};
+
+    /// What the server knows about the song it asks for.
+    record track-query {
+        /// The extension's own id for the song, when the catalogue knows it (its manifest's
+        /// `audio.namespace`).
+        provider-track-id: option<string>,
+        title: string,
+        artists: list<string>,
+        album: option<string>,
+        isrc: option<string>,
+        duration-seconds: option<u32>,
+    }
+
+    enum quality { mp3-128, mp3-320, flac }
+
+    enum format { mp3, flac }
+
+    /// A file the extension can serve. `handle` is opaque to the server and given back to
+    /// `read`; it must be enough on its own (any instance of the extension may read it).
+    record session {
+        handle: string,
+        /// The exact size in bytes; the bytes never change for the handle's life.
+        size: u64,
+        format: format,
+        quality: quality,
+    }
+
+    /// `none` when the extension does not have the song (the server asks the next provider).
+    /// Answer `wanted` or a lower quality, in one of `formats`.
+    resolve: func(track: track-query, wanted: quality, formats: list<format>) -> result<option<session>, error>;
+
+    /// Bytes `start..=end` of the file, exactly `end - start + 1` of them, playable as they are.
+    read: func(handle: string, start: u64, end: u64) -> result<list<u8>, error>;
+}
+
+interface settings {
+    use types.{error};
+
+    /// A value refused, shown under its field in the console (`key` empty: under the form).
+    record field-error {
+        key: string,
+        message: string,
+    }
+
+    /// The values of the manifest's `settings` fields (key, value), every field present (an
+    /// empty value when it is not set). Called on every new instance before anything else, and
+    /// when the administrator saves the page. With `check`, the extension also makes sure they
+    /// work (for an account: that its service accepts it); refused values are not kept by the
+    /// server, the previous ones stay.
+    ///
+    /// `language`: the language of the person saving, as a lowercase code (`fr`, `en`…; empty
+    /// when unknown). Write the messages in it when you can, in English otherwise.
+    configure: func(values: list<tuple<string, string>>, check: bool, language: string) -> result<_, list<field-error>>;
+
+    /// How the extension is, for the console: `ok(none)`, `ok(some(note))` when it works with a
+    /// reservation, or the error (credentials-expired turns the console's alert on). Messages in
+    /// `language` when you can (as for `configure`).
+    status: func(language: string) -> result<option<string>, error>;
+}
+
+interface playlists {
+    use types.{error};
+
+    record playlist-track {
+        title: string,
+        artists: list<string>,
+        album: option<string>,
+        isrc: option<string>,
+        duration-seconds: option<u32>,
+    }
+
+    record playlist {
+        name: string,
+        tracks: list<playlist-track>,
+        /// True when the extension stopped before the end (a limit of its service).
+        truncated: bool,
+    }
+
+    /// Reads the playlist at `url` (one of the manifest's `playlists.urlPatterns`). The server
+    /// matches the songs with its catalogue itself.
+    read-playlist: func(url: string) -> result<playlist, error>;
+}
+
+/// An audio source.
+world audio-provider {
+    export audio;
+}
+
+/// An audio source with a Settings page (an account, a key…).
+world configurable-audio-provider {
+    export audio;
+    export settings;
+}
+
+/// Reads playlists of a service.
+world playlist-reader {
+    export playlists;
+}
+
+/// Reads playlists of a service, with a Settings page (an account…).
+world configurable-playlist-reader {
+    export playlists;
+    export settings;
+}
+
+/// Everything (what the server itself is built against).
+world full {
+    export audio;
+    export settings;
+    export playlists;
+}

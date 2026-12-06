@@ -151,7 +151,16 @@ fn source_error(e: SourceError) -> ApiError {
 }
 
 /// The source for an address; a known service that is not available here is told so.
-fn source_for(state: &AppState, url: &str) -> Result<Arc<dyn PlaylistSource>, ApiError> {
+async fn source_for(state: &AppState, url: &str) -> Result<Arc<dyn PlaylistSource>, ApiError> {
+    // The extensions first, in their order (ADR-032 §5): an administrator adds one to read a
+    // service the server does not, or to read it better.
+    if let Some(s) = state
+        .extensions
+        .playlist_source(&state.db, url.trim())
+        .await
+    {
+        return Ok(s);
+    }
     if let Some(s) = state.playlist_sources.iter().find(|s| s.knows(url)) {
         return Ok(s.clone());
     }
@@ -235,7 +244,7 @@ async fn preview(
         .map(|u| u.trim().to_owned())
         .filter(|u| !u.is_empty())
         .ok_or_else(|| ApiError::bad("url or text"))?;
-    let source = source_for(&state, &url)?;
+    let source = source_for(&state, &url).await?;
     let p = source.playlist(&url).await.map_err(source_error)?;
     Ok(Json(json!(preview_of(&p))))
 }
@@ -339,7 +348,7 @@ async fn start(
                 .map(|u| u.trim().to_owned())
                 .filter(|u| !u.is_empty())
                 .ok_or_else(|| ApiError::bad("url or text"))?;
-            let source = source_for(&state, &url)?;
+            let source = source_for(&state, &url).await?;
             let p = source.playlist(&url).await.map_err(source_error)?;
             let rows = p
                 .tracks

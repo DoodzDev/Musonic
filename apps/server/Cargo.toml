@@ -1,9 +1,9 @@
 [package]
 name = "musonic-server"
 description = "Musonic Server: music library server, Subsonic-compatible, with a native API and pluggable audio providers"
-version = "1.4.0"
+version = "1.5.0"
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.97"
 license-file = "LICENSE"
 authors = ["DoodzProg"]
 repository = "https://github.com/DoodzDev/Musonic"
@@ -58,6 +58,14 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 unicode-normalization = "0.1"
 uuid = { version = "1", features = ["v4", "v5"] }
 quick-xml = "0.42.0"
+# Extensions shipped as files (.musonic, ADR-032): WebAssembly components in a sandbox.
+wasmtime = { version = "51", default-features = false, features = ["component-model", "cranelift", "runtime", "parallel-compilation", "pooling-allocator", "std", "async", "cache"] }
+wasmtime-wasi = "51"
+wasmtime-wasi-http = "51"
+http = "1"
+http-body-util = "0.1"
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
+hyper-rustls = { version = "0.27", default-features = false, features = ["http1", "ring", "webpki-roots", "tls12"] }
 sha1 = "0.10"
 
 [dev-dependencies]

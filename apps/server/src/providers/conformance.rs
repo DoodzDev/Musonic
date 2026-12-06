@@ -25,7 +25,7 @@ impl Report {
         self.checks.iter().all(|(_, r)| r.is_ok())
     }
 
-    pub(crate) fn push(&mut self, name: &'static str, result: Result<(), String>) {
+    pub fn push(&mut self, name: &'static str, result: Result<(), String>) {
         self.checks.push((name, result));
     }
 }

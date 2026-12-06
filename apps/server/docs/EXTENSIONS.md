@@ -1,9 +1,20 @@
 # Audio extensions — protocol v1
 
-An **extension** is a small program of your own, in any language, that runs next to Musonic
-Server (on the same machine or the same Docker network) and gives it audio for songs it has no
-file for. Musonic Server talks to it over HTTP. You never touch or rebuild the server, and an
-extension written today keeps working with later versions of the server.
+An **extension** gives Musonic Server audio for songs it has no file for, reads playlists of
+other services, and can have its own Settings page. There are two kinds, in one list in the
+console:
+
+- **a `.musonic` file** the server runs itself, in a sandbox: dropped on the Extensions page,
+  nothing else to install. See [EXTENSION-FILES.md](EXTENSION-FILES.md);
+- **a program of your own**, in any language, running next to the server (same machine or same
+  Docker network), that the server talks to over HTTP: **this page**.
+
+You never touch or rebuild the server, and an extension written today keeps working with later
+versions of the server.
+
+> **Install only extensions you trust.** An extension is written by its author, not by
+> Musonic. Musonic is not responsible for third-party extensions, how they work or how they
+> are used.
 
 | File | What it is |
 |---|---|
@@ -13,9 +24,10 @@ extension written today keeps working with later versions of the server.
 | [`../examples/folder_extension.rs`](../examples/folder_extension.rs) | The same in Rust, on the reference implementation |
 | `src/providers/extension.rs` | The server side, the reference implementation and the checks |
 
-**Status.** Protocol v1 is frozen: what this page describes will keep working. An
-administrator adds an extension from the console (**Extensions** → **Add an extension**, with
-its address): the server reads its manifest and shows a token once, to give to the extension.
+**Status.** Protocol v1 is frozen: what this page describes will keep working (it grows only:
+the optional capabilities below came in server 1.5.0). An administrator adds an extension from
+the console (**Extensions** → **Add an extension**, with its address): the server reads its
+manifest and shows a token once, to give to the extension (none with `auth.register`).
 The server asks extensions in the order of the console, after its own providers and before the
 Subsonic relay and the previews; every change applies without a restart.
 
@@ -50,6 +62,11 @@ server's job. Your extension only answers "do I have it, and here are its bytes"
 | `GET /api/v1/audio/sessions/{id}` | yes | A byte range of the file (`206`) |
 | `HEAD /api/v1/audio/sessions/{id}` | yes | The size (`Content-Length`) |
 | `DELETE /api/v1/audio/sessions/{id}` | yes | The server no longer needs it (`204`) |
+| `PUT /api/v1/settings` | yes | New Settings values (capability `settings`) |
+| `POST /api/v1/playlists/read` | yes | A playlist (capability `playlists.import`) |
+| `POST /api/v1/register` | **no** | Gives the server its own token (capability `auth.register`) |
+
+The last three are optional: see [Optional capabilities](#optional-capabilities).
 
 ### Authentication
 
@@ -154,6 +171,44 @@ Range: bytes=0-131071
 
 Codes: `unauthorized`, `bad_request`, `not_found`, `credentials_expired`, `rate_limited`,
 `unavailable`. The server reads an unknown code as a failure and tries its next provider.
+
+## Optional capabilities
+
+Declared in the manifest's `capabilities`, with the same manifest parts as a `.musonic` file
+([EXTENSION-FILES.md](EXTENSION-FILES.md#the-manifest)): `settings`, `playlists`.
+
+**`settings`: a Settings page.** The console draws it from the manifest's `settings` fields.
+When the administrator saves, the server sends `PUT /api/v1/settings` with
+`{"values": {<every field>: "<value or empty>"}, "check": true}`. Answer `204` when the values
+work and you kept them, or `422` with
+`{"error": {"code": "invalid_settings", "message": "…", "fields": [{"key": "…", "message": "…"}]}}`
+(shown under each field; an empty `key` is about the whole form). **Refused values must not be
+kept**: the previous ones stay. The server keeps them encrypted and sends them again, with
+`"check": false` (keep them without checking), when it starts and when your extension comes
+back after being unreachable or answers `credentials_expired` (at most once a minute). Keeping
+a copy of your own is still better: you work before the server gets in touch.
+
+**Languages.** The server asks for the console's language with `Accept-Language` (one lowercase
+code, such as `fr`) on `GET /api/v1/health` and `PUT /api/v1/settings`: write the `message`s
+in it when you can, in English otherwise. Your name, description and license can be given in
+other languages with the manifest's `translations` ([EXTENSION-FILES.md](EXTENSION-FILES.md#translations)).
+
+**`playlists.import`: playlist import.** `playlists.urlPatterns` lists the addresses you read.
+The server sends `POST /api/v1/playlists/read` with `{"url": "…"}`; answer within 60 s
+`{"name": "…", "tracks": [{"title", "artists", "album"?, "isrc"?, "durationSeconds"?}],
+"truncated"?: bool}` (at most 20 000 songs). The server matches the songs with its catalogue
+itself.
+
+**`auth.register`: nothing to copy.** When the administrator adds the extension, the server
+calls `POST /api/v1/register` **without a token**. Make a random token (at least 32
+characters), keep it, answer `{"token": "…"}`. Accept this **once**: while a token is kept,
+answer `409` (resetting it is up to your administrator, by deleting your token file for
+example). Until a server registered, refuse every other request: **an empty token matches
+nothing**.
+
+The reference implementation does all three: `reference::router_with_hooks(provider, token,
+manifest, Some(hooks), Some(on_register))`, with `reference::Hooks` for `configure` and
+`read_playlist`.
 
 ## The rules
 

@@ -1,0 +1,122 @@
+---
+title: Extensions en fichier (.musonic)
+description: "Installer une extension en déposant un fichier .musonic dans la console, sans rien d'autre à lancer — et en écrire une : le bac à sable WebAssembly, le manifeste (domaines autorisés, page Réglages, playlists), l'interface WIT, musonic-server extension pack et check, mises à jour et retour arrière."
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+Un **fichier `.musonic`** est une extension que Musonic Server fait tourner lui-même. Vous le déposez sur la page **Extensions** de la console, et c'est tout : pas de conteneur, pas de port, pas de jeton à copier, rien à taper dans un terminal. Le même fichier fonctionne sur tous les processeurs (x86 et ARM).
+
+À l'intérieur, c'est un composant WebAssembly que le serveur fait tourner dans un **bac à sable** : aucun accès aux fichiers, à l'environnement ni aux données du serveur, et réseau seulement vers les domaines qu'il déclare, que la console affiche avant l'installation.
+
+**Ce qu'il vous faut** : Musonic Server 1.5 ou plus récent, et un compte administrateur.
+
+<Aside type="caution">
+**N'installez que des extensions de confiance.** Une extension est écrite par son auteur, pas par Musonic. Musonic n'est pas responsable des extensions tierces, de leur fonctionnement ni de leur usage.
+</Aside>
+
+## En installer une
+
+<Steps>
+
+1. Ouvrez la console, puis **Extensions**.
+2. **Déposez le fichier `.musonic` n'importe où sur la page.** Vous pouvez aussi cliquer sur **Ajouter une extension** et choisir le fichier, ou coller son adresse `https://…/nom.musonic`.
+3. Lisez l'aperçu : son nom, son auteur, ce qu'elle fait et **les domaines qu'elle peut joindre**. Cliquez sur **Installer**.
+4. Si l'extension a des réglages (un compte, une clé…), sa page **Réglages** s'ouvre : remplissez-la et cliquez sur **Enregistrer**. L'extension vérifie les valeurs tout de suite ; une valeur fausse s'affiche en rouge sous son champ et n'est pas gardée.
+
+</Steps>
+
+La carte affiche ensuite **Fonctionne**, ses temps de réponse et la mémoire qu'elle utilise. Rien à redémarrer.
+
+- **Mettre à jour** : déposez la nouvelle version de la même extension. Ses réglages sont gardés.
+- **Revenir en arrière** : **Revenir à &lt;version&gt;** remet la version précédente ; un nouveau clic revient à la plus récente.
+- **Retirer** : ses fichiers, son code compilé et ses réglages partent avec elle.
+
+## Ce qu'une extension peut faire
+
+| Capacité | Ce qu'elle apporte |
+|---|---|
+| `audio.resolve` | L'audio des titres dont votre bibliothèque n'a pas le fichier |
+| `settings` | Une **page Réglages** dessinée par la console (un compte, une clé, un choix) |
+| `playlists.import` | L'**import de playlists** depuis les adresses qu'elle lit (playlists d'un autre service) |
+
+Une extension peut en avoir une, deux ou les trois. Les valeurs des réglages sont gardées **chiffrées** ; un secret n'est plus jamais affiché une fois enregistré.
+
+## En écrire une
+
+Une extension est un composant WebAssembly (WASI 0.2) qui implémente l'interface `musonic:extension@1.0.0`, avec un `manifest.json`. Tout langage qui produit des composants WASI 0.2 convient ; l'exemple est en Rust.
+
+<Steps>
+
+1. Copiez l'exemple, [`apps/server/examples/wasm-extension`](https://github.com/DoodzDev/Musonic/tree/main/apps/server/examples/wasm-extension) (domaine public) : audio, page Réglages, playlists, et une requête vers un domaine non déclaré pour voir le refus.
+2. Compilez-le :
+
+   ```sh
+   rustup target add wasm32-wasip2
+   cargo build --release --target wasm32-wasip2
+   ```
+
+3. Faites-en un fichier `.musonic` :
+
+   ```sh
+   musonic-server extension pack manifest.json target/wasm32-wasip2/release/example_extension.wasm
+   ```
+
+4. Vérifiez-le comme le serveur le fera tourner :
+
+   ```sh
+   musonic-server extension check dev.musonic.example.generated-1.0.0.musonic \
+     --setting access-key=letmein --provider-id tone-512 \
+     --playlist https://example.org/playlist/3
+   ```
+
+   Une valeur qui commence par `@` est lue dans un fichier (`--setting api-key=@cle.txt`) : un secret reste hors de l'historique du terminal.
+
+</Steps>
+
+### Le manifeste
+
+Le même manifeste qu'une [extension en HTTP](/fr/docs/reference/extensions/#le-manifeste), avec trois parties de plus :
+
+```json
+{
+  "capabilities": ["audio.resolve", "settings"],
+  "permissions": { "network": ["api.example.org", "*.cdn.example.org"] },
+  "settings": [
+    {
+      "key": "api-key",
+      "label": { "en": "API key", "fr": "Clé d'API" },
+      "help": { "en": "In your account page, under Developer.", "fr": "Dans votre compte, rubrique Développeur." },
+      "type": "secret",
+      "required": true
+    }
+  ],
+  "playlists": { "urlPatterns": ["https://music.example.org/playlist/*"] }
+}
+```
+
+- **`permissions.network`** : les domaines qu'elle peut appeler, en HTTPS seulement. `*.example.org` veut dire tous les sous-domaines. Toute autre requête est refusée avant de partir.
+- **`settings`** : 20 champs au plus : `text`, `secret`, `number`, `boolean`, `select` (avec `options`), `url`. Libellés dans une langue ou dans plusieurs.
+- **`playlists.urlPatterns`** : les adresses qu'elle lit ; `*` remplace n'importe quels caractères, jamais dans le domaine.
+- **`translations`** : son nom, sa description et sa licence dans d'autres langues, par exemple `"translations": {"fr": {"name": "Ma source"}}`. La console montre ceux de sa langue ; les champs ci-dessus sont la valeur par défaut, en anglais.
+
+### L'interface
+
+Le [fichier WIT](https://github.com/DoodzDev/Musonic/blob/main/apps/server/wit/extension.wit) la décrit :
+
+- `audio.resolve(track, wanted, formats)` : `none` (pas ici) ou une session `{handle, size, format, quality}` ;
+- `audio.read(handle, start, end)` : exactement `end - start + 1` octets ;
+- `settings.configure(values, check, language)` : acceptées, ou une erreur par champ ; `settings.status(language)`. `language` est celle de la console (`fr`, `en`…) : écrivez vos messages dans cette langue quand vous le pouvez, sinon en anglais ;
+- `playlists.read-playlist(url)` : le nom et les titres tels que le service les montre. Le serveur les rapproche lui-même de son catalogue.
+
+### Comment le serveur la fait tourner
+
+- **Compilée une fois**, à l'installation, et gardée : les démarrages suivants prennent environ une milliseconde.
+- **Quelques instances prêtes** : n'importe laquelle peut lire une session, la poignée doit donc suffire à elle seule. Gardez une connexion au service dans l'instance entre deux appels.
+- **Limites** : 64 Mio de mémoire et 20 secondes par appel. Une instance qui les dépasse est remplacée, et l'erreur s'affiche sur la carte.
+
+`musonic:extension@1.x` **ne fait que grandir** : un fichier construit aujourd'hui continue de fonctionner. Un changement incompatible serait `@2.0.0`, et `@1` resterait pris en charge au moins 24 mois après.
+
+## Performances
+
+Mesuré sur un serveur ARM à 2 cœurs, la même extension en fichier `.musonic` et en HTTP dans un conteneur, sur les mêmes titres neufs en alternance : premier son **121 ms** contre 131 ms en médiane, **195 ms** contre 238 ms au 95e centile. Le temps est celui du réseau de la source : faire tourner l'extension dans le serveur ne coûte rien de mesurable, et économise un conteneur.

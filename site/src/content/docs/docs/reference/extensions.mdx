@@ -16,6 +16,14 @@ An **audio extension** is a small program of your own, in any language, that run
 **Protocol v1 is frozen**: what this page describes will keep working with later versions of the server.
 </Aside>
 
+<Aside type="tip">
+**Nothing to run next to the server?** An extension can also be a single [`.musonic` file](/docs/reference/extension-files/) dropped on the console. Since server 1.5, an extension over HTTP can also have a Settings page (`PUT /api/v1/settings`), read playlists (`POST /api/v1/playlists/read`) and give the server its token itself (`POST /api/v1/register`): see [the server's EXTENSIONS.md](https://github.com/DoodzDev/Musonic/blob/main/apps/server/docs/EXTENSIONS.md#optional-capabilities).
+</Aside>
+
+<Aside type="caution">
+**Install only extensions you trust.** An extension is written by its author, not by Musonic. Musonic is not responsible for third-party extensions, how they work or how they are used.
+</Aside>
+
 ## How it works
 
 1. A listener plays a song the library has no file for. Musonic Server asks its audio providers in order; your extension is one of them. It sends the song's **description**: title, artists, album, ISRC, duration, and your own id for it when it has one.

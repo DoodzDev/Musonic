@@ -10,6 +10,62 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-06
+
+Extensions now come **as files**: a `.musonic` file is dropped on the console's Extensions
+page and that is all. No container, no port, no token to copy, nothing to type in a terminal,
+the same file on x86 and ARM. The server runs it in a sandbox (WebAssembly): no files, no
+environment, network only to the domains its manifest declares, shown before installing.
+Extensions can also have their own **Settings page** (an account, a key, a choice) and **read
+playlists** of other services for Playlist import.
+
+### Added
+- **`.musonic` extensions** (WebAssembly components, WASI 0.2, interface
+  `musonic:extension@1.0.0` in `wit/extension.wit`): install by dropping the file anywhere on
+  the Extensions page, by choosing it, or by its `https://` address. A preview shows the name,
+  author, capabilities and the domains the extension may reach, with a warning, before
+  **Install**. Update by dropping the new version of the same id (settings kept), **Back to
+  <version>** to return to the previous one, **Download again** for one installed from an
+  address. Compiled once to machine code and kept (`<data>/extensions/compiled/`); later starts
+  load it in about a millisecond. Each instance: 64 MiB of memory, 20 s per call; network over
+  HTTPS only, through connections the server keeps open and shares, to the declared domains
+  only (any other request is refused and logged). Measured on a 2-core ARM server against the
+  same extension over HTTP: first audio p50 121 ms against 131 ms, p95 195 ms against 238 ms.
+- **Settings pages**: an extension declares its fields in the manifest (`text`, `secret`,
+  `number`, `boolean`, `select`, `url`, in English and French); the console draws the page.
+  Values are checked by the server, then by the extension (an account: that its service accepts
+  it), with an error under each field; refused values are not kept. Kept encrypted; a secret is
+  never sent back to the console. The card shows « Settings to fill in » until the required
+  fields are set. An extension over HTTP is given its settings again when the server starts and
+  when it comes back after being unreachable.
+- **Playlist import from extensions** (capability `playlists.import`): addresses matching an
+  extension's `urlPatterns` go to it, before the server's own sources; the server matches the
+  songs with its catalogue itself.
+- **Protocol v1 grows** (extensions over HTTP, optional): `PUT /api/v1/settings`,
+  `POST /api/v1/playlists/read`, and `POST /api/v1/register` (capability `auth.register`): the
+  extension gives the server its token itself, nothing to copy. The reference implementation
+  (`reference::router_with_hooks`) does all three.
+- **`musonic-server extension pack <manifest> <wasm>`** makes a `.musonic` file;
+  **`extension check <file.musonic> [--setting key=value|@file] [--playlist url]`** runs it as
+  the server would (package, exports, settings, status, the audio checks, the playlist) and
+  shows the compilation and first-audio times.
+- Reference: `docs/EXTENSION-FILES.md`, an example extension in Rust (public domain,
+  `examples/wasm-extension`): audio, Settings page, playlists. The administration log records
+  installations, updates, returns to a previous version and settings changes (never their
+  values).
+
+- **Extensions in your language**: a manifest can give its name, description and license in
+  other languages (`translations`), and the extensions are told the console's language for
+  their messages (`language` in `configure` and `status`; `Accept-Language` over HTTP).
+
+### Changed
+- The console's Extensions page lists both kinds together, with their capabilities, the
+  domains a `.musonic` extension may reach and the memory of its ready instances.
+
+### Security
+- The reference implementation of protocol v1 no longer accepts an empty token while none is
+  set, and compares tokens in constant time.
+
 ## [1.4.0] - 2026-12-05
 
 This release opens the server to **extensions**: programs that run next to it, in any

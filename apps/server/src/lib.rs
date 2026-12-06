@@ -98,12 +98,20 @@ pub async fn cli(extensions: impl FnOnce(&Config) -> Result<Extensions>) -> Resu
             Ok(())
         }
         Some("extension") if args.get(1).map(String::as_str) == Some("check") => {
-            extension_check(&args[2..]).await
+            if args.get(2).is_some_and(|a| a.ends_with(".musonic")) {
+                extension_check_file(&args[2..]).await
+            } else {
+                extension_check(&args[2..]).await
+            }
+        }
+        Some("extension") if args.get(1).map(String::as_str) == Some("pack") => {
+            extension_pack(&args[2..])
         }
         Some(other) => {
             anyhow::bail!(
                 "unknown command {other:?} (expected: scan [--full], user add <name> [--admin], \
-                 import-navidrome <navidrome.db>, extension check <address>)"
+                 import-navidrome <navidrome.db>, extension check <address | file.musonic>, \
+                 extension pack <manifest.json> <extension.wasm> [-o <file.musonic>])"
             )
         }
         None => {
@@ -148,6 +156,242 @@ async fn extension_check(args: &[String]) -> Result<()> {
     anyhow::ensure!(!token.is_empty(), "{EXTENSION_CHECK_USAGE}");
     let report = providers::extension::check_http(address, &token, &track).await?;
     print!("{report}");
+    let failed = report.checks.iter().filter(|(_, r)| r.is_err()).count();
+    anyhow::ensure!(
+        failed == 0,
+        "{failed} of {} checks failed",
+        report.checks.len()
+    );
+    println!("All {} checks passed.", report.checks.len());
+    Ok(())
+}
+
+const EXTENSION_PACK_USAGE: &str =
+    "usage: extension pack <manifest.json> <extension.wasm> [-o <file.musonic>]";
+
+/// `extension pack`: makes a `.musonic` file from a manifest and a component, both checked.
+fn extension_pack(args: &[String]) -> Result<()> {
+    let (Some(manifest), Some(component)) = (args.first(), args.get(1)) else {
+        anyhow::bail!(EXTENSION_PACK_USAGE);
+    };
+    let manifest_json = std::fs::read(manifest).with_context(|| format!("reading {manifest}"))?;
+    let wasm = std::fs::read(component).with_context(|| format!("reading {component}"))?;
+    let bytes = providers::wasm::pack(&manifest_json, &wasm)?;
+    let package = providers::wasm::read_package(&bytes)?;
+    let out = match args.get(2).map(String::as_str) {
+        Some("-o") => args
+            .get(3)
+            .cloned()
+            .ok_or_else(|| anyhow::anyhow!(EXTENSION_PACK_USAGE))?,
+        Some(_) => anyhow::bail!(EXTENSION_PACK_USAGE),
+        None => format!(
+            "{}-{}.musonic",
+            package.manifest.id, package.manifest.version
+        ),
+    };
+    // Compiled once here: a component the server could not run is refused now.
+    let cache = std::env::temp_dir().join(format!("musonic-pack-{}", std::process::id()));
+    let loaded = providers::wasm::WasmRuntime::new(cache.clone()).and_then(|rt| rt.load(&package));
+    let _ = std::fs::remove_dir_all(&cache);
+    loaded?;
+    std::fs::write(&out, &bytes).with_context(|| format!("writing {out}"))?;
+    println!(
+        "{out}: {} {} ({} KiB), network: {}",
+        package.manifest.name,
+        package.manifest.version,
+        bytes.len().div_ceil(1024),
+        package
+            .manifest
+            .permissions
+            .as_ref()
+            .filter(|p| !p.network.is_empty())
+            .map_or("none".to_owned(), |p| p.network.join(", "))
+    );
+    Ok(())
+}
+
+const EXTENSION_CHECK_FILE_USAGE: &str = "usage: extension check <file.musonic> \
+    [--setting <key>=<value>]... [--provider-id <id> | --title <title> [--artist <artist>]...] \
+    [--album <album>] [--isrc <isrc>] [--duration <seconds>] [--playlist <url>]; \
+    a setting value starting with @ is read from that file (@/path/to/arl)";
+
+/// `extension check <file.musonic>`: runs it as the server would, then prints the report.
+async fn extension_check_file(args: &[String]) -> Result<()> {
+    use std::time::Instant;
+    let file = &args[0];
+    let mut track = providers::TrackQuery::default();
+    let mut settings = Vec::new();
+    let mut playlist = None;
+    let mut rest = args[1..].iter();
+    while let Some(flag) = rest.next() {
+        let value = rest
+            .next()
+            .ok_or_else(|| anyhow::anyhow!("{flag} needs a value; {EXTENSION_CHECK_FILE_USAGE}"))?
+            .clone();
+        match flag.as_str() {
+            "--setting" => {
+                let (k, v) = value
+                    .split_once('=')
+                    .ok_or_else(|| anyhow::anyhow!("--setting <key>=<value>"))?;
+                let v = match v.strip_prefix('@') {
+                    Some(path) => std::fs::read_to_string(path)
+                        .with_context(|| format!("reading {path}"))?
+                        .trim()
+                        .to_owned(),
+                    None => v.to_owned(),
+                };
+                settings.push((k.to_owned(), v));
+            }
+            "--provider-id" => track.provider_id = Some(value),
+            "--title" => track.title = value,
+            "--artist" => track.artists.push(value),
+            "--album" => track.album = Some(value),
+            "--isrc" => track.isrc = Some(value),
+            "--duration" => track.duration = value.parse().context("--duration: seconds")?,
+            "--playlist" => playlist = Some(value),
+            _ => anyhow::bail!("unknown option {flag}; {EXTENSION_CHECK_FILE_USAGE}"),
+        }
+    }
+    let mut report = providers::conformance::Report::default();
+    let bytes = std::fs::read(file).with_context(|| format!("reading {file}"))?;
+    let package = match providers::wasm::read_package(&bytes) {
+        Ok(p) => {
+            report.push("package and manifest are valid", Ok(()));
+            p
+        }
+        Err(e) => {
+            report.push("package and manifest are valid", Err(format!("{e:#}")));
+            print!("{report}");
+            anyhow::bail!("not a valid .musonic file");
+        }
+    };
+    let m = package.manifest.clone();
+    println!(
+        "{} {} ({}), network: {}",
+        m.name,
+        m.version,
+        m.id,
+        m.permissions
+            .as_ref()
+            .filter(|p| !p.network.is_empty())
+            .map_or("none".to_owned(), |p| p.network.join(", "))
+    );
+    let cache = std::env::temp_dir().join(format!("musonic-check-{}", std::process::id()));
+    let rt = providers::wasm::WasmRuntime::new(cache.clone())?;
+    let started = Instant::now();
+    let loaded = rt.load(&package);
+    let compile = started.elapsed();
+    let ext = match loaded {
+        Ok(e) => {
+            report.push(
+                "the component compiles and exports what the manifest declares",
+                Ok(()),
+            );
+            e
+        }
+        Err(e) => {
+            report.push(
+                "the component compiles and exports what the manifest declares",
+                Err(format!("{e:#}")),
+            );
+            let _ = std::fs::remove_dir_all(&cache);
+            print!("{report}");
+            anyhow::bail!("the server cannot run it");
+        }
+    };
+    let mut timings = vec![format!("compiled in {} ms", compile.as_millis())];
+    if !m.settings.is_empty() {
+        for f in &m.settings {
+            let v = settings
+                .iter()
+                .find(|(k, _)| *k == f.key)
+                .map_or("", |(_, v)| v.as_str());
+            report.push(
+                "every setting given fits its field",
+                f.accepts(v).map_err(|e| format!("{}: {e}", f.key)),
+            );
+        }
+        report.push(
+            "the extension accepts the settings",
+            match ext.configure(settings.clone(), "en").await {
+                Ok(Ok(())) => Ok(()),
+                Ok(Err(fields)) => Err(fields
+                    .iter()
+                    .map(|f| format!("{}: {}", f.key, f.message))
+                    .collect::<Vec<_>>()
+                    .join("; ")),
+                Err(e) => Err(format!("{e:#}")),
+            },
+        );
+        report.push(
+            "status answers ok",
+            match ext.status("en").await {
+                providers::extension::Probe::Ok => Ok(()),
+                other => Err(format!("{other:?}")),
+            },
+        );
+    }
+    if ext.serves_audio() {
+        use providers::AudioProvider;
+        if track.provider_id.is_none() && track.title.is_empty() {
+            report.push(
+                "audio: a known track is given",
+                Err("--provider-id or --title".into()),
+            );
+        } else {
+            // The first audio, as a listener hears it: resolve, then the first 128 KiB.
+            let started = Instant::now();
+            if let Ok(Some(a)) = ext.open(&track, providers::Quality::Flac).await {
+                let resolved = started.elapsed();
+                let _ = a.fetcher.fetch(0, stream::FIRST_READ.min(a.size) - 1).await;
+                timings.push(format!(
+                    "first audio in {} ms (resolve {} ms)",
+                    started.elapsed().as_millis(),
+                    resolved.as_millis()
+                ));
+            }
+            let unknown = providers::TrackQuery {
+                provider_id: Some("musonic-conformance-unknown-0".into()),
+                title: "Musonic conformance: no such song zq9x".into(),
+                artists: vec!["Nobody zq9x".into()],
+                ..Default::default()
+            };
+            let audio = providers::conformance::check(&ext, &track, &unknown).await?;
+            report.checks.extend(audio.checks);
+        }
+    }
+    if m.has(providers::extension::PLAYLISTS_IMPORT) {
+        match &playlist {
+            None => report.push(
+                "playlists: an address is given",
+                Err("--playlist <url>".into()),
+            ),
+            Some(url) => {
+                let started = Instant::now();
+                report.push(
+                    "playlists: it reads the playlist",
+                    match ext.read_playlist(url).await {
+                        Ok(p) if !p.tracks.is_empty() => {
+                            timings.push(format!(
+                                "playlist « {} » ({} songs) read in {} ms",
+                                p.name,
+                                p.tracks.len(),
+                                started.elapsed().as_millis()
+                            ));
+                            Ok(())
+                        }
+                        Ok(_) => Err("no songs".into()),
+                        Err(e) => Err(format!("{e:#}")),
+                    },
+                );
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&cache);
+    print!("{report}");
+    for t in timings {
+        println!("      {t}");
+    }
     let failed = report.checks.iter().filter(|(_, r)| r.is_err()).count();
     anyhow::ensure!(
         failed == 0,

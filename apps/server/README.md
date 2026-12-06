@@ -44,6 +44,12 @@ Without Docker: each [release](https://github.com/DoodzDev/Musonic/releases) tag
   report of the songs not found (see [Importing playlists](#importing-playlists)).
 - **Audio providers**: a documented interface to plug sources of audio for tracks you do not have
   as files (see [docs/PROVIDERS.md](docs/PROVIDERS.md)).
+- **Extensions**: drop a `.musonic` file on the console's Extensions page (it runs in a sandbox
+  inside the server, see [docs/EXTENSION-FILES.md](docs/EXTENSION-FILES.md)), or add a program of
+  your own over HTTP ([docs/EXTENSIONS.md](docs/EXTENSIONS.md)): audio for songs without a file,
+  a Settings page, playlist import. **Install only extensions you trust**: an extension is
+  written by its author, not by Musonic, and Musonic is not responsible for third-party
+  extensions, how they work or how they are used.
 
 ## Build and run
 Requires Rust 1.89 or later. [ffmpeg](https://ffmpeg.org/) is needed to transcode (lower bit

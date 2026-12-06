@@ -78,6 +78,9 @@ async fn library_with(name: &str, online: Option<Arc<Deezer>>) -> Lib {
     .unwrap();
     let mut st = state();
     st.data_dir = temp_dir(&format!("data-{name}"));
+    st.extensions = Arc::new(crate::extension_registry::ExtensionRegistry::new(
+        st.data_dir.clone(),
+    ));
     st.online = online;
     st.users
         .create("Doodz", "correct horse", true)
@@ -2988,4 +2991,411 @@ async fn the_relay_account_never_reaches_the_providers() {
     // Other accounts keep the online catalog.
     let others = lib.get("search3?query=one%20more").await;
     assert_eq!(others["searchResult3"]["song"][0]["id"], "dz-track-1001");
+}
+
+/// A console request with a raw body (a `.musonic` file).
+async fn console_bytes(
+    lib: &Lib,
+    uri: &str,
+    content_type: &str,
+    body: Vec<u8>,
+) -> (StatusCode, Value) {
+    let admin = lib
+        .st
+        .users
+        .check_password("Doodz", "correct horse")
+        .await
+        .unwrap()
+        .unwrap();
+    let token = lib.st.users.create_session(&admin.id).await.unwrap();
+    let req = Request::builder()
+        .method("POST")
+        .uri(uri)
+        .header(header::AUTHORIZATION, format!("Bearer {token}"))
+        .header(header::CONTENT_TYPE, content_type)
+        .body(Body::from(body))
+        .unwrap();
+    let res = lib.app.clone().oneshot(req).await.unwrap();
+    let status = res.status();
+    let bytes = res.into_body().collect().await.unwrap().to_bytes();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn musonic_files_are_installed_from_the_console_and_play() {
+    let example = crate::providers::wasm::pack(
+        include_bytes!("../../examples/wasm-extension/manifest.json"),
+        include_bytes!("../../tests/fixtures/example-extension.wasm"),
+    )
+    .unwrap();
+    let mut lib = library("extensions-wasm").await;
+    lib.st.providers = Arc::new(crate::providers::ProviderChain::default());
+    lib.app = router(lib.st.clone());
+    lib.st
+        .db
+        .call(|c| {
+            c.execute(
+                "INSERT INTO track(id, title, norm_title, duration_ms) VALUES ('tone', 'Tone', 'tone', 20000)",
+                [],
+            )?;
+            c.execute(
+                "INSERT INTO track_source(provider, provider_id, track_id) VALUES ('example', 'tone-300', 'tone')",
+                [],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let base = "/v1/admin/extensions";
+    let path = "/v1/admin/extensions/dev.musonic.example.generated";
+
+    // Shown before anything is installed: what it is and the domains it may call.
+    let (s, _) = console_bytes(
+        &lib,
+        &format!("{base}/package"),
+        "text/plain",
+        example.clone(),
+    )
+    .await;
+    assert_eq!(
+        s,
+        StatusCode::BAD_REQUEST,
+        "only as application/octet-stream"
+    );
+    let (s, preview) = console_bytes(
+        &lib,
+        &format!("{base}/package"),
+        "application/octet-stream",
+        example.clone(),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{preview}");
+    assert_eq!(preview["id"], "dev.musonic.example.generated");
+    assert_eq!(preview["network"], serde_json::json!(["example.org"]));
+    assert_eq!(preview["hasSettings"], true);
+    assert_eq!(preview["installed"], false);
+    let (_, list) = console(&lib, "GET", base, None).await;
+    assert_eq!(
+        list.as_array().unwrap().len(),
+        0,
+        "a preview installs nothing"
+    );
+    let (s, _) = console_bytes(
+        &lib,
+        &format!("{base}/package"),
+        "application/octet-stream",
+        b"not a zip".to_vec(),
+    )
+    .await;
+    assert_eq!(s, StatusCode::UNPROCESSABLE_ENTITY);
+
+    // Installed: its settings are still missing.
+    let (s, done) = console_bytes(
+        &lib,
+        &format!("{base}/package?install=true"),
+        "application/octet-stream",
+        example.clone(),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{done}");
+    assert_eq!(done["installed"], true);
+    let (_, list) = console(&lib, "GET", base, None).await;
+    assert_eq!(list[0]["kind"], "wasm", "{list}");
+    assert_eq!(list[0]["url"], "file");
+    assert_eq!(list[0]["settingsMissing"], true);
+    assert_eq!(list[0]["state"], "credentials_expired", "{list}");
+    assert_eq!(lib.st.providers.list().len(), 1);
+    let (s, _) = console(&lib, "POST", &format!("{path}/token"), None).await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "no token for a file");
+
+    // Its Settings page: drawn from the manifest, in the console's language.
+    let (s, page) = console(&lib, "GET", &format!("{path}/settings?lang=fr"), None).await;
+    assert_eq!(s, StatusCode::OK, "{page}");
+    assert_eq!(page["fields"][0]["label"], "Clé d'accès");
+    assert_eq!(page["fields"][0]["type"], "secret");
+    assert_eq!(page["fields"][0]["set"], false);
+    assert_eq!(page["fields"][1]["value"], "320");
+    let (_, refused) = console(
+        &lib,
+        "PUT",
+        &format!("{path}/settings"),
+        Some(serde_json::json!({"values": {"access-key": "guess"}})),
+    )
+    .await;
+    assert_eq!(refused["ok"], false, "{refused}");
+    assert_eq!(refused["errors"][0]["key"], "access-key");
+    let (_, refused) = console(
+        &lib,
+        "PUT",
+        &format!("{path}/settings"),
+        Some(serde_json::json!({"values": {"access-key": "letmein", "quality": "999"}})),
+    )
+    .await;
+    assert_eq!(
+        refused["errors"][0]["key"], "quality",
+        "checked by the server first"
+    );
+    let (_, saved) = console(
+        &lib,
+        "PUT",
+        &format!("{path}/settings"),
+        Some(serde_json::json!({"values": {"access-key": "letmein"}})),
+    )
+    .await;
+    assert_eq!(saved["ok"], true, "{saved}");
+    let (_, page) = console(&lib, "GET", &format!("{path}/settings"), None).await;
+    assert_eq!(page["fields"][0]["set"], true);
+    assert!(
+        page["fields"][0]["value"].is_null(),
+        "a secret is never sent back"
+    );
+    let (_, list) = console(&lib, "GET", base, None).await;
+    assert_eq!(list[0]["state"], "ok", "{list}");
+    assert_eq!(list[0]["settingsMissing"], false);
+
+    // It plays.
+    let (status, _, body) = get_range(&lib, "tone", None).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body.len(), 300 * 1024);
+
+    // A secret left out is kept.
+    let (_, saved) = console(
+        &lib,
+        "PUT",
+        &format!("{path}/settings"),
+        Some(serde_json::json!({"values": {"quality": "128"}})),
+    )
+    .await;
+    assert_eq!(saved["ok"], true, "{saved}");
+
+    // A new version replaces it, the one before is kept, and it can go back.
+    let (s, again) = console_bytes(
+        &lib,
+        &format!("{base}/package?install=true"),
+        "application/octet-stream",
+        example.clone(),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{again}");
+    assert_eq!(again["installedVersion"], "1.0.0");
+    let (_, list) = console(&lib, "GET", base, None).await;
+    assert_eq!(list[0]["previousVersion"], "1.0.0");
+    assert_eq!(list[0]["state"], "ok", "settings kept: {list}");
+    let (s, back) = console(&lib, "POST", &format!("{path}/rollback"), None).await;
+    assert_eq!(s, StatusCode::OK, "{back}");
+
+    // Its playlists are an import source.
+    let source = lib
+        .st
+        .extensions
+        .playlist_source(&lib.st.db, "https://example.org/playlist/4")
+        .await
+        .expect("reads it");
+    let p = source
+        .playlist("https://example.org/playlist/4")
+        .await
+        .unwrap();
+    assert_eq!((p.name.as_str(), p.tracks.len()), ("Example playlist 4", 4));
+    assert!(
+        lib.st
+            .extensions
+            .playlist_source(&lib.st.db, "https://example.org/album/4")
+            .await
+            .is_none()
+    );
+
+    // Kept across a restart: rebuilt from the table and its file, with its settings.
+    let again = crate::extension_registry::ExtensionRegistry::new(lib.st.data_dir.clone());
+    let chain = crate::providers::ProviderChain::default();
+    again
+        .reload(&lib.st.db, &lib.st.users, &chain)
+        .await
+        .unwrap();
+    assert_eq!(chain.list().len(), 1);
+    let live = again.get("dev.musonic.example.generated").await.unwrap();
+    assert_eq!(
+        live.probe("en").await,
+        crate::providers::extension::Probe::Ok
+    );
+
+    // Removed, with its files.
+    let file = lib
+        .st
+        .extensions
+        .package_path("dev.musonic.example.generated");
+    assert!(file.exists());
+    let (s, _) = console(&lib, "DELETE", path, None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert!(!file.exists());
+    assert!(lib.st.providers.list().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn http_extensions_register_themselves_and_have_settings_and_playlists() {
+    use crate::providers::{
+        MemoryProvider,
+        extension::{FieldErrorBody, Manifest, PlaylistAnswer, PlaylistTrackBody, reference},
+    };
+    struct Account(std::sync::Mutex<String>);
+    #[async_trait::async_trait]
+    impl reference::Hooks for Account {
+        async fn configure(
+            &self,
+            values: std::collections::BTreeMap<String, String>,
+            check: bool,
+            language: &str,
+        ) -> Result<(), Vec<FieldErrorBody>> {
+            let key = values.get("key").cloned().unwrap_or_default();
+            if check && key != "good" {
+                return Err(vec![FieldErrorBody {
+                    key: "key".into(),
+                    message: if language == "fr" {
+                        "refusée"
+                    } else {
+                        "refused"
+                    }
+                    .into(),
+                }]);
+            }
+            *self.0.lock().unwrap() = key;
+            Ok(())
+        }
+        async fn read_playlist(&self, url: &str) -> anyhow::Result<PlaylistAnswer> {
+            anyhow::ensure!(*self.0.lock().unwrap() == "good", "no account");
+            Ok(PlaylistAnswer {
+                name: format!("Read from {url}"),
+                tracks: vec![PlaylistTrackBody {
+                    title: "Song".into(),
+                    artists: vec!["Artist".into()],
+                    album: None,
+                    isrc: Some("FRXXX0000001".into()),
+                    duration_seconds: Some(200),
+                }],
+                truncated: false,
+            })
+        }
+    }
+    let lib = library("extensions-register").await;
+    let manifest: Manifest = serde_json::from_value(serde_json::json!({
+        "manifestVersion": 1, "id": "dev.musonic.test-register", "name": "Register test", "version": "1.0.0",
+        "protocol": {"min": 1, "max": 1},
+        "capabilities": ["audio.resolve", "settings", "playlists.import", "auth.register"],
+        "settings": [{"key": "key", "label": "Key", "type": "secret", "required": true}],
+        "playlists": {"urlPatterns": ["https://music.example.org/list/*"]}
+    }))
+    .unwrap();
+    manifest.validate().unwrap();
+    let token = Arc::new(std::sync::RwLock::new(String::new()));
+    let kept = Arc::new(std::sync::Mutex::new(String::new()));
+    let keep = kept.clone();
+    let account = Arc::new(Account(std::sync::Mutex::default()));
+    let ext = reference::router_with_hooks(
+        Arc::new(MemoryProvider::default()),
+        token.clone(),
+        manifest,
+        Some(account.clone()),
+        Some(Arc::new(move |t: &str| {
+            *keep.lock().unwrap() = t.to_owned()
+        })),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, ext).await });
+
+    // Before any server registered, an empty token opens nothing.
+    let anyone = reqwest::Client::new()
+        .get(format!("{url}/api/v1/health"))
+        .header("authorization", "Bearer ")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(anyone.status(), StatusCode::UNAUTHORIZED);
+
+    // Added: it gives its own token, nothing to copy.
+    let (s, added) = console(
+        &lib,
+        "POST",
+        "/v1/admin/extensions",
+        Some(serde_json::json!({ "url": url })),
+    )
+    .await;
+    assert_eq!(s, StatusCode::OK, "{added}");
+    assert_eq!(added["registered"], true);
+    assert_eq!(added["token"], "");
+    assert_eq!(kept.lock().unwrap().len(), 64, "the extension kept it");
+    let (_, list) = console(&lib, "GET", "/v1/admin/extensions", None).await;
+    assert_eq!(list[0]["state"], "ok", "{list}");
+    assert_eq!(list[0]["settingsMissing"], true);
+    // A second server gets nothing.
+    let again = crate::providers::extension::register(&url, "other").await;
+    assert!(again.is_err());
+
+    // Its settings, checked by it.
+    let path = "/v1/admin/extensions/dev.musonic.test-register/settings";
+    let (_, r) = console(
+        &lib,
+        "PUT",
+        path,
+        Some(serde_json::json!({"values": {"key": "bad"}})),
+    )
+    .await;
+    assert_eq!(r["ok"], false, "{r}");
+    assert_eq!(r["errors"][0]["key"], "key");
+    assert_eq!(r["errors"][0]["message"], "refused");
+    let (_, r) = console(
+        &lib,
+        "PUT",
+        &format!("{path}?lang=fr"),
+        Some(serde_json::json!({"values": {"key": "bad"}})),
+    )
+    .await;
+    assert_eq!(
+        r["errors"][0]["message"], "refusée",
+        "the language reaches it: {r}"
+    );
+    let (_, r) = console(
+        &lib,
+        "PUT",
+        path,
+        Some(serde_json::json!({"values": {"key": "good"}})),
+    )
+    .await;
+    assert_eq!(r["ok"], true, "{r}");
+
+    // Its playlists.
+    let source = lib
+        .st
+        .extensions
+        .playlist_source(&lib.st.db, "https://music.example.org/list/9")
+        .await
+        .expect("reads it");
+    let p = source
+        .playlist("https://music.example.org/list/9")
+        .await
+        .unwrap();
+    assert_eq!(p.name, "Read from https://music.example.org/list/9");
+    assert_eq!(p.tracks[0].isrc.as_deref(), Some("FRXXX0000001"));
+    assert_eq!(p.tracks[0].duration_ms, Some(200_000));
+
+    // Restarted without them (or the server restarted): given its settings again.
+    account.0.lock().unwrap().clear();
+    lib.st
+        .extensions
+        .reload(&lib.st.db, &lib.st.users, &lib.st.providers)
+        .await
+        .unwrap();
+    for _ in 0..100 {
+        if *account.0.lock().unwrap() == "good" {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert_eq!(
+        *account.0.lock().unwrap(),
+        "good",
+        "given again at start-up"
+    );
 }
