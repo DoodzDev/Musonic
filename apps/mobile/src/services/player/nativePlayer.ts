@@ -7,7 +7,7 @@
  *   once the player is set up; a headless task only keeps JS timers running
  *   in the background while music plays.
  * @author DoodzProg
- * @version 1.2.0
+ * @version 1.3.0
  * @license CC-BY-NC-4.0
  */
 import {useEffect, useRef, useState} from 'react';
@@ -82,6 +82,12 @@ export const setCrossfade = (seconds: number): Promise<void> => Native.setCrossf
 
 /** The sleep timer stops playback at the end of this track: no fade into the next one. */
 export const setCrossfadeHold = (hold: boolean): Promise<void> => Native.setCrossfadeHold(hold);
+
+/** What the session shows for a device controlled through Connect (ISS-060). Seconds. */
+export type SessionRemote = {id: string; title: string; artist: string; album: string; artwork?: string; duration: number; position: number; playing: boolean};
+
+/** Shows `remote` in the media session in place of the phone's player, or the phone's player again for null. */
+export const showRemote = (remote: SessionRemote | null): Promise<void> => Native.showRemote(remote);
 
 export function useTrackPlayerEvents(events: Event[], handler: (payload: any) => void): void {
   const saved = useRef(handler);

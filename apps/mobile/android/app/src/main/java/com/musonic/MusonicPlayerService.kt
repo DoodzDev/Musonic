@@ -179,7 +179,11 @@ class MusonicPlayerService : MediaSessionService() {
       val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
           .apply { MusonicPlayback.ACTIONS.forEach { add(SessionCommand(it, Bundle.EMPTY)) } }
           .build()
+      // Every app gets the playback controls, trusted or not: StandBy screens, launcher media
+      // widgets and watches control a media session as any app may. Media3 gives untrusted
+      // controllers read-only commands by default, so their buttons did nothing (ISS-060).
       return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+          .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
           .setAvailableSessionCommands(commands)
           .setMediaButtonPreferences(MusonicPlayback.buttons)
           .build()

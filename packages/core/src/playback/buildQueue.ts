@@ -9,7 +9,7 @@
  *   repeat one (C5) and the crossfade rule (E3) are handled by the engine.
  *   Shared by the mobile and web clients (`@musonic/core/playback`).
  * @author DoodzProg
- * @version 1.3.0
+ * @version 1.4.0
  * @license CC-BY-NC-4.0
  */
 
@@ -208,8 +208,11 @@ export function interleaveMagic<T extends QueueTrack>(upcoming: T[], suggestions
  */
 export function setShuffle<T extends QueueTrack>(state: QueueState<T>, mode: ShuffleMode, rng: Rng): QueueState<T> {
   if (mode === 'on') {
-    // B1: only the tracks to come are shuffled (Magic → on also drops suggestions).
-    return {...state, upcoming: shuffle(state.upcoming.filter(t => !t.isMagic), rng)};
+    // B1: the whole list is shuffled behind the current track, tracks already
+    // played included, as when a track is tapped in shuffle (A5). Magic → on
+    // also drops suggestions, which are never part of the context.
+    const index = state.current ? state.contextTracks.findIndex(t => t.id === state.current?.id) : -1;
+    return {...state, upcoming: shuffle(state.contextTracks.filter((_, i) => i !== index), rng)};
   }
   if (mode === 'magic') {
     // B4: suggestions come later through interleaveMagic, without reshuffling.
@@ -278,6 +281,23 @@ export function moveById<T extends QueueTrack>(state: QueueState<T>, id: string,
   }
   const zone = without[target];
   return {...without, [target]: [...zone.slice(0, index), joinZone(moved, target), ...zone.slice(index)]};
+}
+
+/**
+ * Plays an entry to come at once (D5, tap in the queue sheet). It leaves its
+ * zone and becomes the current track, the track playing goes to the history,
+ * every other entry keeps its place.
+ */
+export function playEntry<T extends QueueTrack>(state: QueueState<T>, key: string): QueueState<T> {
+  const zone = ZONES.find(z => state[z].some(t => entryKey(t) === key));
+  if (!zone) return state;
+  const picked = state[zone].find(t => entryKey(t) === key) as T;
+  return {
+    ...state,
+    [zone]: state[zone].filter(t => entryKey(t) !== key),
+    history: pushHistory(state.history, state.current),
+    current: picked,
+  };
 }
 
 /** "Clear queue": everything to come goes, the current track stays. */

@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Controlling another device shows it everywhere on the phone.** While Musonic Connect plays on another device and the phone does not, the notification, the lock screen, StandBy screens, launcher widgets and watches show that device's song, and their buttons control that device (they used to start the phone's own player). With the Android audio player.
+- **Queue: tap a song to play it at once.** In the queue of the full-screen player, a tap plays the song; the rest of the queue keeps its order. The handle still moves songs.
 - When your server sends plays to a self-hosted ListenBrainz (Musonic Server 1.3.2), the ListenBrainz token sheet says which server to take your token from, instead of listenbrainz.org.
 - **Scrobbling** (Settings, with Musonic Server 1.3): connect your ListenBrainz account (paste your token) or your Last.fm account (allow Musonic on Last.fm's page). Your plays are then sent from the server, even when the app is closed.
 
@@ -18,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The iOS app is no longer built or published.** Musonic now focuses on Android, where installing it is simple (one APK) and where the app can use everything the phone offers (Android Auto, the native player, downloads). An IPA had to be sideloaded with AltStore or Sideloadly, which few people know how or are able to do. On iPhone, use Musonic Web from the Home Screen (made for phone screens since web 1.3.0). Releases up to 2.4.0 keep their IPA.
 
 ### Fixed
+- **StandBy screens, launcher media widgets (Niagara…) and other apps can control Musonic again.** With the Android audio player, their play, pause, next and previous buttons showed the song but did nothing; only the notification and the lock screen worked.
+- **Turning shuffle on while a list plays now shuffles the whole list.** Started from its 5th song, a 30-song playlist only shuffled songs 6 to 30 when shuffle was turned on afterwards; the first ones now come back too, as when a song is tapped with shuffle already on.
 - **After a network cut in the car, the songs that are not downloaded play again as soon as the server answers.** When Android Auto had started Musonic by itself (the app not opened on the phone), one cut was enough to leave only the downloaded songs playable, and Next did nothing, until the app was restarted.
 - **Android Auto: a song, Play or Shuffle tapped on the car screen plays even when Musonic was closed.** The car showed the lists, but the tap was lost until the app was opened on the phone.
 - In French, a request the server refuses (4xx) no longer says « Erreur serveur ».

@@ -4,7 +4,7 @@
  *   Add keys here first, then mirror them in en.ts. The i18n/index.ts hook
  *   selects the active locale based on settingsStore.language.
  * @author DoodzProg
- * @version 1.7.0
+ * @version 1.7.1
  * @license CC-BY-NC-4.0
  */
 // French UI strings — single source of truth for all user-visible text.
@@ -532,6 +532,7 @@ export const t = {
     select: (title: string) => `Sélectionner ${title}`,
     deselect: (title: string) => `Désélectionner ${title}`,
     reorder: (title: string) => `Déplacer ${title}`,
+    play: (title: string, artist: string) => `Lire ${title}, ${artist}`,
     magicSuggestion: 'Suggestion magique',
     empty: 'Rien à suivre',
     playNext: 'Lire ensuite',

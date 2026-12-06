@@ -9,7 +9,7 @@
  *   go to the engine, which skips the unplayable track. Android Auto browsing
  *   and taps (`remote-play-id`) start here too, so they work without the screens.
  * @author DoodzProg
- * @version 1.6.1
+ * @version 1.7.0
  * @license CC-BY-NC-4.0
  */
 import {AppState} from 'react-native';
@@ -26,6 +26,7 @@ import {playAutoMediaId, playAutoSearch, startAndroidAuto} from './auto/androidA
 import {isEpisode} from '../api/endpoints/podcasts';
 import {startPodcastTracking} from './podcastPlayback';
 import {startConnect} from './connect/connectService';
+import {controlShownRemote, startRemoteSession} from './connect/remoteSession';
 import {notifyJump} from './connect/jumps';
 
 let wasPlayingBeforeDuck = false;
@@ -216,13 +217,21 @@ export async function PlaybackService() {
     playbackEngine.onPlaybackError(code);
   });
 
-  TrackPlayer.addEventListener(Event.RemotePlay, () => TrackPlayer.play());
-  TrackPlayer.addEventListener(Event.RemotePause, () => TrackPlayer.pause());
-  TrackPlayer.addEventListener(Event.RemoteNext, () => skipNext());
+  // While the session shows a device controlled through Connect, its buttons go to that device.
+  TrackPlayer.addEventListener(Event.RemotePlay, () => {
+    if (!controlShownRemote('play')) TrackPlayer.play();
+  });
+  TrackPlayer.addEventListener(Event.RemotePause, () => {
+    if (!controlShownRemote('pause')) TrackPlayer.pause();
+  });
+  TrackPlayer.addEventListener(Event.RemoteNext, () => {
+    if (!controlShownRemote('next')) skipNext();
+  });
   TrackPlayer.addEventListener(Event.RemotePrevious, () => {
-    skipPrev();
+    if (!controlShownRemote('previous')) skipPrev();
   });
   TrackPlayer.addEventListener(Event.RemoteSeek, ({position}) => {
+    if (controlShownRemote('seek', position)) return;
     // A jump is not listening: the next position starts a new stretch.
     listen?.interrupt();
     TrackPlayer.seekTo(position).then(notifyJump, () => {});
@@ -239,6 +248,8 @@ export async function PlaybackService() {
   startPodcastTracking();
   // Musonic Connect (ADR-019): the other devices of the account see and control the phone.
   startConnect();
+  // The device controlled through Connect, in the media session (ISS-060).
+  startRemoteSession();
   TrackPlayer.addEventListener(Event.PlaybackQueueEnded, () => {
     // Last track in queue finished — no further PlaybackActiveTrackChanged
     // will fire to trigger the submission scrobble, so flush it here.

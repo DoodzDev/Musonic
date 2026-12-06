@@ -5,7 +5,7 @@
  *   E special cases). C5 (repeat one at the natural end) and E2-E4 are
  *   engine behaviours, tested with the engine.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.2.0
  * @license CC-BY-NC-4.0
  */
 import { describe, expect, it } from 'vitest';
@@ -21,6 +21,7 @@ import {
   needsAutoplay,
   next,
   peekNext,
+  playEntry,
   playNextTrack,
   previous,
   removeById,
@@ -140,11 +141,19 @@ describe('A. Starting playback', () => {
 });
 
 describe('B. Changing modes while playing', () => {
-  it('B1 turning shuffle on: the current track continues, only the tracks to come are shuffled', () => {
+  it('B1 turning shuffle on: the current track continues, the whole list is shuffled behind it', () => {
     const s = setShuffle(start(OFF, '3'), 'on', seeded());
     expect(s.current?.id).toBe('3');
-    expect(sorted(ids(s.upcoming))).toEqual(sorted(['4', '5', '6', '7', '8', '9', '10']));
-    expect(ids(s.upcoming)).not.toEqual(['4', '5', '6', '7', '8', '9', '10']);
+    expect(sorted(ids(s.upcoming))).toEqual(sorted(['1', '2', '4', '5', '6', '7', '8', '9', '10']));
+    expect(ids(s.upcoming)).not.toEqual(['1', '2', '4', '5', '6', '7', '8', '9', '10']);
+  });
+
+  it('B1 Magic → on: suggestions are dropped, the list is shuffled again', () => {
+    let s = start(OFF, '5');
+    s = {...s, upcoming: interleaveMagic(s.upcoming, list('m1', 'm2'))};
+    s = setShuffle(s, 'on', seeded());
+    expect(s.upcoming.some(t => t.isMagic)).toBe(false);
+    expect(sorted(ids(s.upcoming))).toEqual(sorted(['1', '2', '3', '4', '6', '7', '8', '9', '10']));
   });
 
   it('B2 turning shuffle off: the original order resumes after the current track', () => {
@@ -353,6 +362,28 @@ describe('D. Manual queue', () => {
     expect(s.upcoming.map(t => t.entryId ?? t.id)).toEqual(['e2', 'e1', '2', '3']);
     s = removeById(s, ['e1']);
     expect(s.upcoming.map(t => t.entryId ?? t.id)).toEqual(['e2', '2', '3']);
+  });
+
+  it('D5 tap in the queue: the entry plays at once, the rest of the queue keeps its order', () => {
+    let s = addToQueue(start(OFF, '2'), track('a'));
+    s = playEntry(s, '6');
+    expect(s.current?.id).toBe('6');
+    expect(s.history.at(-1)?.id).toBe('2');
+    expect(ids(s.userQueue)).toEqual(['a']);
+    expect(ids(s.upcoming)).toEqual(['3', '4', '5', '7', '8', '9', '10']);
+  });
+
+  it('D5 bis: an "added by you" or autoplay entry leaves its zone; an unknown key changes nothing', () => {
+    let s = addToQueue(start(OFF, '9'), track('a'));
+    s = setAutoplay(s, list('s1', 's2'), OFF);
+    s = playEntry(s, 'a');
+    expect(s.current?.id).toBe('a');
+    expect(s.userQueue).toEqual([]);
+    s = playEntry(s, 's2');
+    expect(s.current?.id).toBe('s2');
+    expect(ids(s.autoplay)).toEqual(['s1']);
+    expect(ids(s.upcoming)).toEqual(['10']);
+    expect(playEntry(s, 'nope')).toBe(s);
   });
 
   it('"Clear queue": everything to come goes, the current track stays', () => {

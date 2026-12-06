@@ -204,6 +204,13 @@ class MusonicPlayerModule(context: ReactApplicationContext) : ReactContextBaseJa
   }
 
   // Required by NativeEventEmitter on the JS side.
+  /** The device controlled through Connect, shown in the media session; null for the phone's own player. */
+  @ReactMethod
+  fun showRemote(remote: ReadableMap?, promise: Promise) = onMain(promise) {
+    MusonicPlayback.showRemote(remote?.let { MusonicRemotePlayer.from(Arguments.toBundle(it) ?: Bundle()) })
+    promise.resolve(null)
+  }
+
   @ReactMethod fun addListener(@Suppress("UNUSED_PARAMETER") eventName: String) {}
   @ReactMethod fun removeListeners(@Suppress("UNUSED_PARAMETER") count: Double) {}
 

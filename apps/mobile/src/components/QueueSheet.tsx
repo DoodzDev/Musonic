@@ -4,8 +4,9 @@
  *   the current track (tap: back to the player), three mode tiles (Shuffle,
  *   Repeat, Autoplay), the "Up next" list and, below it, the dimmed autoplay
  *   suggestions. Rows are reordered at any time by their handle; "Edit" only
- *   selects rows (no save step: changes apply at once), with a glass bar to
- *   play the selection next or remove it, or to clear everything (Undo in a
+ *   selects rows (no save step: changes apply at once); outside it a tap on a
+ *   row plays it at once, the rest of the queue unchanged. A glass bar lets you
+ *   play the selection next or remove it, or clear everything (Undo in a
  *   toast). Rows are keyed by queue entry (a track present twice has two
  *   entries); moves go through the playback engine, across zones. The list
  *   keeps its own order and only takes the engine's when it really differs,
@@ -16,7 +17,7 @@
  *   tiles stay on the cover's side, the list takes the full height of the
  *   other one.
  * @author DoodzProg
- * @version 3.1.2
+ * @version 3.2.0
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -107,24 +108,25 @@ interface QueueRowProps {
   isEditMode: boolean;
   isSelected: boolean;
   onSelect: (id: string) => void;
+  onPlay: (id: string) => void;
 }
 
-const QueueRow = React.memo(function QueueRow({item, isEditMode, isSelected, onSelect}: QueueRowProps) {
+const QueueRow = React.memo(function QueueRow({item, isEditMode, isSelected, onSelect, onPlay}: QueueRowProps) {
   const t = useT().queue;
   const drag = useReorderableDrag();
   const isActive = useIsActive();
 
   return (
     <Pressable
-      style={[styles.row, isActive && styles.rowDragging]}
-      onPress={isEditMode ? () => onSelect(rowKey(item)) : undefined}
-      disabled={!isEditMode}
+      style={({pressed}) => [styles.row, isActive && styles.rowDragging, pressed && !isActive && styles.rowPressed]}
+      // Outside edit mode a tap plays the row (D5); the handle keeps the drag.
+      onPress={() => (isEditMode ? onSelect(rowKey(item)) : onPlay(rowKey(item)))}
       // Always explicit values: Android keeps a label or role that merely becomes undefined.
-      accessibilityRole={isEditMode ? 'checkbox' : 'text'}
+      accessibilityRole={isEditMode ? 'checkbox' : 'button'}
       accessibilityState={isEditMode ? {checked: isSelected} : {}}
       accessibilityLabel={isEditMode
         ? (isSelected ? t.deselect(item.title) : t.select(item.title))
-        : `${item.title}, ${item.artist}`}>
+        : t.play(item.title, item.artist)}>
       {isEditMode && (
         <View style={styles.selectCircle}>
           <SelectCircleIcon selected={isSelected} />
@@ -149,19 +151,24 @@ const QueueRow = React.memo(function QueueRow({item, isEditMode, isSelected, onS
   prev.item === next.item &&
   prev.isEditMode === next.isEditMode &&
   prev.isSelected === next.isSelected &&
-  prev.onSelect === next.onSelect,
+  prev.onSelect === next.onSelect &&
+  prev.onPlay === next.onPlay,
 );
 
-/** Autoplay suggestion: not reorderable, dimmed (it plays only after the queue). */
-function AutoplayRow({item, magicLabel}: {item: Track; magicLabel: string}) {
+/** Autoplay suggestion: not reorderable, dimmed (it plays only after the queue); a tap plays it. */
+function AutoplayRow({item, magicLabel, label, onPlay}: {item: Track; magicLabel: string; label: string; onPlay: (id: string) => void}) {
   return (
-    <View style={[styles.row, styles.autoRow]}>
+    <Pressable
+      style={({pressed}) => [styles.row, styles.autoRow, pressed && styles.rowPressed]}
+      onPress={() => onPlay(rowKey(item))}
+      accessibilityRole="button"
+      accessibilityLabel={label}>
       <RowCover item={item} magicLabel={magicLabel} />
       <View style={styles.rowInfo}>
         <Text style={styles.rowTitle} numberOfLines={1}>{item.title}</Text>
         <Text style={styles.rowArtist} numberOfLines={1}>{item.artist}</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -283,6 +290,12 @@ export default function QueueSheet({visible, onClose, slideY}: Props) {
     });
   }, []);
 
+  // Tap on a row (D5): it plays at once, the sheet stays open on the rest of the queue.
+  const playRow = useCallback((id: string) => {
+    haptic('selection');
+    playbackEngine.playEntry(id);
+  }, []);
+
   const handlePlayNext = useCallback(() => {
     if (selectedIds.size === 0) return;
     moveToTop([...selectedIds]);
@@ -352,9 +365,10 @@ export default function QueueSheet({visible, onClose, slideY}: Props) {
         isEditMode={isEditMode}
         isSelected={selectedIds.has(rowKey(item))}
         onSelect={toggleSelect}
+        onPlay={playRow}
       />
     ),
-    [isEditMode, selectedIds, toggleSelect],
+    [isEditMode, selectedIds, toggleSelect, playRow],
   );
 
   if (!visible || !currentTrack) return null;
@@ -394,7 +408,15 @@ export default function QueueSheet({visible, onClose, slideY}: Props) {
               <Text style={styles.sectionSubtitle} numberOfLines={1}>{t.queue.autoplaySubtitle}</Text>
             </View>
           </View>
-          {autoRows.map(r => <AutoplayRow key={rowKey(r)} item={r} magicLabel={t.queue.magicSuggestion} />)}
+          {autoRows.map(r => (
+            <AutoplayRow
+              key={rowKey(r)}
+              item={r}
+              magicLabel={t.queue.magicSuggestion}
+              label={t.queue.play(r.title, r.artist)}
+              onPlay={playRow}
+            />
+          ))}
         </>
       )}
     </View>
@@ -662,6 +684,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   rowDragging: {backgroundColor: colors.surface2},
+  rowPressed: {backgroundColor: colors.surface2},
   autoRow: {opacity: 0.6, paddingRight: 20},
   selectCircle: {width: 24, height: 24},
   rowCover: {width: ROW_COVER, height: ROW_COVER},
