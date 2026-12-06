@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-06
+
 ### Added
 - **Controlling another device shows it everywhere on the phone.** While Musonic Connect plays on another device and the phone does not, the notification, the lock screen, StandBy screens, launcher widgets and watches show that device's song, and their buttons control that device (they used to start the phone's own player). With the Android audio player.
 - **Queue: tap a song to play it at once.** In the queue of the full-screen player, a tap plays the song; the rest of the queue keeps its order. The handle still moves songs.
