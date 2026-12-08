@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Plays made offline now count.** A song listened to without network (downloaded songs, a tunnel, a server briefly away) was never counted: no play count, nothing in « Recently played », nothing sent to Last.fm or ListenBrainz. The phone now keeps each play with the time it was made and sends it as soon as the server answers (up to 500 plays waiting per account).
+- **Next works again within a few seconds after a network cut.** When the network came back, Next did nothing for about 20 seconds: the app now asks the server as soon as the phone has a network again, and a Next pressed while it reconnects plays once the server answers. A song that failed to load during the reconnection no longer stays in error (empty cover, 0:00): it is tried again by itself.
+
 ## [2.5.0] - 2026-12-06
 
 ### Added

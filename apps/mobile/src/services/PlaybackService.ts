@@ -8,8 +8,10 @@
  *   seconds, so the queue can be restored at the same place. Stream errors
  *   go to the engine, which skips the unplayable track. Android Auto browsing
  *   and taps (`remote-play-id`) start here too, so they work without the screens.
+ *   A play that counts is saved on the phone first and sent with its time,
+ *   so plays made offline are counted once the server answers (ISS-050).
  * @author DoodzProg
- * @version 1.7.0
+ * @version 1.8.0
  * @license CC-BY-NC-4.0
  */
 import {AppState} from 'react-native';
@@ -28,6 +30,7 @@ import {startPodcastTracking} from './podcastPlayback';
 import {startConnect} from './connect/connectService';
 import {controlShownRemote, startRemoteSession} from './connect/remoteSession';
 import {notifyJump} from './connect/jumps';
+import {flushActivePlays, recordPlay} from './scrobbleQueue';
 
 let wasPlayingBeforeDuck = false;
 let fadeInTimer: ReturnType<typeof setInterval> | null = null;
@@ -74,7 +77,7 @@ function submitIfListened() {
   const track = scrobbleTrack;
   if (!track || !listen?.takeScrobble()) return;
   const scrobbleId = resolveScrobbleId(track.id);
-  if (scrobbleId) subsonicGet('scrobble.view', {id: scrobbleId, submission: true}).catch(() => {});
+  if (scrobbleId) recordPlay(scrobbleId);
 }
 
 function startScrobblePoller() {
@@ -181,6 +184,8 @@ function followCrossfadeSettings() {
 }
 
 export async function PlaybackService() {
+  // Plays saved while the server was away (also when the car starts the player alone).
+  flushActivePlays();
   if (usesNativePlayer) followCrossfadeSettings();
 
   // Safety net: if the app is backgrounded while a fade is already running

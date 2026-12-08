@@ -23,8 +23,10 @@
  *     stay in the model and come back online. No Magic nor autoplay (E1).
  *   - After a stream network error the engine asks the server itself until
  *     it answers again: the app's ping loop does not run without a screen.
+ *     A track stopped by that error is tried again once the server answers,
+ *     and a Next pressed while it reconnects waits for the check (ISS-062).
  * @author DoodzProg
- * @version 1.4.0
+ * @version 1.5.0
  * @license CC-BY-NC-4.0
  */
 import TrackPlayer, {RepeatMode as NativeRepeat} from '../player';
@@ -37,6 +39,7 @@ import {configureClient, getActiveServer, getCoverArtUrl, getStreamUrl} from '..
 import {getT} from '../../i18n';
 import {toast} from '../../components/ui/Toast';
 import {isServerReachable} from '../connectivityService';
+import {onPhoneNetworkBack} from '../network';
 import {useNetworkStore} from '../../store/networkStore';
 import {fetchAutoplayTracks, toRNTPTrack} from '../playerActions';
 import {fetchMagicSuggestions} from './magic';
@@ -77,6 +80,21 @@ let failuresReset: ReturnType<typeof setTimeout> | null = null;
 const NETWORK_RETRY_MS = 5000;
 let networkRetry: ReturnType<typeof setTimeout> | null = null;
 let networkChecking = false;
+/**
+ * Playback stopped on a stream network error with nothing downloaded to fall back on: that
+ * queue entry and the position to start it again from once the server answers (ISS-062).
+ * Ignored if another track became current meanwhile.
+ */
+let resumeAfterNetwork: {entryId: string | undefined; position: number} | null = null;
+/** A server check asked by a Next is running. */
+let nextWaitsForServer = false;
+/**
+ * A Next found nothing playable while the server was away: it is played once tracks can play
+ * again, if that happens before this time (ms since epoch). The network often comes back a
+ * fraction of a second after the press, so a single check was not enough (ISS-062).
+ */
+let nextPendingUntil = 0;
+const NEXT_PENDING_MS = 10_000;
 /** Zones emptied by the last "Clear queue", kept for its Undo. */
 let cleared: {currentKey: string; userQueue: Track[]; upcoming: Track[]; autoplay: Track[]} | null = null;
 /** Unique even across restarts (restored entries keep their ids). */
@@ -159,6 +177,70 @@ function watchNetwork(): void {
         watchNetwork();
       }, NETWORK_RETRY_MS);
     });
+}
+
+/** Next; `recheck`: when nothing can play because the server is away, ask it once. */
+function skipToNext(recheck: boolean): Promise<void> {
+  if (!active) return Promise.resolve();
+  watchNetwork();
+  return run('next', async () => {
+    const expected = nativeOrder()[0];
+    const result = Q.next(state, modes(), Math.random, isPlayable);
+    if (result.ended) {
+      if (recheck) nextAfterServerCheck();
+      return;
+    }
+    resumeAfterNetwork = null;
+    nextPendingUntil = 0;
+    state = result.state;
+    manualSkip = true;
+    publish();
+    if (expected && expected.id === state.current?.id) {
+      await native(TrackPlayer.skipToNext());
+      await native(TrackPlayer.remove([0]));
+      nativeLength--;
+    } else {
+      // Repeat all: a new round starts.
+      await loadNative();
+    }
+    afterChange();
+  });
+}
+
+/**
+ * Next found nothing playable because the server was away (offline mode about to end, or
+ * after a stream network error): asks the server now, and keeps the Next for a few seconds;
+ * it plays as soon as tracks can play again (ISS-062).
+ */
+function nextAfterServerCheck(): void {
+  const s = useSettingsStore.getState();
+  if (!networkDown && !(s.isOfflineMode && s.autoOnlineMode)) return;
+  console.log('[engine] next: nothing playable while the server is away, waiting for it');
+  nextPendingUntil = Date.now() + NEXT_PENDING_MS;
+  // Not gated on the phone's network: Android reports it back a few seconds late, and
+  // without a network the check fails in a few milliseconds anyway.
+  if (nextWaitsForServer) return;
+  nextWaitsForServer = true;
+  isServerReachable()
+    .catch(() => false)
+    .then(async reachable => {
+      nextWaitsForServer = false;
+      if (reachable && networkDown) await playbackEngine.onNetworkBack();
+      replayPendingNext();
+    });
+}
+
+/** Plays the Next kept by `nextAfterServerCheck`, once tracks can play again and in time. */
+function replayPendingNext(): void {
+  if (nextPendingUntil === 0) return;
+  if (Date.now() > nextPendingUntil) {
+    nextPendingUntil = 0;
+    return;
+  }
+  if (isOffline()) return;
+  nextPendingUntil = 0;
+  console.log('[engine] server back: playing the pending next');
+  skipToNext(false);
 }
 
 /** Stream errors caused by the network, not by the track itself. */
@@ -431,25 +513,7 @@ export const playbackEngine = {
   },
 
   next(): Promise<void> {
-    if (!active) return Promise.resolve();
-    watchNetwork();
-    return run('next', async () => {
-      const expected = nativeOrder()[0];
-      const result = Q.next(state, modes(), Math.random, isPlayable);
-      if (result.ended) return;
-      state = result.state;
-      manualSkip = true;
-      publish();
-      if (expected && expected.id === state.current?.id) {
-        await native(TrackPlayer.skipToNext());
-        await native(TrackPlayer.remove([0]));
-        nativeLength--;
-      } else {
-        // Repeat all: a new round starts.
-        await loadNative();
-      }
-      afterChange();
-    });
+    return skipToNext(true);
   },
 
   /** Previous (C1-C3); `always` skips the 3-second restart rule. */
@@ -513,18 +577,35 @@ export const playbackEngine = {
       await replaceUpcomingNative();
       publish();
       afterChange(true);
-    });
+    }).then(replayPendingNext);
   },
 
   /** The server answers again after a stream network error. */
   onNetworkBack(): Promise<void> {
     if (!networkDown) return Promise.resolve();
     networkDown = false;
-    return playbackEngine.onAvailabilityChanged();
+    const resume = resumeAfterNetwork;
+    resumeAfterNetwork = null;
+    if (!resume || !active || resume.entryId !== state.current?.entryId) {
+      return playbackEngine.onAvailabilityChanged();
+    }
+    // The track stopped on the network error stays in error until reloaded: try it once more.
+    return run('networkBack', async () => {
+      if (resume.entryId !== state.current?.entryId) {
+        await replaceUpcomingNative();
+        publish();
+        afterChange(true);
+        return;
+      }
+      await loadNative(true, resume.position);
+      publish();
+      afterChange(true);
+    }).then(replayPendingNext);
   },
 
   /** A track really plays: the unplayable-track counter starts again (E4). */
   onPlaying(): void {
+    resumeAfterNetwork = null;
     watchNetwork();
     if (failuresReset) clearTimeout(failuresReset);
     failuresReset = setTimeout(() => {
@@ -559,6 +640,10 @@ export const playbackEngine = {
       const result = Q.next(state, modes(), Math.random, isPlayable);
       if (failures >= MAX_FAILURES || result.ended) {
         failures = 0;
+        if (network && state.current) {
+          const {position} = await native(TrackPlayer.getProgress());
+          resumeAfterNetwork = {entryId: state.current.entryId, position};
+        }
         await native(TrackPlayer.pause());
         if (foreground) toast.error(network ? t.playbackFailedToast : t.unplayableStopToast);
         return;
@@ -735,3 +820,6 @@ useSettingsStore.subscribe((s, prev) => {
 useNetworkStore.subscribe((s, prev) => {
   if (s.serverReachable && !prev.serverReachable) playbackEngine.onNetworkBack();
 });
+// The phone has a network again: after a stream network error, ask the server now rather
+// than at the next 5-second retry (ISS-062).
+onPhoneNetworkBack(watchNetwork);
