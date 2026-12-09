@@ -9,7 +9,7 @@
  *   counter to prevent race conditions. Tapped results play alone, then
  *   autoplay (playback engine, ADR-009 A8).
  * @author DoodzProg
- * @version 2.3.0
+ * @version 2.3.1
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -407,6 +407,11 @@ export default function SearchActive() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
+          // Up to 80 songs come back: build the visible rows and a few screens around them,
+          // not all 80 rows with their buttons (most of the views of the results page).
+          initialNumToRender={10}
+          maxToRenderPerBatch={8}
+          windowSize={7}
           contentContainerStyle={{paddingBottom: dockInset + spacing.m}}
         />
       )}

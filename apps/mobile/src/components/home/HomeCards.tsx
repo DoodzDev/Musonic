@@ -6,7 +6,7 @@
  *   "raised" relief (soft shadow + fine light edge) for a light 3D feel, and
  *   every card says what it is (album, track, playlist).
  * @author DoodzProg
- * @version 1.2.0
+ * @version 1.2.1
  * @license CC-BY-NC-4.0
  */
 import React from 'react';
@@ -213,6 +213,11 @@ export function HomeShelf<T>({title, subtitle, data, keyOf, renderItem, gap = 14
         renderItem={({item, index}) => renderItem(item, index)}
         contentContainerStyle={[styles.shelfList, {gap}]}
         showsHorizontalScrollIndicator={false}
+        // Only the cards on screen and the next ones are built: search shelves get up to 40
+        // albums, and building them all at once cost ~1 000 views per shelf on a small phone.
+        initialNumToRender={5}
+        maxToRenderPerBatch={4}
+        windowSize={5}
         // Room for the shadows of the raised cards.
         style={styles.shelfScroll}
       />
