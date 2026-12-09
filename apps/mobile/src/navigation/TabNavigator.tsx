@@ -10,11 +10,13 @@
  *   Also hosts the app-wide Design v2 toast, just above the Dock. Opens on
  *   the start tab chosen in Settings.
  * @author DoodzProg
- * @version 1.4.1
+ * @version 1.4.2
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useState} from 'react';
 import {StyleSheet, View} from 'react-native';
+import {StackActions} from '@react-navigation/native';
+import type {NavigationProp, ParamListBase} from '@react-navigation/native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import {useT} from '../i18n';
@@ -37,6 +39,21 @@ import {useImageColor} from '../hooks/useImageColor';
 import {useSettingsStore} from '../store/settingsStore';
 
 const Tab = createBottomTabNavigator();
+
+/**
+ * Tab press always lands on the tab's root screen. The tab's own stack is
+ * popped first: since React Navigation 7, `navigate` no longer goes back to a
+ * screen already in the stack, it pushes a new one, so every press piled a new
+ * root on top of all the previous pages and none of them was ever unmounted
+ * (~115 MB per search → artist cycle on a 4 GB phone, AUD-017).
+ */
+function goToTabRoot(navigation: NavigationProp<ParamListBase>, tab: string, root: string) {
+  const stack = navigation.getState()?.routes.find(r => r.name === tab)?.state;
+  if (stack?.key && (stack.index ?? 0) > 0) {
+    navigation.dispatch({...StackActions.popToTop(), target: stack.key});
+  }
+  navigation.navigate(tab, {screen: root});
+}
 
 const ICON_SIZE = 24;
 const COLOR_ACTIVE = '#FFFFFF';
@@ -94,10 +111,10 @@ export default function TabNavigator() {
             tabBarLabel: t.tabs.search,
             tabBarIcon: SearchTabIcon,
           }}
-          listeners={({ navigation }) => ({
-            tabPress: (e) => {
+          listeners={({navigation}) => ({
+            tabPress: e => {
               e.preventDefault();
-              navigation.navigate('Search', { screen: 'SearchHome' });
+              goToTabRoot(navigation, 'Search', 'SearchHome');
             },
           })}
         />
@@ -108,10 +125,10 @@ export default function TabNavigator() {
             tabBarLabel: t.tabs.library,
             tabBarIcon: LibraryTabIcon,
           }}
-          listeners={({ navigation }) => ({
-            tabPress: (e) => {
+          listeners={({navigation}) => ({
+            tabPress: e => {
               e.preventDefault();
-              navigation.navigate('Library', { screen: 'LibraryHome' });
+              goToTabRoot(navigation, 'Library', 'LibraryHome');
             },
           })}
         />
