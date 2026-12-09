@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A folder link can no longer make the library scan run forever.** The scan follows symlinks; a link to one of its own parent folders (or two links pointing at each other) sent it round in circles. Such a link is now reported in the scan errors and skipped; other links are followed as before.
+- **Searches no longer wait for a slow online catalog.** Library results were held until the online catalog answered, for up to 8 seconds when it was slow. A search now waits for it at most 2.5 seconds, then answers with the library alone (usually it answers in well under half a second, as before).
+
 ## [1.5.0] - 2026-12-06
 
 Extensions now come **as files**: a `.musonic` file is dropped on the console's Extensions

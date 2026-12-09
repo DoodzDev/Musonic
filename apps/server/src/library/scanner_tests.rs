@@ -331,3 +331,29 @@ async fn reads_sidecar_lyrics() {
     assert_eq!(lib.q::<String>("SELECT source FROM lyrics").await, "file");
     assert_eq!(lib.q::<i64>("SELECT synced FROM lyrics").await, 1);
 }
+
+/// A link to a parent folder (or two links pointing at each other) used to make the walk endless.
+#[cfg(unix)]
+#[test]
+fn walk_skips_symlink_loops() {
+    let root = crate::testing::temp_dir("scan-loop");
+    let a = root.join("a");
+    let b = root.join("b");
+    std::fs::create_dir_all(a.join("sub")).unwrap();
+    std::fs::create_dir_all(&b).unwrap();
+    std::os::unix::fs::symlink(&root, a.join("sub").join("up")).unwrap();
+    std::os::unix::fs::symlink(&b, a.join("to-b")).unwrap();
+    std::os::unix::fs::symlink(&a, b.join("to-a")).unwrap();
+    let mut errors = Vec::new();
+    let folders = walk(&root, &mut errors);
+    // root, a, a/sub, a/to-b (= b), b, b/to-a (= a, then its own sub and to-b loop back).
+    assert!(
+        folders.len() < 20,
+        "walk did not stop: {} folders",
+        folders.len()
+    );
+    assert!(
+        errors.iter().any(|e| e.contains("parent folders")),
+        "{errors:?}"
+    );
+}

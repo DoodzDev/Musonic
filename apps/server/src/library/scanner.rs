@@ -93,10 +93,26 @@ fn has_ext(name: &str, exts: &[&str]) -> bool {
 }
 
 /// Walks the whole tree (blocking). Unreadable folders are reported, not fatal.
+///
+/// Symlinks are followed, but a folder that is already one of its own ancestors (a link to a
+/// parent folder, or two links pointing at each other) is reported and skipped: without that
+/// check such a link made the walk endless.
 fn walk(root: &Path, errors: &mut Vec<String>) -> Vec<WalkedFolder> {
     let mut out = Vec::new();
-    let mut pending: Vec<(PathBuf, Option<String>)> = vec![(root.to_owned(), None)];
-    while let Some((dir, parent)) = pending.pop() {
+    // Each pending folder carries the real paths of the folders above it.
+    let mut pending: Vec<(PathBuf, Option<String>, Vec<PathBuf>)> =
+        vec![(root.to_owned(), None, Vec::new())];
+    while let Some((dir, parent, ancestors)) = pending.pop() {
+        let real = std::fs::canonicalize(&dir).unwrap_or_else(|_| dir.clone());
+        if ancestors.contains(&real) {
+            errors.push(format!(
+                "{}: link to one of its parent folders, skipped",
+                dir.display()
+            ));
+            continue;
+        }
+        let mut chain = ancestors;
+        chain.push(real);
         let entries = match std::fs::read_dir(&dir) {
             Ok(e) => e,
             Err(e) => {
@@ -129,7 +145,7 @@ fn walk(root: &Path, errors: &mut Vec<String>) -> Vec<WalkedFolder> {
             let path = dir.join(&name);
             if meta.is_dir() {
                 hasher.update(format!("d\u{1f}{name}\n").as_bytes());
-                pending.push((path, Some(rel.clone())));
+                pending.push((path, Some(rel.clone()), chain.clone()));
                 continue;
             }
             let modified = modified_secs(&meta);
