@@ -4,13 +4,14 @@
  *   enriches artist rows asynchronously with Deezer images (session-cached).
  *   The two operations are intentionally decoupled to keep search feel instant.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.1.1
  * @license CC-BY-NC-4.0
  */
 import {subsonicGet, getCoverArtUrl} from '../client';
 import type {SubsonicSearchResult} from '../types';
 
-// Session-scoped Deezer image cache — keyed by artist name
+// Session-scoped Deezer image cache — keyed by artist name. The 500 px picture (`picture_big`):
+// enough for a bubble on a 3x screen, where the 1000 px one cost four times the decoding and memory.
 const deezerCache = new Map<string, string | null>();
 
 export async function getDeezerArtistImageCached(artistName: string): Promise<string | null> {
@@ -18,7 +19,7 @@ export async function getDeezerArtistImageCached(artistName: string): Promise<st
   try {
     const res = await fetch(`https://api.deezer.com/search/artist?q=${encodeURIComponent(artistName)}`);
     const json = await res.json();
-    const url: string | null = json.data?.[0]?.picture_xl || json.data?.[0]?.picture_medium || null;
+    const url: string | null = json.data?.[0]?.picture_big || json.data?.[0]?.picture_medium || null;
     deezerCache.set(artistName, url);
     return url;
   } catch {

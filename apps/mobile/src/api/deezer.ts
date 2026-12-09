@@ -4,7 +4,7 @@
  *   No API key required (public endpoints). Tracks are streamed via OctoFiesta,
  *   which accepts Deezer IDs as Subsonic IDs transparently.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.1.1
  * @license CC-BY-NC-4.0
  */
 
@@ -26,6 +26,9 @@ export type DeezerArtist = {
   id: number;
   name: string;
   picture_medium: string;
+  /** 500 px. */
+  picture_big?: string;
+  /** 1000 px: only for the full-width artist photo. */
   picture_xl: string;
   /** Number of fans: tells namesakes apart. */
   nb_fan?: number;
@@ -86,9 +89,10 @@ function searchArtist(name: string): Promise<DeezerArtist | null> {
 
 // ─── Artist images ────────────────────────────────────────────────────────────
 
-export async function getArtistImage(artistName: string): Promise<string | null> {
+/** The artist's photo: `hero` for the full-width one (1000 px), else 500 px (bubbles, cards). */
+export async function getArtistImage(artistName: string, hero = false): Promise<string | null> {
   const artist = await searchArtist(artistName);
-  return artist?.picture_xl || artist?.picture_medium || null;
+  return (hero ? artist?.picture_xl : artist?.picture_big) || artist?.picture_xl || artist?.picture_medium || null;
 }
 
 // ─── Artist lookup ────────────────────────────────────────────────────────────

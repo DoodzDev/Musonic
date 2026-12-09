@@ -17,7 +17,7 @@
  *   The heavy player body only mounts while the player is open; a light shell
  *   stays mounted to preload adjacent cover art.
  * @author DoodzProg
- * @version 2.5.2
+ * @version 2.5.3
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -457,7 +457,9 @@ function FullScreenPlayerContent() {
     <TextTicker
       style={showLyrics ? styles.trackTitleCompact : isLandscape ? styles.trackTitleLandscape : styles.trackTitle}
       duration={8000}
-      loop
+      // One pass per song, then still: looping kept the screen redrawing (~48 frames a second)
+      // for as long as the player stayed open. It ends on the repeated copy, i.e. at rest.
+      loop={false}
       bounce={false}
       repeatSpacer={50}
       marqueeDelay={2000}>
