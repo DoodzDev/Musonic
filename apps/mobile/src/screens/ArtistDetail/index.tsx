@@ -8,7 +8,7 @@
  *   photo and actions in a fixed column, the rest scrolls on the right.
  *   Playback goes through the playback engine (playFromList).
  * @author DoodzProg
- * @version 2.1.4
+ * @version 2.2.0
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
@@ -87,6 +87,13 @@ function toTrack(s: SubsonicSong): Track {
   };
 }
 
+/** The songs of the artist's first 8 albums on the server (to match the online ranking). */
+async function artistSongs(albums: readonly SubsonicAlbum[]): Promise<SubsonicSong[]> {
+  const lists = await Promise.all(albums.filter(a => !String(a.id).startsWith('ext-')).slice(0, 8).map(a =>
+    subsonicGet<any>('getAlbum.view', {id: a.id}).then(r => (r.album?.song ?? []) as SubsonicSong[]).catch(() => [])));
+  return lists.flat();
+}
+
 export default function ArtistDetailScreen() {
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -131,43 +138,43 @@ export default function ArtistDetailScreen() {
         }
         let artistName = routeName ?? '';
         let serverPopular: Popular[] = [];
-        let serverSongs: SubsonicSong[] = [];
+        let artistAlbums: SubsonicAlbum[] = [];
         // Online ids (ext-…) are not on the server: no albums, no server top songs.
-        if (id && !id.startsWith('ext-')) {
+        const onServer = !!id && !id.startsWith('ext-');
+        const topSongs = (artist: string) => subsonicGet<any>('getTopSongs.view', {artist, count: 10})
+          .then(top => (top.topSongs?.song ?? []).map((song: SubsonicSong) => ({song, online: String(song.id).startsWith('ext-')})) as Popular[])
+          .catch(() => [] as Popular[]); // Top songs are optional.
+        // With the name known from the route, the top songs load alongside the artist.
+        const earlyTop = onServer && routeName ? topSongs(routeName) : null;
+        if (onServer) {
           const res = await subsonicGet<any>('getArtist.view', {id});
           const artist = res.artist || {};
           artistName = artist.name || artistName;
-          const artistAlbums: SubsonicAlbum[] = artist.album || [];
+          artistAlbums = artist.album || [];
           if (!cancelled) {
             setServerId(id);
             setAlbums(artistAlbums);
           }
-          const lists = await Promise.all(artistAlbums.slice(0, 8).map(a =>
-            subsonicGet<any>('getAlbum.view', {id: a.id}).then(r => (r.album?.song ?? []) as SubsonicSong[]).catch(() => [])));
-          serverSongs = lists.flat();
-          try {
-            const top = await subsonicGet<any>('getTopSongs.view', {artist: artistName, count: 10});
-            serverPopular = (top.topSongs?.song ?? []).map((song: SubsonicSong) => ({song, online: String(song.id).startsWith('ext-')}));
-          } catch {
-            // Top songs are optional.
-          }
+          serverPopular = await (earlyTop && artistName === routeName ? earlyTop : topSongs(artistName));
         }
         if (cancelled) return;
         setName(artistName || getT().artistDetail.unknownArtist);
         setPopular(serverPopular);
         if (!artistName) return;
-        getArtistImage(artistName).then(url => { if (!cancelled && url) setPhoto(url); }).catch(() => {});
+        // The page is shown now: photo, similar artists and the online ranking fill in after.
+        if (serverPopular.length > 0) setLoading(false);
+        getArtistImage(artistName, true).then(url => { if (!cancelled && url) setPhoto(url); }).catch(() => {});
         const deezerId = await getDeezerArtistId(artistName).catch(() => null);
         if (cancelled) return;
-        if (!deezerId) {
-          if (serverPopular.length === 0) setPopular(mergePopular([], serverSongs).slice(0, 10));
-          return;
-        }
-        getDeezerRelatedArtists(deezerId, 10).then(list => { if (!cancelled) setSimilar(list); }).catch(() => {});
-        if (serverPopular.length === 0) {
-          const ranking = await getDeezerArtistTopTracks(deezerId, 10).catch(() => []);
-          if (!cancelled) setPopular(mergePopular(ranking, serverSongs).slice(0, 10));
-        }
+        if (deezerId) getDeezerRelatedArtists(deezerId, 10).then(list => { if (!cancelled) setSimilar(list); }).catch(() => {});
+        if (serverPopular.length > 0) return;
+        // No server ranking: the online one, each song played from the server copy when the
+        // artist's albums hold it (only then are the albums' songs needed).
+        const [ranking, serverSongs] = await Promise.all([
+          deezerId ? getDeezerArtistTopTracks(deezerId, 10).catch(() => [] as DeezerTrack[]) : Promise.resolve([] as DeezerTrack[]),
+          artistSongs(artistAlbums),
+        ]);
+        if (!cancelled) setPopular(mergePopular(ranking, serverSongs).slice(0, 10));
       } catch {
         if (!cancelled) {
           setName(n => n || getT().artistDetail.unknownArtist);

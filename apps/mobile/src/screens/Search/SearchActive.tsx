@@ -9,7 +9,7 @@
  *   counter to prevent race conditions. Tapped results play alone, then
  *   autoplay (playback engine, ADR-009 A8).
  * @author DoodzProg
- * @version 2.3.0
+ * @version 2.3.2
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -149,11 +149,15 @@ export default function SearchActive() {
         setResults({artists: data.artists, albums: data.albums, songs: data.songs});
         setArtistImages(new Map());
         setLoading(false);
-        // Deezer photos for the artists without one on the server.
-        for (const artist of data.artists.filter(a => !a.artistImageUrl)) {
-          const url = await getDeezerArtistImageCached(artist.name);
+        // Deezer photos for the artists without one on the server: five at a time, and one
+        // state update per batch (one per photo re-rendered the whole results page each time).
+        const missing = data.artists.filter(a => !a.artistImageUrl);
+        for (let i = 0; i < missing.length; i += 5) {
+          const batch = missing.slice(i, i + 5);
+          const urls = await Promise.all(batch.map(a => getDeezerArtistImageCached(a.name)));
           if (genRef.current !== myGen) break;
-          if (url) setArtistImages(prev => new Map(prev).set(artist.id, url));
+          const found = batch.flatMap((a, j) => (urls[j] ? [[a.id, urls[j]] as const] : []));
+          if (found.length) setArtistImages(prev => new Map([...prev, ...found]));
         }
       } catch {
         if (genRef.current !== myGen) return;
@@ -407,6 +411,11 @@ export default function SearchActive() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
+          // Up to 80 songs come back: build the visible rows and a few screens around them,
+          // not all 80 rows with their buttons (most of the views of the results page).
+          initialNumToRender={10}
+          maxToRenderPerBatch={8}
+          windowSize={7}
           contentContainerStyle={{paddingBottom: dockInset + spacing.m}}
         />
       )}

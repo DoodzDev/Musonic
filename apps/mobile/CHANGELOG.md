@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The app no longer gets slower and slower as you search.** Pressing the Search or Library tab added a new page on top of all the previous ones instead of going back to the start of the tab, so every artist, album and search you had opened stayed in memory (about 115 MB more after each search on a 4 GB phone, until Android closed the app). The tab now goes back to its first page and frees the others.
+- **Lighter search results and shelves.** The results page used to build all 80 songs and all 40 albums at once, even those far off screen (about 3,300 interface elements on a small phone, now about 1,200). Only the visible rows and cards, plus a few around them, are built; nothing changes on screen.
+- **Artist pages open much faster.** The page waited for everything before showing anything: the songs of eight whole albums, the popular songs, then two online lookups. It now appears as soon as the server answers; the photo and similar artists fill in after, and the eight albums are only read when there is no ranking to show.
+- **Less battery used with the player open.** A long song title kept scrolling forever, which redrew the screen about 48 times a second for as long as the player stayed open. It now scrolls once per song, then stays still.
+- **Lighter artist photos in search and on the home screen.** They were downloaded at 1000 × 1000 pixels for small bubbles; they now come at 500 × 500 (the full-width photo on the artist page keeps the large one). Missing photos in search load five at a time instead of one after the other, and the results page redraws once per batch instead of once per photo.
+
 ## [2.5.0] - 2026-12-06
 
 ### Added
