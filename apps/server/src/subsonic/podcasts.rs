@@ -450,7 +450,6 @@ pub async fn stream(ctx: &Ctx, id: &str) -> Result<Response, ApiError> {
     }
     let mut headers = HeaderMap::new();
     for name in [
-        header::CONTENT_TYPE,
         header::CONTENT_LENGTH,
         header::CONTENT_RANGE,
         header::ACCEPT_RANGES,
@@ -459,6 +458,18 @@ pub async fn stream(ctx: &Ctx, id: &str) -> Result<Response, ApiError> {
             headers.insert(name, v.clone());
         }
     }
+    // Served from the server's own address (where the web app and the console live): only an
+    // audio type is passed on, never what the podcast host says (`text/html` would run there,
+    // AUD-020 S3).
+    headers.insert(header::CONTENT_TYPE, audio_type(res.headers()));
+    headers.insert(
+        header::CONTENT_DISPOSITION,
+        HeaderValue::from_static("attachment"),
+    );
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static("sandbox; default-src 'none'"),
+    );
     headers
         .entry(header::ACCEPT_RANGES)
         .or_insert(HeaderValue::from_static("bytes"));
@@ -467,4 +478,40 @@ pub async fn stream(ctx: &Ctx, id: &str) -> Result<Response, ApiError> {
     *out.status_mut() = status;
     *out.headers_mut() = headers;
     Ok(out)
+}
+
+/// The podcast host's `Content-Type` when it is an audio one, else `audio/mpeg` (what most
+/// episodes are).
+fn audio_type(remote: &HeaderMap) -> HeaderValue {
+    remote
+        .get(header::CONTENT_TYPE)
+        .filter(|v| {
+            v.to_str().is_ok_and(|t| {
+                let t = t.trim().to_ascii_lowercase();
+                t.starts_with("audio/") || t == "application/ogg"
+            })
+        })
+        .cloned()
+        .unwrap_or(HeaderValue::from_static("audio/mpeg"))
+}
+
+#[cfg(test)]
+mod relay_tests {
+    use super::*;
+
+    fn with(t: &str) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        h.insert(header::CONTENT_TYPE, HeaderValue::from_str(t).unwrap());
+        h
+    }
+
+    #[test]
+    fn only_audio_types_are_passed_on() {
+        assert_eq!(audio_type(&with("audio/mp4")), "audio/mp4");
+        assert_eq!(audio_type(&with("Audio/MPEG")), "Audio/MPEG");
+        assert_eq!(audio_type(&with("application/ogg")), "application/ogg");
+        assert_eq!(audio_type(&with("text/html; charset=utf-8")), "audio/mpeg");
+        assert_eq!(audio_type(&with("image/svg+xml")), "audio/mpeg");
+        assert_eq!(audio_type(&HeaderMap::new()), "audio/mpeg");
+    }
 }

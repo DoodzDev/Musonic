@@ -78,7 +78,7 @@ impl Entry {
     }
 
     pub fn user(mut self, name: impl Into<String>) -> Self {
-        self.user = Some(name.into());
+        self.user = Some(clip(name.into()));
         self
     }
 
@@ -94,7 +94,7 @@ impl Entry {
     }
 
     pub fn device(mut self, device: Option<&str>) -> Self {
-        self.device = device.filter(|d| !d.is_empty()).map(str::to_owned);
+        self.device = device.filter(|d| !d.is_empty()).map(|d| clip(d.to_owned()));
         self
     }
 
@@ -102,6 +102,18 @@ impl Entry {
         self.detail = Some(detail.to_string());
         self
     }
+}
+
+/// Longest account or application name written: what comes before a sign-in is checked is
+/// anyone's, and a name of megabytes would fill the journal (AUD-020 S4).
+const MAX_NAME: usize = 128;
+
+fn clip(mut text: String) -> String {
+    if let Some((cut, _)) = text.char_indices().nth(MAX_NAME) {
+        text.truncate(cut);
+        text.push('…');
+    }
+    text
 }
 
 /// A line as the console reads it.
@@ -640,5 +652,22 @@ mod tests {
         );
         let file = std::fs::metadata(dir.join("events.db")).unwrap().len();
         assert!(file < before.bytes, "the file shrinks too");
+    }
+}
+
+#[cfg(test)]
+mod clip_tests {
+    use super::*;
+
+    #[test]
+    fn long_names_are_clipped() {
+        assert_eq!(clip("bob".into()), "bob");
+        let long = clip("é".repeat(1_000_000));
+        assert_eq!(long.chars().count(), MAX_NAME + 1);
+        assert!(long.ends_with('…'));
+        let e = Entry::new("login.fail")
+            .user("x".repeat(10_000))
+            .device(Some(&"y".repeat(10_000)));
+        assert!(e.user.unwrap().len() < 200 && e.device.unwrap().len() < 200);
     }
 }

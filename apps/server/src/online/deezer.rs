@@ -294,9 +294,28 @@ impl Deezer {
         Ok(out)
     }
 
-    /// Where a Deezer short link (`link.deezer.com/s/…`, `deezer.page.link/…`) leads.
+    /// Where a Deezer short link (`link.deezer.com/s/…`, `deezer.page.link/…`) leads. Only an
+    /// https short link is read, and only redirects to Deezer are followed: a pasted address
+    /// never makes the server reach another host (AUD-020 S1).
     pub async fn follow(&self, url: &str) -> Result<String> {
-        let res = self.http.get(url).send().await.context("deezer link")?;
+        let parsed = reqwest::Url::parse(url).context("deezer link")?;
+        if !is_short_link_url(&parsed) {
+            bail!("not a Deezer short link");
+        }
+        let client = reqwest::Client::builder()
+            .timeout(TIMEOUT)
+            .user_agent(concat!("musonic-server/", env!("CARGO_PKG_VERSION")))
+            .redirect(reqwest::redirect::Policy::custom(|attempt| {
+                if attempt.previous().len() >= 10 {
+                    attempt.error("too many redirects")
+                } else if is_deezer_url(attempt.url()) {
+                    attempt.follow()
+                } else {
+                    attempt.stop()
+                }
+            }))
+            .build()?;
+        let res = client.get(parsed).send().await.context("deezer link")?;
         Ok(res.url().to_string())
     }
 
@@ -347,5 +366,68 @@ mod tests {
         };
         let names: Vec<&str> = t.artists().iter().map(|a| a.name.as_str()).collect();
         assert_eq!(names, ["Daft Punk", "Pharrell Williams"]);
+    }
+}
+
+/// The short link hosts of Deezer's share buttons.
+const SHORT_LINK_HOSTS: [&str; 3] = ["link.deezer.com", "deezer.page.link", "dzr.page.link"];
+
+/// An https address on a host of Deezer's (`deezer.com` and its subdomains, its short links),
+/// default port, no credentials.
+fn is_deezer_url(url: &reqwest::Url) -> bool {
+    let host = url.host_str().unwrap_or_default().to_ascii_lowercase();
+    url.scheme() == "https"
+        && url.port().is_none()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && (host == "deezer.com"
+            || host.ends_with(".deezer.com")
+            || SHORT_LINK_HOSTS.contains(&host.as_str()))
+}
+
+fn is_short_link_url(url: &reqwest::Url) -> bool {
+    is_deezer_url(url)
+        && SHORT_LINK_HOSTS.contains(
+            &url.host_str()
+                .unwrap_or_default()
+                .to_ascii_lowercase()
+                .as_str(),
+        )
+}
+
+#[cfg(test)]
+mod link_tests {
+    use super::*;
+
+    fn url(s: &str) -> reqwest::Url {
+        reqwest::Url::parse(s).unwrap()
+    }
+
+    #[test]
+    fn only_deezer_short_links_are_followed() {
+        assert!(is_short_link_url(&url("https://link.deezer.com/s/30abc")));
+        assert!(is_short_link_url(&url("https://deezer.page.link/xyz")));
+        // AUD-020 S1: the address an HTTP client would really reach.
+        assert!(!is_short_link_url(&url(
+            "http://127.0.0.1:45999\\@link.deezer.com/x"
+        )));
+        assert!(!is_short_link_url(&url(
+            "https://link.deezer.com@127.0.0.1/x"
+        )));
+        assert!(!is_short_link_url(&url("http://link.deezer.com/s/x")));
+        assert!(!is_short_link_url(&url("https://link.deezer.com:8080/s/x")));
+        assert!(!is_short_link_url(&url(
+            "https://www.deezer.com/playlist/1"
+        )));
+    }
+
+    #[test]
+    fn redirects_stay_on_deezer() {
+        assert!(is_deezer_url(&url("https://www.deezer.com/fr/playlist/1")));
+        assert!(is_deezer_url(&url("https://deezer.com/playlist/1")));
+        assert!(!is_deezer_url(&url("https://evildeezer.com/playlist/1")));
+        assert!(!is_deezer_url(&url("https://deezer.com.evil.net/x")));
+        assert!(!is_deezer_url(&url("http://www.deezer.com/x")));
+        assert!(!is_deezer_url(&url("https://169.254.169.254/latest")));
     }
 }

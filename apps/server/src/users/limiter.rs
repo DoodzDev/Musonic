@@ -46,7 +46,9 @@ fn fingerprint(secret: &str) -> [u8; 8] {
 const ANY: &str = "";
 
 fn key(addr: &str, username: &str) -> String {
-    format!("{addr}\u{1f}{}", username.to_lowercase())
+    // Names are short; a key of megabytes would only fill the table (AUD-020 S4).
+    let name: String = username.chars().take(128).collect();
+    format!("{addr}\u{1f}{}", name.to_lowercase())
 }
 
 impl Table {

@@ -93,11 +93,18 @@ pub trait PlaylistSource: Send + Sync {
     }
 }
 
-/// The host of an address, lower case, without `www.`.
+/// The host of an address, lower case, without `www.`. Read as an HTTP client reads it (WHATWG
+/// URL rules: `\` is a `/`, credentials before `@` are not the host), so the host checked here is
+/// the host a request would reach (AUD-020 S1).
 pub fn host(url: &str) -> Option<String> {
-    let rest = url.trim().split_once("://").map_or(url.trim(), |(_, r)| r);
-    let host = rest.split(['/', '?', '#']).next()?.to_ascii_lowercase();
-    let host = host.rsplit('@').next()?.split(':').next()?.to_owned();
+    let url = url.trim();
+    let full = if url.contains("://") {
+        url.to_owned()
+    } else {
+        format!("https://{url}")
+    };
+    let parsed = reqwest::Url::parse(&full).ok()?;
+    let host = parsed.host_str()?.to_ascii_lowercase();
     (!host.is_empty()).then(|| host.trim_start_matches("www.").to_owned())
 }
 
@@ -142,5 +149,23 @@ mod address_tests {
             Some("9")
         );
         assert_eq!(after("https://deezer.com/album/9", "playlist"), None);
+    }
+
+    #[test]
+    fn reads_the_host_a_request_would_reach() {
+        // AUD-020 S1: what comes before `@` is credentials; `\` ends the host.
+        assert_eq!(
+            host("http://127.0.0.1:45999\\@link.deezer.com/x").as_deref(),
+            Some("127.0.0.1")
+        );
+        assert_eq!(
+            host("https://link.deezer.com@127.0.0.1/s/x").as_deref(),
+            Some("127.0.0.1")
+        );
+        assert_eq!(
+            host("https://LINK.deezer.com:443/s/x").as_deref(),
+            Some("link.deezer.com")
+        );
+        assert_eq!(host("not a url at all"), None);
     }
 }

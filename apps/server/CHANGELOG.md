@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **A pasted playlist address can no longer make the server reach another host.** The check of Deezer short links read the address differently from the HTTP client (`http://127.0.0.1:…\@link.deezer.com/…` passed as a Deezer link and reached `127.0.0.1`): any account could make the server send requests to its own network. Addresses are now read as the HTTP client reads them, only https Deezer short links are followed, and only to Deezer.
+- **Podcast episodes are relayed as audio only.** The relay passed on the podcast host's `Content-Type`: an episode answering `text/html` was shown as a page from the server's own address, where the web app and the console live. Only an audio type is passed on now, as a download, in a sandbox.
+- **Very long account or application names are clipped** (128 characters) in the journal and the sign-in limiter: a sign-in attempt with a name of megabytes, without an account, was written in full.
+- `serde_json` 1.0.157 (RUSTSEC-2026-0649, -0650, -0659) and `serde` 1.0.230.
+
 ## [1.5.1] - 2026-12-11
 
 ### Fixed

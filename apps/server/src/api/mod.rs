@@ -210,10 +210,23 @@ async fn events(
         .await?
         .ok_or_else(ApiError::unauthorized)?;
     let device = crate::events::device(&headers, q.device.as_deref());
-    Ok(ws.on_upgrade(move |socket| stream_events(socket, state, user, device)))
+    Ok(ws
+        // A Connect queue of thousands of songs fits; megabytes from a client do not (AUD-020 S2).
+        .max_message_size(EVENTS_MAX_MESSAGE)
+        .max_frame_size(EVENTS_MAX_MESSAGE)
+        .on_upgrade(move |socket| stream_events(socket, state, user, token, device)))
 }
 
-async fn stream_events(mut socket: WebSocket, state: AppState, user: User, device: Option<String>) {
+/// Largest message a client may send on the events connection.
+const EVENTS_MAX_MESSAGE: usize = 2 << 20;
+
+async fn stream_events(
+    mut socket: WebSocket,
+    state: AppState,
+    user: User,
+    token: String,
+    device: Option<String>,
+) {
     use crate::events::{Event, EventMessage, UserRef};
     use tokio::sync::broadcast::error::RecvError;
     let send = |v: &Value| Message::Text(v.to_string().into());
@@ -254,7 +267,10 @@ async fn stream_events(mut socket: WebSocket, state: AppState, user: User, devic
                 }
             }
             _ = ping.tick() => {
-                if socket.send(send(&typed(Event::Ping))).await.is_err() {
+                // The session may be gone since (sign-out everywhere, account suspended or
+                // deleted, password changed): the connection ends with it (AUD-020 S2).
+                let still = matches!(user_of(&state, &token).await, Ok(Some(u)) if u.id == user.id);
+                if !still || socket.send(send(&typed(Event::Ping))).await.is_err() {
                     break;
                 }
             }
