@@ -202,6 +202,26 @@ export class SubsonicClient {
   }
 
   /**
+   * A new pick of songs for a radio from a song, an artist or an album (Musonic Server,
+   * `getMusonicRadio`: library and online catalog mixed). `exclude`: ids the queue already has.
+   * Another server: its similar songs, the excluded ones left out.
+   */
+  async getRadio(id: string, count = 50, exclude: string[] = [], signal?: AbortSignal): Promise<Song[]> {
+    try {
+      const res = await this.request<{ musonicRadio?: { song?: Song[] } }>(
+        'getMusonicRadio',
+        { id, count, exclude: exclude.join(',') },
+        signal,
+      );
+      if (res.musonicRadio) return res.musonicRadio.song ?? [];
+    } catch (e) {
+      if (signal?.aborted) throw e;
+    }
+    const excluded = new Set(exclude);
+    return (await this.getSimilarSongs(id, count, signal)).filter(s => !excluded.has(s.id));
+  }
+
+  /**
    * First wave of the home screen in one request (Musonic Server, ADR-021): the four album lists,
    * likes and playlists. Fails on another server: callers fall back to the separate requests.
    */

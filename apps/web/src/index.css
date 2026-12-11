@@ -432,6 +432,7 @@ h1, h2, p { margin: 0; }
 .btn-tinted:hover { filter: brightness(1.12); }
 .btn-quiet { height: 44px; padding: 0 18px; border-radius: 22px; font-size: 15px; font-weight: 600; color: var(--text-3); }
 .btn-quiet:hover { background: var(--hover); }
+.btn-with-icon { display: inline-flex; align-items: center; gap: 8px; }
 .btn-primary:disabled { opacity: 0.5; transform: none; }
 
 /* Dialog */

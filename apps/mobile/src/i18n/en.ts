@@ -410,6 +410,10 @@ export const en = {
     shortEnd: 'end of track',
   },
   songOptions: {
+    startRadio: 'Start radio',
+    radioStarting: 'Preparing the radio…',
+    radioEmpty: 'Not enough similar songs for a radio',
+    radioName: (name: string) => `${name} Radio`,
     addToPlaylist: 'Add to playlist',
     removeFromPlaylist: 'Remove from playlist',
     addToQueue: 'Add to queue',

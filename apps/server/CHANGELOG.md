@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Radios.** `getMusonicRadio?id=…` answers songs for a radio started from a song, an artist or an album, from the library or the online catalog: the library's songs by the same artists and genres, mixed with the online radio of the artist (them and artists like them). Within a pick, the same song never comes twice, under one id or another (the library copy wins: it has a file), and the same artist is kept apart. Each call answers a new pick (an account asks the online radio at most once every 3 seconds: the online catalog's rate limit is shared); clients ask again when their queue runs low and pass what they already have in `exclude`. Announced as version 6 of the `musonicServer` extension.
+
 ## [1.5.1] - 2026-12-11
 
 ### Fixed

@@ -763,6 +763,13 @@ async fn fake_deezer() -> (Arc<Deezer>, Arc<AtomicUsize>) {
             }),
         )
         .route(
+            "/artist/{id}/radio",
+            get({
+                let (one, two, hoppipolla) = (one.clone(), two.clone(), hoppipolla.clone());
+                move || async move { axum::Json(json!({ "data": [one, hoppipolla, two] })) }
+            }),
+        )
+        .route(
             "/track/{id}",
             get(move |P(id): P<u64>| {
                 let found = [one.clone(), two.clone()]
@@ -868,6 +875,58 @@ async fn online_search_and_pages() {
             .all(|a| a["name"] != "Discovery"),
         "browsing stores nothing"
     );
+}
+
+#[tokio::test]
+async fn radio_mixes_the_library_and_the_online_radio_of_the_artist() {
+    let (dz, _) = fake_deezer().await;
+    let lib = library_with("radio", Some(dz)).await;
+    let found = lib.get("search3?query=Get%20Lucky&songCount=5").await;
+    let seed = found["searchResult3"]["song"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["title"] == "Get Lucky" && !s["id"].as_str().unwrap().starts_with("dz-"))
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let ids = |r: &Value| -> Vec<String> {
+        r["musonicRadio"]["song"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+
+    // From a library song: the online radio of its artist comes in, never the seed itself.
+    let r = lib.get(&format!("getMusonicRadio?id={seed}")).await;
+    let got = ids(&r);
+    assert!(got.contains(&"dz-track-1001".to_owned()), "{got:?}");
+    assert!(!got.contains(&seed), "{got:?}");
+    let unique: std::collections::HashSet<_> = got.iter().collect();
+    assert_eq!(unique.len(), got.len(), "no song twice: {got:?}");
+
+    // What the client already has is left out (repeated or comma-separated).
+    let r = lib
+        .get(&format!(
+            "getMusonicRadio?id={seed}&exclude=dz-track-1001,dz-track-2001&exclude=dz-track-1002"
+        ))
+        .await;
+    let got = ids(&r);
+    assert!(
+        got.iter()
+            .all(|id| !["dz-track-1001", "dz-track-1002", "dz-track-2001"].contains(&id.as_str())),
+        "{got:?}"
+    );
+
+    // From an online artist, and the count is kept.
+    let r = lib.get("getMusonicRadio?id=dz-artist-27&count=2").await;
+    assert_eq!(ids(&r).len(), 2);
+
+    // An unknown seed is an error, not an empty radio.
+    assert_eq!(lib.error("getMusonicRadio?id=nope").await, 70);
 }
 
 #[tokio::test]

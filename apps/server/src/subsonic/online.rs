@@ -448,3 +448,50 @@ pub async fn search_more(
         .collect();
     (artists, albums, songs)
 }
+
+/// The online artist of a radio seed (the artist of an online track, album or artist) and the
+/// track's title. `None` without the catalog, or when Deezer does not answer.
+pub async fn radio_artist(ctx: &Ctx, item: OnlineId) -> Option<(u64, String, Option<String>)> {
+    let dz = catalog(ctx).await.ok()?;
+    let (artist, title) = match item {
+        OnlineId::Track(n) => {
+            let t = dz.track(n).await.ok()??;
+            (t.artist?, Some(t.title))
+        }
+        OnlineId::Album(n) => (dz.album(n).await.ok()??.artist?, None),
+        OnlineId::Artist(n) => (dz.artist(n).await.ok()??, None),
+    };
+    Some((artist.id, artist.name, title))
+}
+
+/// The online artist named exactly `name` (case, accents and punctuation ignored).
+pub async fn find_artist(ctx: &Ctx, name: &str) -> Option<u64> {
+    let wanted = normalize(name);
+    if wanted.is_empty() {
+        return None;
+    }
+    let dz = catalog(ctx).await.ok()?;
+    let found = dz.search_artists(name, 5).await.ok()?;
+    found
+        .into_iter()
+        .find(|a| normalize(&a.name) == wanted)
+        .map(|a| a.id)
+}
+
+/// Songs of the online radio of an artist (them and artists like them), library songs where
+/// the library already has them. Never fails: without the catalog, nothing.
+pub async fn radio_songs(ctx: &Ctx, artist: u64, limit: i64) -> Vec<Value> {
+    let Ok(dz) = catalog(ctx).await else {
+        return vec![];
+    };
+    match dz.artist_radio(artist, limit).await {
+        Ok(tracks) => songs(ctx, &tracks, None).await.unwrap_or_else(|e| {
+            tracing::warn!("online radio: {e:?}");
+            vec![]
+        }),
+        Err(e) => {
+            tracing::warn!("online radio: {e:#}");
+            vec![]
+        }
+    }
+}

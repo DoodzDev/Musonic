@@ -40,7 +40,9 @@ import {usePlayerStore, type Track} from '../store/playerStore';
 import {usePlaylistCacheStore, fetchAndCachePlaylistSongs} from '../store/playlistCacheStore';
 import {useT, getT} from '../i18n';
 import type {SubsonicSong} from '../api/types';
-import {ClockIcon, DiscIcon, MinusCircleIcon} from './icons';
+import {ClockIcon, DiscIcon, MinusCircleIcon, RadioIcon} from './icons';
+import {startRadio} from '../services/playback/startRadio';
+import {useSettingsStore} from '../store/settingsStore';
 import {secondsLeft, useSleepTimerStore} from '../services/sleepTimer';
 
 const SHEET_MAX_WIDTH = 560;
@@ -128,6 +130,7 @@ export default function SongOptionsSheet({
     ? (localLikeOverrides[trackId] !== undefined ? localLikeOverrides[trackId] : likedSongIds.has(trackId))
     : false;
   const isInPlaylist = trackId ? savedSet.has(trackId) : false;
+  const isOfflineMode = useSettingsStore(s => s.isOfflineMode);
   const isDownloaded = useDownloadStore(s => (trackId ? s.downloads[trackId] != null : false));
 
   const sheetStyle = useAnimatedStyle(() => ({transform: [{translateY: translateY.value}]}));
@@ -178,6 +181,26 @@ export default function SongOptionsSheet({
       onToast(getT().songOptions.addError);
     }
     onClose();
+  }, [tr, onToast, onClose]);
+
+  const handleStartRadio = useCallback(async () => {
+    if (!tr) return;
+    const id = String(tr.id);
+    const seed: Track = {
+      id,
+      url: getStreamUrl(id),
+      streamUrl: getStreamUrl(id),
+      title: tr.title,
+      artist: tr.artist,
+      artwork: getCoverArtUrl(tr.coverArt || tr.id, 300),
+      coverArt: tr.coverArt,
+      album: tr.album,
+      duration: tr.duration,
+    };
+    onClose();
+    onToast(getT().songOptions.radioStarting);
+    const ok = await startRadio(id, tr.title, seed).catch(() => false);
+    if (!ok) onToast(getT().songOptions.radioEmpty);
   }, [tr, onToast, onClose]);
 
   const handleRemoveFromPlaylist = useCallback(async () => {
@@ -291,6 +314,13 @@ export default function SongOptionsSheet({
                 label={t.songOptions.addToQueue}
                 onPress={handleAddToQueue}
               />
+              {!isOfflineMode && (
+                <ActionRow
+                  icon={<RadioIcon color={ICON_COLOR} />}
+                  label={t.songOptions.startRadio}
+                  onPress={handleStartRadio}
+                />
+              )}
               {tr && isDownloaded && (
                 <ActionRow
                   icon={<TrashIcon size={22} color={ICON_COLOR} />}

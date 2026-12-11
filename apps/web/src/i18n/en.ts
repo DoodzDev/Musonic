@@ -147,6 +147,9 @@ export const en: typeof fr = {
     willPlayNext: (n: number) => (n === 1 ? '1 song will play next' : `${n} songs will play next`),
   },
   trackMenu: {
+    radioStarting: 'Preparing the radio…',
+    startRadio: 'Start radio',
+    radioEmpty: 'Not enough similar songs for a radio',
     label: (title: string) => `Actions on “${title}”`,
     more: 'More actions',
     playNext: 'Play next',

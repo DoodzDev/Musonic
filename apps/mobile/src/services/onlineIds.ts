@@ -27,6 +27,11 @@ export function deezerSongId(deezerId: number | string): string {
   return musonicServer ? `dz-track-${deezerId}` : `ext-deezer-song-${deezerId}`;
 }
 
+/** Id of a Deezer artist, as the active server reads it. */
+export function deezerArtistId(deezerId: number | string): string {
+  return musonicServer ? `dz-artist-${deezerId}` : `ext-deezer-artist-${deezerId}`;
+}
+
 /** A song or album from the online catalogue, not (yet) in the library: never downloadable. */
 export function isOnlineId(id: string | number): boolean {
   const s = String(id);

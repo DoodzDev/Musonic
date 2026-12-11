@@ -11,6 +11,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   addToQueue,
+  appendRadio,
+  needsRadio,
+  radioExclude,
+  radioSeed,
+  RADIO_REFILL_AT,
   clearAutoplay,
   clearQueue,
   emptyQueue,
@@ -428,5 +433,51 @@ describe('E. Special cases', () => {
     const none = next(s, OFF, seeded(), () => false);
     expect(none.ended).toBe(true);
     expect(none.state).toBe(s);
+  });
+});
+
+describe('R. Radio', () => {
+  const radio = {type: 'radio' as const, id: 'seed', name: 'Radio'};
+  const startRadio = (modes: Modes, tracks = list('seed', 'a', 'b', 'c')) =>
+    startContext(emptyQueue<T>(), {source: radio, tracks, startTrackId: 'seed'}, modes, seeded());
+
+  it('R1 plays the seed, then the server order, even with shuffle on', () => {
+    for (const modes of [OFF, ON, MAGIC]) {
+      const s = startRadio(modes);
+      expect(s.current?.id).toBe('seed');
+      expect(ids(s.upcoming)).toEqual(['a', 'b', 'c']);
+    }
+    expect(radioSeed(startRadio(OFF))).toBe('seed');
+    expect(radioSeed(start(OFF))).toBeNull();
+  });
+
+  it('R2 asks for more when the songs to come run low, not in repeat all nor outside a radio', () => {
+    expect(RADIO_REFILL_AT).toBeGreaterThan(3);
+    expect(needsRadio(startRadio(OFF), OFF)).toBe(true);
+    expect(needsRadio(startRadio(OFF), {...OFF, repeat: 'all'})).toBe(false);
+    const many = startRadio(OFF, list('seed', ...Array.from({length: 20}, (_, i) => `t${i}`)));
+    expect(needsRadio(many, OFF)).toBe(false);
+    expect(needsRadio(start(OFF, '9'), OFF)).toBe(false);
+  });
+
+  it('R3 appends new songs after the ones to come, never one already there', () => {
+    const s = appendRadio(startRadio(OFF), list('b', 'd', 'seed', 'e'));
+    expect(ids(s.upcoming)).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(appendRadio(s, list('a', 'e'))).toBe(s);
+  });
+
+  it('R5 shuffle mixes only the songs to come, never the ones played; off keeps the order', () => {
+    let s = appendRadio(startRadio(OFF), list('d', 'e', 'f'));
+    s = next(s, OFF, seeded()).state;
+    const on = setShuffle(s, 'on', seeded());
+    expect(sorted(ids(on.upcoming))).toEqual(['b', 'c', 'd', 'e', 'f']);
+    expect(setShuffle(s, 'off', seeded())).toBe(s);
+    expect(ids(s.contextTracks)).toEqual(['seed', 'a', 'b', 'c']);
+  });
+
+  it('R4 excludes what was played, the current track and what is to come', () => {
+    let s = startRadio(OFF);
+    s = next(s, OFF, seeded()).state;
+    expect(sorted(radioExclude(s))).toEqual(['a', 'b', 'c', 'seed']);
   });
 });

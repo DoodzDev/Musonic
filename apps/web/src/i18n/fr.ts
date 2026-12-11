@@ -147,6 +147,9 @@ export const fr = {
     willPlayNext: (n: number) => (n === 1 ? '1 titre sera lu ensuite' : `${n} titres seront lus ensuite`),
   },
   trackMenu: {
+    radioStarting: 'Radio en préparation…',
+    startRadio: 'Lancer la radio',
+    radioEmpty: 'Pas assez de titres proches pour une radio',
     label: (title: string) => `Actions sur « ${title} »`,
     more: 'Plus d’actions',
     playNext: 'Lire ensuite',
