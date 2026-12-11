@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-12-11
+
 ### Fixed
 - **The app no longer gets slower and slower as you search.** Pressing the Search or Library tab added a new page on top of all the previous ones instead of going back to the start of the tab, so every artist, album and search you had opened stayed in memory (about 115 MB more after each search on a 4 GB phone, until Android closed the app). The tab now goes back to its first page and frees the others.
 - **Lighter search results and shelves.** The results page used to build all 80 songs and all 40 albums at once, even those far off screen (about 3,300 interface elements on a small phone, now about 1,200). Only the visible rows and cards, plus a few around them, are built; nothing changes on screen.
