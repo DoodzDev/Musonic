@@ -758,8 +758,8 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 /* Phone (≤ 760 px): the Dock (mini player above the tabs, as in the Android app)
    replaces the sidebar, the side panel and the player bar. Content runs edge to edge
    and scrolls behind the Dock; notch and home bar are kept clear. */
-.app.is-phone { height: 100dvh; --dock-space: calc(100px + env(safe-area-inset-bottom)); }
-.app.is-phone.has-mini { --dock-space: calc(176px + env(safe-area-inset-bottom)); }
+.app.is-phone { height: 100dvh; --dock-space: calc(80px + env(safe-area-inset-bottom)); }
+.app.is-phone.has-mini { --dock-space: calc(156px + env(safe-area-inset-bottom)); }
 .is-phone .app-body { padding: 0; }
 .is-phone .main-panel { border-radius: 0; box-shadow: none; background: var(--bg); }
 /* Touch screens show their own overlay scrollbar while scrolling: no orange bar at the edge. */
@@ -770,12 +770,12 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 .is-phone .page > :first-child { padding-right: 52px; }
 .phone-dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none;
-  display: flex; flex-direction: column; gap: 10px; padding: 0 12px calc(10px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; gap: 8px; padding: 0 12px calc(8px + env(safe-area-inset-bottom));
 }
-/* Content fades out under the Dock instead of meeting a hard edge. */
+/* Content fades out under the Dock instead of meeting a hard edge (as the app's Dock). */
 .phone-dock::before {
   content: ''; position: absolute; left: 0; right: 0; bottom: 0; top: -48px; z-index: -1;
-  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.85) 48px);
+  background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.8) 45%, rgba(0, 0, 0, 0.96));
 }
 .phone-dock > * { pointer-events: auto; }
 .dock-mini, .dock-tabs, .dock-search {
@@ -784,25 +784,28 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
   backdrop-filter: var(--glass-blur);
   box-shadow: var(--shadow-lg), var(--rim);
 }
+/* As in the Android app: solid surfaces, no live blur (it redraws what scrolls beneath on
+   every frame), so the PWA looks and scrolls the same as the app. */
+.dock-mini, .dock-tabs, .dock-search { background: rgb(28, 28, 30); -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* touch-action: none so a swipe reaches us instead of scrolling the page. */
-.dock-mini { position: relative; height: 64px; border-radius: 32px; padding: 0 4px 0 10px; display: flex; align-items: center; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.dock-mini { position: relative; height: 56px; border-radius: 28px; padding: 0 4px 0 4px; display: flex; align-items: center; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 .dock-mini-info { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 12px; text-align: left; }
-.dock-mini-info .cover { width: 44px; height: 44px; }
+.dock-mini-info .cover { width: 48px; height: 48px; }
 .dock-mini .item-title { font-weight: 600; }
 .dock-device { display: flex; align-items: center; gap: 4px; color: var(--accent); }
 .dock-ctrl { flex: none; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--text); }
 .dock-progress { position: absolute; left: 28px; right: 28px; bottom: 0; height: 2px; border-radius: 1px; background: var(--fill); pointer-events: none; }
 .dock-progress-fill { display: block; height: 2px; border-radius: 1px; background: var(--accent); transform-origin: left; }
-.dock-row { display: flex; gap: 10px; height: 62px; }
-.dock-tabs { flex: 1; display: flex; gap: 4px; padding: 4px; border-radius: 31px; }
+.dock-row { display: flex; gap: 8px; height: 54px; }
+.dock-tabs { flex: 1; display: flex; gap: 4px; padding: 4px; border-radius: 27px; }
 .dock-tab {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  border-radius: 27px; color: var(--text-2); text-decoration: none; font-size: 12px; font-weight: 500;
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border-radius: 23px; color: var(--text-2); text-decoration: none; font-size: 12px; font-weight: 500;
   -webkit-tap-highlight-color: transparent;
 }
 .dock-tab.is-active { background: rgba(255, 255, 255, 0.12); color: var(--accent); }
 .dock-search {
-  position: relative; flex: none; width: 62px; height: 62px; border-radius: 31px;
+  position: relative; flex: none; width: 54px; height: 54px; border-radius: 27px;
   display: flex; align-items: center; justify-content: center; color: var(--text); -webkit-tap-highlight-color: transparent;
 }
 .dock-search.is-active { color: var(--accent); }

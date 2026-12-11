@@ -7,7 +7,7 @@
  *   Zero on both sides in portrait. Single source of truth so each screen
  *   doesn't reimplement the isLandscape + navBarPosition branching.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.2.0
  * @license CC-BY-NC-4.0
  */
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -15,9 +15,12 @@ import {useIsLandscape} from './useIsLandscape';
 import {useSettingsStore} from '../store/settingsStore';
 import {SIDEBAR_WIDTH} from '../navigation/shellConstants';
 
-/** Width of the landscape rail column: the sidebar, or the side inset if wider. */
+/**
+ * Width of the landscape rail column: the side inset (navigation bar of a phone turned
+ * that way, camera cutout), then the sidebar beside it, never under it.
+ */
 export function railWidth(sideInset: number): number {
-  return Math.max(SIDEBAR_WIDTH, sideInset);
+  return SIDEBAR_WIDTH + sideInset;
 }
 
 export function useLandscapeSidebarPadding(): {paddingLeft: number; paddingRight: number} {

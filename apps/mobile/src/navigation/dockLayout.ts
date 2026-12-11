@@ -5,19 +5,21 @@
  *   for how much bottom space scrolling content must leave so nothing hides
  *   under it.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {usePlayerStore} from '../store/playerStore';
 import {useIsLandscape} from '../hooks/useIsLandscape';
 
+// Compact (2.7): 126 dp above the bottom inset with the mini player, 146 before; the
+// 48 dp round cover sits 4 dp inside the 56 dp capsule, concentric with its ends.
 /** Height of the mini player capsule. */
-export const DOCK_MINI_HEIGHT = 64;
+export const DOCK_MINI_HEIGHT = 56;
 /** Height of the tab capsule and diameter of the search circle. */
-export const DOCK_TABS_HEIGHT = 62;
+export const DOCK_TABS_HEIGHT = 54;
 /** Vertical gap between the two rows, and above the bottom inset. */
-export const DOCK_GAP = 10;
+export const DOCK_GAP = 8;
 /** Side margin of the Dock. */
 export const DOCK_SIDE = 12;
 

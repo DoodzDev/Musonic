@@ -120,7 +120,9 @@ export default function Rail({state, descriptors, navigation}: BottomTabBarProps
   const tabs = state.routes.filter(r => r.name !== 'Search');
   const focusedName = state.routes[state.index].name;
   const sideInset = side === 'right' ? insets.right : insets.left;
-  const edge = side === 'right' ? {right: 0} : {left: 0};
+  // The rail sits beside the side inset (a navigation bar there when the phone is turned
+  // that way), not under it.
+  const edge = side === 'right' ? {right: 0, paddingRight: sideInset} : {left: 0, paddingLeft: sideInset};
 
   return (
     <View

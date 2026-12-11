@@ -32,7 +32,7 @@ import {useRemotePlayback} from '../../services/connect/useConnect';
 import {usePlayerStore} from '../../store/playerStore';
 import {skipNext, skipPrev, skipPrevForce} from '../../services/playerActions';
 import {haptic} from '../../services/haptics';
-import {colors, radii, sizes, spacing} from '../../theme';
+import {colors, sizes, spacing} from '../../theme';
 import {DOCK_MINI_HEIGHT} from '../../navigation/dockLayout';
 import {useT} from '../../i18n';
 import {setupPlayer} from '../../services/setupPlayer';
@@ -184,8 +184,8 @@ export default function DockMiniPlayer() {
 const styles = StyleSheet.create({
   capsule: {
     height: DOCK_MINI_HEIGHT,
-    borderRadius: radii.capsule + 4,
-    paddingLeft: spacing.s,
+    borderRadius: DOCK_MINI_HEIGHT / 2,
+    paddingLeft: 4,
     paddingRight: spacing.xs,
     flexDirection: 'row',
     alignItems: 'center',

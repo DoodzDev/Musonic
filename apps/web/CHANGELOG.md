@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Phone layout: the same bottom bar as the app**, more compact (mini player 56 px, tabs 54 px), on solid surfaces instead of a live blur (as the Android app), and the same fade beneath.
+
 ## [1.5.0] - 2026-12-11
 
 ### Added

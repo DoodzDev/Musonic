@@ -31,7 +31,10 @@ const ICONS: Record<string, typeof HomeIcon> = {Home: HomeIcon, Library: Library
 
 /** Extra height of the fade above the Dock. */
 const FADE_ABOVE = 48;
-const FADE = [hexToRgba(colors.background, 0), hexToRgba(colors.background, 0.85)];
+// Clear above the Dock, then dark fast: what scrolls under the capsules fades out instead
+// of showing through them (a gradient drawn once, no live blur: see GlassSurface).
+const FADE = [hexToRgba(colors.background, 0), hexToRgba(colors.background, 0.8), hexToRgba(colors.background, 0.96)];
+const FADE_STOPS = [0, 0.45, 1];
 
 export default function Dock({state, descriptors, navigation}: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
@@ -53,6 +56,7 @@ export default function Dock({state, descriptors, navigation}: BottomTabBarProps
       <LinearGradient
         pointerEvents="none"
         colors={FADE}
+        locations={FADE_STOPS}
         style={[styles.fade, {height: insets.bottom + dockHeight(miniVisible) + FADE_ABOVE}]}
       />
 
@@ -72,7 +76,7 @@ export default function Dock({state, descriptors, navigation}: BottomTabBarProps
                 accessibilityState={{selected: focused}}
                 accessibilityLabel={label(route)}
                 style={[styles.tab, focused && styles.tabActive]}>
-                <Icon size={24} color={color} filled={focused} />
+                <Icon size={22} color={color} filled={focused} />
                 <Text variant="caption" style={{color}}>
                   {label(route)}
                 </Text>
@@ -119,7 +123,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
+    gap: 1,
   },
   tabActive: {backgroundColor: colors.badgeFill},
   searchCircle: {width: DOCK_TABS_HEIGHT, height: DOCK_TABS_HEIGHT, padding: 4},

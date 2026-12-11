@@ -82,7 +82,7 @@ function DockMiniPlayer({ onExpand }: { onExpand: () => void }) {
   return (
     <div className="dock-mini" onPointerDown={down} onPointerUp={up} onPointerCancel={() => (start.current = null)}>
       <button type="button" className="dock-mini-info" onClick={act(onExpand)} aria-label={`${song.title}, ${song.artist ?? ''}`} title={t.expand}>
-        <Cover coverArt={song.coverArt} size={44} round eager />
+        <Cover coverArt={song.coverArt} size={48} round eager />
         <span className="item-text">
           <span className="item-title">{song.title}</span>
           {failed ? (
@@ -123,7 +123,7 @@ export function PhoneDock({ onExpand }: { onExpand: () => void }) {
           <NavLink to="/" end className={tab}>
             {({ isActive }) => (
               <>
-                <HomeIcon size={24} filled={isActive} />
+                <HomeIcon size={22} filled={isActive} />
                 <span>{n.home}</span>
               </>
             )}
@@ -131,7 +131,7 @@ export function PhoneDock({ onExpand }: { onExpand: () => void }) {
           <NavLink to="/library" className={tab}>
             {({ isActive }) => (
               <>
-                <LibraryIcon size={24} filled={isActive} />
+                <LibraryIcon size={22} filled={isActive} />
                 <span>{n.library}</span>
               </>
             )}
