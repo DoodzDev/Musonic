@@ -1,10 +1,14 @@
 //! Online items through the Subsonic API: `dz-…` ids turned into library tracks when used,
 //! online songs, albums and artists shown, search results beyond the library.
 
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{HashMap, HashSet},
+    time::Duration,
+};
 
 use rusqlite::OptionalExtension;
 use serde_json::{Value, json};
+use tokio::time::timeout;
 
 use super::{ApiError, Code, Ctx, model};
 use crate::{
@@ -349,8 +353,14 @@ pub async fn source_of(ctx: &Ctx, kind: &'static str, id: &str) -> Result<Option
         .await?)
 }
 
+/// How long a search waits for the online catalog. The library's results wait for it, so a slow
+/// catalog (its own limit is 8 s) made every search slow: past this, the search answers with the
+/// library alone.
+const SEARCH_WAIT: Duration = Duration::from_millis(2500);
+
 /// Search results beyond the library, after the local ones (first page only). Items already in
-/// the local results are left out. Never fails: without the catalog, nothing is added.
+/// the local results are left out. Never fails: without the catalog (or when it is slower than
+/// [`SEARCH_WAIT`]), nothing is added.
 pub async fn search_more(
     ctx: &Ctx,
     query: &str,
@@ -367,21 +377,27 @@ pub async fn search_more(
     let (artists, albums, tracks) = tokio::join!(
         async {
             if ac > 0 {
-                dz.search_artists(query, ac).await
+                timeout(SEARCH_WAIT, dz.search_artists(query, ac))
+                    .await
+                    .unwrap_or_else(|_| Ok(vec![]))
             } else {
                 Ok(vec![])
             }
         },
         async {
             if lc > 0 {
-                dz.search_albums(query, lc).await
+                timeout(SEARCH_WAIT, dz.search_albums(query, lc))
+                    .await
+                    .unwrap_or_else(|_| Ok(vec![]))
             } else {
                 Ok(vec![])
             }
         },
         async {
             if sc > 0 {
-                dz.search_tracks(query, sc).await
+                timeout(SEARCH_WAIT, dz.search_tracks(query, sc))
+                    .await
+                    .unwrap_or_else(|_| Ok(vec![]))
             } else {
                 Ok(vec![])
             }
