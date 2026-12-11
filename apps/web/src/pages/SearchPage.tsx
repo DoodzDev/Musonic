@@ -22,15 +22,20 @@ import { PodcastShelf } from '../components/PodcastShelf.tsx';
 import { useApp } from '../context/AppContext.tsx';
 import { lang, tr as i18n } from '../i18n/index.ts';
 import { useMusonicServer } from '../lib/musonicApi.ts';
-import { TTL_SHORT, useCachedQuery } from '../hooks/useCachedQuery.ts';
+import { TTL_LONG, TTL_SHORT, useCachedQuery } from '../hooks/useCachedQuery.ts';
+import { ARTIST_TOP, keys } from '../player/usePlayItem.ts';
+import { usePlayer } from '../player/PlayerContext.tsx';
+import { RadioIcon } from '../components/icons/RadioIcon.tsx';
+import { toast } from '../lib/toast.ts';
 import { useHomeFeed } from '../hooks/useHomeFeed.ts';
 import { useIsPhone } from '../hooks/useIsPhone.ts';
 
 const tr = i18n;
 const t = tr.search;
-/** Podcasts shown with the other results before « See all ». */
-const PODCASTS_PREVIEW = 6;
 type Filter = 'all' | 'songs' | 'albums' | 'artists' | 'podcasts';
+/** Hits of the artist found shown under it (as streaming services do). */
+const HITS = 4;
+const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const FILTERS: Filter[] = ['all', 'songs', 'albums', 'artists', 'podcasts'];
 const DEBOUNCE_MS = 250;
 const PAGE = { songs: 100, albums: 50, artists: 50 };
@@ -86,6 +91,7 @@ export function SearchPage() {
     { query: '', songs: [], albums: [], artists: [], done: { songs: false, albums: false, artists: false } },
   );
   const loading = useRef<Kind | null>(null);
+  const { startRadio } = usePlayer();
 
   // The URL follows what is typed (shareable, back button), after a short pause.
   useEffect(() => {
@@ -123,6 +129,11 @@ export function SearchPage() {
     }
   }
 
+  // The artist named exactly as typed: shown first, with its hits and its radio.
+  const best = filter === 'all' ? lists?.artists.find((a) => fold(a.name) === fold(query)) ?? null : null;
+  const hits = useCachedQuery(best ? keys.topSongs(best.name) : null, TTL_LONG, () => client.getTopSongs(best?.name ?? '', ARTIST_TOP));
+  const bestSongs = hits.status === 'ready' ? hits.data.slice(0, HITS) : [];
+
   const albums: CardItem[] = lists?.albums.map((album) => ({ type: 'album', album })) ?? [];
   const artists: CardItem[] = lists?.artists.map((artist) => ({ type: 'artist', artist })) ?? [];
   const nothing = lists && lists.songs.length + lists.albums.length + lists.artists.length === 0;
@@ -157,6 +168,32 @@ export function SearchPage() {
       {query && first.status === 'error' && <p className="muted">{tr.page.error}</p>}
       {nothing && <p className="muted">{t.nothing(query)}</p>}
 
+      {best && (
+        <>
+          <Shelf
+            title={t.bestResult}
+            items={[{ type: 'artist', artist: best }]}
+            action={
+              <button
+                type="button"
+                className="btn-quiet btn-with-icon"
+                onClick={async () => {
+                  toast(tr.trackMenu.radioStarting);
+                  if (!(await startRadio(best.id))) toast(tr.trackMenu.radioEmpty);
+                }}
+              >
+                <RadioIcon size={18} color="currentColor" /> {t.artistRadio(best.name)}
+              </button>
+            }
+          />
+          {bestSongs.length > 0 && (
+            <section className="shelf">
+              <header className="shelf-head"><h2>{t.hitsOf(best.name)}</h2></header>
+              <TrackTable songs={bestSongs} sourceId={`artist:${best.id}`} label={t.hitsOf(best.name)} />
+            </section>
+          )}
+        </>
+      )}
       {lists && (filter === 'all' || filter === 'songs') && lists.songs.length > 0 && (
         <section className="shelf">
           <header className="shelf-head shelf-head-row"><h2>{t.filters.songs}</h2>{seeAll('songs')}</header>
@@ -173,26 +210,23 @@ export function SearchPage() {
       {/^https?:\/\//i.test(query) && musonic && (
         <PodcastShelf title={tr.podcasts.feed} shows={[{ id: 'feed', title: tr.podcasts.openFeed, subtitle: query, feedUrl: query }]} />
       )}
-      {shows.status === 'ready' && shows.data.shows.length > 0 && (filter === 'all' || filter === 'podcasts') && (
+      {shows.status === 'ready' && shows.data.shows.length > 0 && filter === 'podcasts' && (
         <PodcastShelf
           title={t.filters.podcasts}
-          shows={(filter === 'all' ? shows.data.shows.slice(0, PODCASTS_PREVIEW) : shows.data.shows).map((s) => ({
+          shows={shows.data.shows.map((s) => ({
             id: s.id,
             title: s.title,
             subtitle: s.author,
             feedUrl: s.feedUrl,
             imageUrl: s.imageUrl,
           }))}
-          action={filter === 'all' && shows.data.shows.length > PODCASTS_PREVIEW ? (
-            <button type="button" className="see-all" onClick={() => setFilter('podcasts')}>{t.seeAll}</button>
-          ) : undefined}
         />
       )}
-      {shows.status === 'ready' && shows.data.episodes.length > 0 && (filter === 'all' || filter === 'podcasts') && (
+      {shows.status === 'ready' && shows.data.episodes.length > 0 && filter === 'podcasts' && (
         <section className="shelf">
           <header className="shelf-head"><h2>{tr.podcasts.foundEpisodes}</h2></header>
           <ol className="episode-list">
-            {(filter === 'all' ? shows.data.episodes.slice(0, PODCASTS_PREVIEW) : shows.data.episodes).map((e) => (
+            {shows.data.episodes.map((e) => (
               <li key={`${e.feedUrl}|${e.title}`}>
                 <Link className="episode-row" to={`/podcast/${e.showId}?feed=${encodeURIComponent(e.feedUrl)}${e.id ? `&episode=${e.id}` : ''}`}>
                   <span className="episode-date">{e.publishDate ? new Date(e.publishDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>

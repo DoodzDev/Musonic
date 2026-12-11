@@ -56,6 +56,9 @@ export const fr = {
     edit: 'Modifier',
   },
   search: {
+    bestResult: 'Meilleur résultat',
+    artistRadio: (name: string) => `Radio ${name}`,
+    hitsOf: (name: string) => `Titres populaires de ${name}`,
     title: 'Rechercher',
     discover: 'Découvrez de nouveaux titres, albums et artistes.',
     placeholder: 'Que souhaitez-vous écouter ?',
@@ -312,6 +315,9 @@ export const fr = {
     playlistSub: (n: number) => `Playlist · ${plural(n, 'titre', 'titres')}`,
   },
   page: {
+    showMore: 'Afficher plus',
+    showLess: 'Afficher moins',
+    releaseKinds: { all: 'Tout', albums: 'Albums', singles: 'Singles et EP' },
     loading: 'Chargement…',
     error: 'Impossible de charger cette page.',
     play: 'Lecture',

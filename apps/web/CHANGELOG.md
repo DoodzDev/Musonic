@@ -10,8 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-11
+
 ### Added
 - **Radios.** "Start radio" in a song's menu, and a Radio button on artist pages: the queue fills with songs in the same style, from your library and the online catalog, and keeps filling as it plays. With Musonic Server 1.6 or later; on another server, the radio uses its similar songs.
+
+### Changed
+- **Artist pages show the artist's real popular songs** (with Musonic Server 1.7 or later), each one played from your library when you have it. 5 at first, "Show more" for 10, "See all" for the whole ranking; Play goes through all of it.
+- **Discography**, each title once, newest first, with All / Albums / Singles and EPs filters.
+- **Search**: the artist named as typed comes first, with a Radio button and its popular songs; podcasts only in their filter, no longer among the music results. With Musonic Server 1.7 or later, Songs keeps loading online songs as you scroll.
 
 ### Fixed
 - **Turning shuffle on while a list plays now shuffles the whole list**, songs already played included, as when a song is clicked with shuffle already on (shared playback engine).

@@ -53,7 +53,7 @@ pub async fn search(ctx: &Ctx, key: &str) -> Reply {
     );
     let user = ctx.user.id.clone();
     let has_query = query.is_some();
-    let (mut artists, mut albums, mut songs) = ctx
+    let (mut artists, mut albums, mut songs, found) = ctx
         .state
         .db
         .call(move |c| {
@@ -92,18 +92,30 @@ pub async fn search(ctx: &Ctx, key: &str) -> Reply {
                     )?,
                 ),
             };
-            Ok((artists, albums, songs))
+            // Library songs the query finds: the songs of later pages after them are the online
+            // catalog's next ones.
+            let found: i64 = match (&query, so > 0) {
+                (Some(q), true) => c.query_row(
+                    "SELECT count(*) FROM track_fts WHERE track_fts MATCH ?1",
+                    [q],
+                    |r| r.get(0),
+                )?,
+                _ => 0,
+            };
+            Ok((artists, albums, songs, found))
         })
         .await?;
-    // Online results after the library's, on the first page of each kind.
+    // Online results after the library's: artists and albums on their first page, songs on
+    // every page (a results list that loads more as it scrolls goes on with the catalog's).
     if has_query {
         let counts = (
             if ao == 0 { ac } else { 0 },
             if lo == 0 { lc } else { 0 },
-            if so == 0 { sc } else { 0 },
+            sc,
         );
+        let song_index = (so - found).max(0);
         let (more_artists, more_albums, more_songs) =
-            online::search_more(ctx, &raw, counts, (&artists, &albums, &songs)).await;
+            online::search_more(ctx, &raw, counts, song_index, (&artists, &albums, &songs)).await;
         artists.extend(more_artists);
         albums.extend(more_albums);
         songs.extend(more_songs);

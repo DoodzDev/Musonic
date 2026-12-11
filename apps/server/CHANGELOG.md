@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-11
+
+### Changed
+- **`getTopSongs` answers the artist's real ranking** (the online catalog's, most played first), each song the library holds under the same title in its place (its most played copy). Without the online catalog, as before: the library's songs, most played first.
+- **`search3` goes on with the online catalog on later pages of songs** (`songOffset`), after the library's: a results list that loads more as it scrolls no longer stops after the first page.
+
 ## [1.6.0] - 2026-12-11
 
 ### Added

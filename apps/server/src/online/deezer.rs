@@ -216,7 +216,24 @@ impl Deezer {
     }
 
     pub async fn search_tracks(&self, q: &str, limit: i64) -> Result<Vec<DzTrack>> {
-        let path = format!("/search/track?q={}&limit={limit}", Self::query(q));
+        self.search_tracks_from(q, limit, 0).await
+    }
+
+    /// Tracks found for `q` after the `index` first ones (the next pages of a search).
+    pub async fn search_tracks_from(
+        &self,
+        q: &str,
+        limit: i64,
+        index: i64,
+    ) -> Result<Vec<DzTrack>> {
+        let path = if index > 0 {
+            format!(
+                "/search/track?q={}&limit={limit}&index={index}",
+                Self::query(q)
+            )
+        } else {
+            format!("/search/track?q={}&limit={limit}", Self::query(q))
+        };
         Ok(self
             .get::<DzList<DzTrack>>(&path)
             .await?

@@ -11,6 +11,9 @@ import { useApp } from '../context/AppContext.tsx';
 import { TTL_LONG, TTL_SHORT } from '../hooks/useCachedQuery.ts';
 import { usePlayer } from './PlayerContext.tsx';
 
+/** Songs of an artist's ranking asked for: Play goes through all of them. */
+export const ARTIST_TOP = 100;
+
 /** Cache keys shared with the pages, so opening a page after playing it is instant. */
 export const keys = {
   album: (id: string) => `album:${id}`,
@@ -42,8 +45,9 @@ export function useItemSongs(): (item: CardItem, list?: Song[]) => Promise<{ son
         const starred = await cached(keys.starred, TTL_SHORT, () => client.getStarred());
         return { songs: starred.song, source: 'liked' };
       }
+      // The artist's ranking (the online one on Musonic Server, played from the library copies).
       case 'artist': {
-        const top = await cached(keys.topSongs(item.artist.name), TTL_LONG, () => client.getTopSongs(item.artist.name, 20)).catch(() => []);
+        const top = await cached(keys.topSongs(item.artist.name), TTL_LONG, () => client.getTopSongs(item.artist.name, ARTIST_TOP)).catch(() => []);
         if (top.length) return { songs: top, source: `artist:${item.artist.id}` };
         // No popularity data on the server: the artist's latest album.
         const artist = await cached(keys.artist(item.artist.id), TTL_LONG, () => client.getArtist(item.artist.id));

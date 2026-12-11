@@ -203,8 +203,15 @@ export const en = {
     artistType: 'Artist',
     albumType: 'Album',
     noResults: (q: string) => `No results for "${q}"`,
-    noResultsHint: 'Check the spelling, try fewer words or the Online tab.',
+    noResultsHint: 'Check the spelling or try fewer words.',
     browse: 'Browse',
+    filters: {all: 'All', songs: 'Songs', artists: 'Artists', albums: 'Albums', podcasts: 'Podcasts'},
+    moreSongs: 'More songs',
+    withArtist: (name: string) => `With ${name}`,
+    essentials: (name: string) => `${name}: the essentials`,
+    essentialsHint: 'Their most played songs',
+    artistRadio: (name: string) => `${name} radio`,
+    artistRadioHint: 'And artists like them',
     bestResult: 'Top result',
     scope: {all: 'All', library: 'My library', online: 'Online', podcasts: 'Podcasts'},
     sections: {
@@ -755,6 +762,11 @@ export const en = {
     inLibrary: (albums: number, songs: number) =>
       `${albums} album${albums !== 1 ? 's' : ''} · ${songs} song${songs !== 1 ? 's' : ''} in your library`,
     onlineArtist: 'Artist · Online',
+    radio: 'Radio',
+    showMore: 'Show more',
+    showLess: 'Show less',
+    releases: 'Releases',
+    releaseKinds: {all: 'All', albums: 'Albums', singles: 'Singles and EPs'},
     empty: 'Nothing to play for this artist yet.',
   },
 

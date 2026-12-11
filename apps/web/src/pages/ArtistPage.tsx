@@ -8,7 +8,7 @@
 
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import type { CardItem } from '@musonic/core';
+import type { Album, CardItem } from '@musonic/core';
 import { CollectionHeader, PageStatus } from '../components/CollectionHeader.tsx';
 import { Cover } from '../components/Cover.tsx';
 import { Shelf } from '../components/Shelf.tsx';
@@ -16,12 +16,39 @@ import { TrackTable } from '../components/TrackTable.tsx';
 import { useApp } from '../context/AppContext.tsx';
 import { TTL_LONG, useCachedQuery } from '../hooks/useCachedQuery.ts';
 import { tr } from '../i18n/index.ts';
-import { usePlayItem, keys } from '../player/usePlayItem.ts';
+import { usePlayItem, keys, ARTIST_TOP } from '../player/usePlayItem.ts';
 import { usePlayer } from '../player/PlayerContext.tsx';
 import { RadioIcon } from '../components/icons/RadioIcon.tsx';
 import { toast } from '../lib/toast.ts';
 
+/** Popular songs shown at first, then after "Show more" (all of them after "See all"). */
 const POPULAR_SHOWN = 5;
+const POPULAR_MORE = 10;
+
+type Releases = 'all' | 'albums' | 'singles';
+
+const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const isOnline = (id: string) => id.startsWith('dz-') || id.startsWith('ext-');
+
+/** A single or EP (from its release type, else from its size). */
+function isSingle(a: Album): boolean {
+  const types = ((a as { releaseTypes?: string[] }).releaseTypes ?? []).map((t) => t.toLowerCase());
+  if (types.length) return types.some((t) => t === 'single' || t === 'ep');
+  return (a.songCount ?? 99) <= 3;
+}
+
+/** Releases newest first, each title once (the library copy, else the fullest edition). */
+function releases(albums: readonly Album[], kind: Releases): Album[] {
+  const byTitle = new Map<string, Album>();
+  for (const a of albums) {
+    const had = byTitle.get(fold(a.name));
+    if (!had || (isOnline(had.id) && !isOnline(a.id))
+      || (isOnline(had.id) === isOnline(a.id) && (a.songCount ?? 0) > (had.songCount ?? 0))) byTitle.set(fold(a.name), a);
+  }
+  return [...byTitle.values()]
+    .filter((a) => kind === 'all' || (kind === 'singles') === isSingle(a))
+    .sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
+}
 
 export function ArtistPage() {
   const { id = '' } = useParams();
@@ -29,15 +56,20 @@ export function ArtistPage() {
   const play = usePlayItem();
   const { startRadio } = usePlayer();
   const [radioBusy, setRadioBusy] = useState(false);
+  const [shown, setShown] = useState(POPULAR_SHOWN);
+  const [kind, setKind] = useState<Releases>('all');
   const query = useCachedQuery(keys.artist(id), TTL_LONG, () => client.getArtist(id));
   const name = query.status === 'ready' ? query.data.name : null;
-  const top = useCachedQuery(name ? keys.topSongs(name) : null, TTL_LONG, () => client.getTopSongs(name ?? '', 20));
+  const top = useCachedQuery(name ? keys.topSongs(name) : null, TTL_LONG, () => client.getTopSongs(name ?? '', ARTIST_TOP));
   const info = useCachedQuery(keys.artistInfo(id), TTL_LONG, () => client.getArtistInfo(id, 12));
 
   if (query.status !== 'ready') return <PageStatus status={query.status} />;
   const artist = query.data;
-  const albums = artist.album.slice().sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
-  const popular = top.status === 'ready' ? top.data.slice(0, POPULAR_SHOWN) : [];
+  const albums = releases(artist.album, kind);
+  const ranking = top.status === 'ready' ? top.data : [];
+  const popular = ranking.slice(0, shown);
+  const hasSingles = artist.album.some(isSingle);
+  const own = artist.album.filter((a) => !isOnline(a.id)).length;
   const similar: CardItem[] = info.status === 'ready'
     ? info.data.similarArtist.filter((a) => a.id).map((a) => ({ type: 'artist', artist: a }))
     : [];
@@ -48,7 +80,7 @@ export function ArtistPage() {
         art={<Cover coverArt={artist.coverArt} fallbackCoverArt={albums[0]?.coverArt} size={208} round className="cover-hero" eager placeholder={artist.name.slice(0, 1)} />}
         eyebrow={tr.page.artist}
         title={artist.name}
-        meta={tr.page.albums(artist.album.length)}
+        meta={tr.page.albums(own || releases(artist.album, 'all').length)}
         onPlay={() => void play({ type: 'artist', artist, fallbackCoverArt: albums[0]?.coverArt })}
         canPlay={artist.album.length > 0}
         extra={
@@ -71,11 +103,36 @@ export function ArtistPage() {
       />
       {popular.length > 0 && (
         <section className="shelf">
-          <header className="shelf-head"><h2>{tr.page.popular}</h2></header>
+          <header className="shelf-head shelf-head-row">
+            <span className="shelf-titles"><h2>{tr.page.popular}</h2></span>
+            {ranking.length > shown && (
+              <button type="button" className="see-all" onClick={() => setShown(ranking.length)}>{tr.search.seeAll}</button>
+            )}
+          </header>
           <TrackTable songs={popular} sourceId={`artist:${artist.id}`} label={tr.page.popular} />
+          {ranking.length > POPULAR_SHOWN && (
+            <button type="button" className="btn-quiet show-more" onClick={() => setShown((n) => (n > POPULAR_SHOWN ? POPULAR_SHOWN : POPULAR_MORE))}>
+              {shown > POPULAR_SHOWN ? tr.page.showLess : tr.page.showMore}
+            </button>
+          )}
         </section>
       )}
-      {albums.length > 0 && <Shelf title={tr.page.discography} items={albums.map((a) => ({ type: 'album', album: a }))} wrap />}
+      {artist.album.length > 0 && (
+        <Shelf
+          title={tr.page.discography}
+          items={albums.map((a) => ({ type: 'album', album: a }))}
+          wrap
+          action={hasSingles && artist.album.length > 1 ? (
+            <div className="chips" role="radiogroup" aria-label={tr.page.discography}>
+              {(['all', 'albums', 'singles'] as const).map((k) => (
+                <button key={k} type="button" role="radio" aria-checked={kind === k} className={'chip' + (kind === k ? ' is-on' : '')} onClick={() => setKind(k)}>
+                  {tr.page.releaseKinds[k]}
+                </button>
+              ))}
+            </div>
+          ) : undefined}
+        />
+      )}
       {similar.length > 0 && <Shelf title={tr.page.similarArtists} items={similar} />}
     </div>
   );

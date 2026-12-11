@@ -365,6 +365,7 @@ pub async fn search_more(
     ctx: &Ctx,
     query: &str,
     counts: (i64, i64, i64),
+    song_index: i64,
     local: (&[Value], &[Value], &[Value]),
 ) -> (Vec<Value>, Vec<Value>, Vec<Value>) {
     let Some(dz) = ctx.state.online.as_deref() else {
@@ -395,7 +396,7 @@ pub async fn search_more(
         },
         async {
             if sc > 0 {
-                timeout(SEARCH_WAIT, dz.search_tracks(query, sc))
+                timeout(SEARCH_WAIT, dz.search_tracks_from(query, sc, song_index))
                     .await
                     .unwrap_or_else(|_| Ok(vec![]))
             } else {
@@ -491,6 +492,28 @@ pub async fn radio_songs(ctx: &Ctx, artist: u64, limit: i64) -> Vec<Value> {
         }),
         Err(e) => {
             tracing::warn!("online radio: {e:#}");
+            vec![]
+        }
+    }
+}
+
+/// The online ranking of the artist named `name` (most played first, as streaming services
+/// show it), library songs where the library already has them. Empty without the catalog, when
+/// the artist is not found or Deezer does not answer.
+pub async fn artist_top_songs(ctx: &Ctx, name: &str, limit: i64) -> Vec<Value> {
+    let Some(artist) = find_artist(ctx, name).await else {
+        return vec![];
+    };
+    let Ok(dz) = catalog(ctx).await else {
+        return vec![];
+    };
+    match dz.artist_top(artist, limit).await {
+        Ok(tracks) => songs(ctx, &tracks, None).await.unwrap_or_else(|e| {
+            tracing::warn!("online top songs: {e:?}");
+            vec![]
+        }),
+        Err(e) => {
+            tracing::warn!("online top songs: {e:#}");
             vec![]
         }
     }

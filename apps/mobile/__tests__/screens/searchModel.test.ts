@@ -6,7 +6,7 @@
  * @version 1.0.0
  * @license CC-BY-NC-4.0
  */
-import {bestResult, filterScope, isOnline, withoutBest, type SearchResults} from '../../src/screens/Search/searchModel';
+import {appendSongs, bestResult, filterScope, isOnline, withoutBest, type SearchResults} from '../../src/screens/Search/searchModel';
 import type {SubsonicAlbum, SubsonicArtist, SubsonicSong} from '../../src/api/types';
 
 const artist = (id: string, name: string) => ({id, name} as SubsonicArtist);
@@ -50,5 +50,13 @@ describe('withoutBest', () => {
     const rest = withoutBest(results, {type: 'artist', artist: results.artists[0]});
     expect(rest.artists.map(a => a.id)).toEqual(['ext-deezer-artist-1']);
     expect(rest.songs).toBe(results.songs);
+  });
+});
+
+describe('appendSongs', () => {
+  it('adds the songs not there yet, in order', () => {
+    const s = (id: string) => ({id, title: id} as SubsonicSong);
+    const out = appendSongs([s('a'), s('b')], [s('b'), s('c'), s('c'), s('d')]);
+    expect(out.map(x => x.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 });

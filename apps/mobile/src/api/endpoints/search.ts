@@ -8,7 +8,7 @@
  * @license CC-BY-NC-4.0
  */
 import {subsonicGet, getCoverArtUrl} from '../client';
-import type {SubsonicSearchResult} from '../types';
+import type {SubsonicSearchResult, SubsonicSong} from '../types';
 
 // Session-scoped Deezer image cache — keyed by artist name. The 500 px picture (`picture_big`):
 // enough for a bubble on a 3x screen, where the 1000 px one cost four times the decoding and memory.
@@ -69,4 +69,14 @@ export async function search(query: string): Promise<SubsonicSearchResult> {
   });
 
   return {artists, albums, songs};
+}
+
+/**
+ * More songs for a search, after the `offset` first ones (the results list loads them as it
+ * scrolls). Empty when there are no more.
+ */
+export async function searchMoreSongs(query: string, offset: number, count = 40): Promise<SubsonicSong[]> {
+  const res = await subsonicGet<any>('search3.view', {query, artistCount: 0, albumCount: 0, songCount: count, songOffset: offset});
+  const data = res.searchResult3 || res.searchResult2 || res.searchResult || {};
+  return (data.song || []) as SubsonicSong[];
 }
