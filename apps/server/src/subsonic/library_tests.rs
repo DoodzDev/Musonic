@@ -744,8 +744,18 @@ async fn fake_deezer() -> (Arc<Deezer>, Arc<AtomicUsize>) {
         .route(
             "/search/track",
             get({
-                let (one, hoppipolla) = (one.clone(), hoppipolla.clone());
-                move || async move { axum::Json(json!({ "data": [one, hoppipolla] })) }
+                let (one, two, hoppipolla) = (one.clone(), two.clone(), hoppipolla.clone());
+                // Pages: the first, a second one (from index 1 to 9), then nothing.
+                move |axum::extract::Query(q): axum::extract::Query<
+                    std::collections::HashMap<String, String>,
+                >| async move {
+                    let index: i64 = q.get("index").and_then(|i| i.parse().ok()).unwrap_or(0);
+                    axum::Json(match index {
+                        0 => json!({ "data": [one, hoppipolla] }),
+                        1..=9 => json!({ "data": [two] }),
+                        _ => json!({ "data": [] }),
+                    })
+                }
             }),
         )
         .route(
@@ -767,6 +777,15 @@ async fn fake_deezer() -> (Arc<Deezer>, Arc<AtomicUsize>) {
             get({
                 let (one, two, hoppipolla) = (one.clone(), two.clone(), hoppipolla.clone());
                 move || async move { axum::Json(json!({ "data": [one, hoppipolla, two] })) }
+            }),
+        )
+        .route(
+            "/artist/{id}/top",
+            get({
+                let (one, two) = (one.clone(), two.clone());
+                // Get Lucky is also in the library (another id): its copy is played.
+                let lucky = track(1003, "Get Lucky", 8);
+                move || async move { axum::Json(json!({ "data": [lucky, one, two] })) }
             }),
         )
         .route(
@@ -841,7 +860,15 @@ async fn online_search_and_pages() {
         "{titles:?}: the local one, then One More Time"
     );
     assert!(!titles[0].starts_with("dz-"));
-    // Later pages: the library only.
+    // Later pages: the catalog's next songs, after the library's (one song here).
+    let r = lib.get("search3?query=one%20more&songOffset=3").await;
+    let later: Vec<&str> = r["searchResult3"]["song"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(later, ["dz-track-1002"], "Deezer asked from index 2");
     let r = lib.get("search3?query=one%20more&songOffset=20").await;
     assert!(r["searchResult3"]["song"].as_array().unwrap().is_empty());
 
@@ -3457,4 +3484,18 @@ async fn http_extensions_register_themselves_and_have_settings_and_playlists() {
         "good",
         "given again at start-up"
     );
+}
+
+#[tokio::test]
+async fn top_songs_follow_the_online_ranking_with_the_library_copies() {
+    let (dz, _) = fake_deezer().await;
+    let lib = library_with("top-online", Some(dz)).await;
+    let r = lib.get("getTopSongs?artist=Daft%20Punk&count=10").await;
+    let songs = r["topSongs"]["song"].as_array().unwrap();
+    let ids: Vec<&str> = songs.iter().map(|s| s["id"].as_str().unwrap()).collect();
+    assert_eq!(songs[0]["title"], "Get Lucky");
+    assert!(!ids[0].starts_with("dz-"), "the library copy: {ids:?}");
+    assert_eq!(ids[1..], ["dz-track-1001", "dz-track-1002"]);
+    let r = lib.get("getTopSongs?artist=Daft%20Punk&count=2").await;
+    assert_eq!(r["topSongs"]["song"].as_array().unwrap().len(), 2);
 }

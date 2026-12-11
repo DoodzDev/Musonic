@@ -1,8 +1,9 @@
 /**
  * @file SearchActive.tsx
  * @description Live search screen (Design v2, R5.2). Search field with
- *   Cancel, a segmented control (All, My library, Online), then the best
- *   result, the artists and albums as shelves and the songs on the shared
+ *   Cancel, filters (All, Songs, Artists, Albums, Podcasts), then the best
+ *   result and its first songs, "With <artist>" (essentials, radio), the
+ *   albums and artists as shelves and more songs, loaded as the list scrolls, on the shared
  *   `TrackRow` (like, add to a playlist, download, long press = track menu).
  *   With an empty field, the recent searches. Subsonic results are immediate;
  *   Deezer artist images are enriched asynchronously using a generation
@@ -13,14 +14,13 @@
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {BackHandler, FlatList, Keyboard, Pressable, StatusBar, StyleSheet, TextInput, View} from 'react-native';
+import {BackHandler, FlatList, Keyboard, Pressable, ScrollView, StatusBar, StyleSheet, TextInput, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
 import {State, useActiveTrack, usePlaybackState} from '../../services/player';
 import Text from '../../components/ui/Text';
-import PressableScale from '../../components/ui/PressableScale';
 import SearchField from '../../components/ui/SearchField';
-import SegmentedControl from '../../components/ui/SegmentedControl';
+import Chip from '../../components/ui/Chip';
 import TrackRow, {downloadStateOf} from '../../components/ui/TrackRow';
 import CollectionRow from '../../components/ui/CollectionRow';
 import ArtistAvatar from '../../components/ui/ArtistAvatar';
@@ -29,14 +29,17 @@ import Badge from '../../components/ui/Badge';
 import EmptyState from '../../components/ui/EmptyState';
 import {SkeletonList} from '../../components/ui/Skeleton';
 import PodcastResults from './PodcastResults';
-import {searchPodcasts, type PodcastFound, type PodcastFoundEpisode} from '../../api/endpoints/podcasts';
 import SectionHeader from '../../components/ui/SectionHeader';
 import {AlbumCard, ArtistBubble, HomeShelf} from '../../components/home/HomeCards';
 import SongOptionsSheet from '../../components/SongOptionsSheet';
 import AddToPlaylistSheet from '../../components/AddToPlaylistSheet';
 import {showToast} from '../../components/Toast';
 import {ClockIcon} from '../../components/icons';
-import {search, getDeezerArtistImageCached} from '../../api/endpoints/search';
+import {search, searchMoreSongs, getDeezerArtistImageCached} from '../../api/endpoints/search';
+import {getDeezerArtistId, getDeezerArtistTopTracks, type DeezerTrack} from '../../api/deezer';
+import {startRadio} from '../../services/playback/startRadio';
+import {mergePopular} from '../ArtistDetail/artistModel';
+import {toast} from '../../components/ui/Toast';
 import {getStreamUrl, getCoverArtUrl} from '../../api/client';
 import {playFromList, addSongToQueue} from '../../services/playback/launchers';
 import {usePlayerStore} from '../../store/playerStore';
@@ -47,16 +50,14 @@ import {songToTrack} from '../../utils/songToTrack';
 import {useLandscapeSidebarPadding} from '../../hooks/useLandscapeSidebarPadding';
 import {useDockInset} from '../../navigation/dockLayout';
 import {colors, radii, spacing} from '../../theme';
-import {useT} from '../../i18n';
+import {useT, getT} from '../../i18n';
 import {useIsMusonicServer} from '../../hooks/useIsMusonicServer';
 import type {SubsonicSong} from '../../api/types';
-import {bestResult, filterScope, isOnline, withoutBest, type BestResult, type SearchResults, type SearchScope} from './searchModel';
+import {appendSongs, bestResult, isOnline, withoutBest, TOP_SONGS, type BestResult, type SearchFilter, type SearchResults} from './searchModel';
 
 const EMPTY: SearchResults = {artists: [], albums: [], songs: []};
-const NO_PODS = {shows: [] as PodcastFound[], episodes: [] as PodcastFoundEpisode[]};
-/** Podcasts shown with the music; the Podcasts tab has them all. */
-const PODS_SHOWN = 10;
-const EPISODES_SHOWN = 3;
+/** Songs a "the essentials" card plays: the artist's online ranking. */
+const ESSENTIALS = 100;
 const BEST_IMAGE = 88;
 
 export default function SearchActive() {
@@ -99,11 +100,14 @@ export default function SearchActive() {
   const {state} = usePlaybackState();
 
   const [query, setQuery] = useState('');
-  const [chosenScope, setScope] = useState<SearchScope>('all');
-  // Podcasts are Musonic Server's: other servers get no Podcasts filter and no podcast search.
+  const [chosenFilter, setFilter] = useState<SearchFilter>('all');
+  // Podcasts are Musonic Server's: other servers get no Podcasts filter.
   const musonic = useIsMusonicServer();
-  const scope: SearchScope = !musonic && chosenScope === 'podcasts' ? 'all' : chosenScope;
-  const [pods, setPods] = useState<{shows: PodcastFound[]; episodes: PodcastFoundEpisode[]}>(NO_PODS);
+  const filter: SearchFilter = !musonic && chosenFilter === 'podcasts' ? 'all' : chosenFilter;
+  const isOfflineMode = useSettingsStore(s => s.isOfflineMode);
+  // More songs load as the list scrolls; false once the server has no more.
+  const [moreSongs, setMoreSongs] = useState(true);
+  const loadingMore = useRef(false);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SearchResults>(EMPTY);
   const [artistImages, setArtistImages] = useState<Map<string, string>>(new Map());
@@ -128,7 +132,6 @@ export default function SearchActive() {
     genRef.current += 1;
     const myGen = genRef.current;
     if (!query.trim()) {
-      setPods(NO_PODS);
       setResults(EMPTY);
       setArtistImages(new Map());
       setLoading(false);
@@ -139,14 +142,10 @@ export default function SearchActive() {
     const debounce = setTimeout(async () => {
       try {
         // Podcasts beside the music (the « All » results); their failure hides only them.
-        if (musonic) {
-          searchPodcasts(query.trim())
-            .then(found => genRef.current === myGen && setPods(found))
-            .catch(() => genRef.current === myGen && setPods(NO_PODS));
-        } else setPods(NO_PODS);
         const data = await search(query);
         if (genRef.current !== myGen) return;
         setResults({artists: data.artists, albums: data.albums, songs: data.songs});
+        setMoreSongs(data.songs.length > 0);
         setArtistImages(new Map());
         setLoading(false);
         // Deezer photos for the artists without one on the server: five at a time, and one
@@ -169,10 +168,50 @@ export default function SearchActive() {
     return () => clearTimeout(debounce);
   }, [query, attempt, musonic]);
 
-  const scoped = useMemo(() => filterScope(results, scope), [results, scope]);
-  const best = useMemo(() => bestResult(scoped, query), [scoped, query]);
-  const rest = useMemo(() => withoutBest(scoped, best), [scoped, best]);
-  const tracks = useMemo(() => rest.songs.map(songToTrack), [rest.songs]);
+  const best = useMemo(() => bestResult(results, query), [results, query]);
+  // "Songs" lists them all; "All" shows the best result on its own above the rest.
+  const rest = useMemo(() => (filter === 'songs' ? results : withoutBest(results, best)), [results, best, filter]);
+
+  // The best artist's online ranking: its first songs come right under it (as streaming
+  // services show an artist's hits), played from the library copies the search found.
+  const bestArtist = best?.type === 'artist' ? best.artist : null;
+  const [ranking, setRanking] = useState<{artist: string; tracks: DeezerTrack[]} | null>(null);
+  useEffect(() => {
+    if (!bestArtist || isOfflineMode) return;
+    let cancelled = false;
+    (async () => {
+      const deezerId = await getDeezerArtistId(bestArtist.name).catch(() => null);
+      const top = deezerId ? await getDeezerArtistTopTracks(deezerId, ESSENTIALS).catch(() => []) : [];
+      if (!cancelled) setRanking({artist: bestArtist.id, tracks: top});
+    })();
+    return () => { cancelled = true; };
+  }, [bestArtist, isOfflineMode]);
+  const hits = useMemo(
+    () => (filter === 'all' && bestArtist && ranking?.artist === bestArtist.id ? mergePopular(ranking.tracks, results.songs).map(p => p.song) : []),
+    [filter, bestArtist, ranking, results.songs],
+  );
+  // In "All": the artist's hits (else the first songs found), then the other songs.
+  const head = filter === 'all' ? Math.min(TOP_SONGS, hits.length || rest.songs.length) : 0;
+  const shownSongs = useMemo(() => {
+    const top = (hits.length ? hits : rest.songs).slice(0, head);
+    const ids = new Set(top.map(s => String(s.id)));
+    return [...top, ...rest.songs.filter(s => !ids.has(String(s.id)))];
+  }, [hits, rest.songs, head]);
+  const tracks = useMemo(() => shownSongs.map(songToTrack), [shownSongs]);
+
+  // The next songs of the search, when the list nears its end.
+  const loadMore = useCallback(async () => {
+    const q = query.trim();
+    if (!q || !moreSongs || loadingMore.current || (filter !== 'all' && filter !== 'songs')) return;
+    loadingMore.current = true;
+    const myGen = genRef.current;
+    const more = await searchMoreSongs(q, results.songs.length).catch(() => []);
+    loadingMore.current = false;
+    if (genRef.current !== myGen) return;
+    const songs = appendSongs(results.songs, more);
+    if (songs.length === results.songs.length) setMoreSongs(false);
+    else setResults(r => ({...r, songs}));
+  }, [query, moreSongs, filter, results.songs]);
 
   const imageOf = useCallback(
     (a: {id: string; artistImageUrl?: string}) => a.artistImageUrl ?? artistImages.get(a.id),
@@ -228,7 +267,7 @@ export default function SearchActive() {
     if (q) addItem({type: 'text', query: q});
   }, [query, addItem]);
 
-  const renderSong = useCallback(({item, index}: {item: SubsonicSong; index: number}) => {
+  const songRow = useCallback((item: SubsonicSong, index: number) => {
     const id = String(item.id);
     const isCurrent = active?.id != null && String(active.id) === id;
     return (
@@ -253,6 +292,24 @@ export default function SearchActive() {
       />
     );
   }, [active?.id, state, overrides, likedSongIds, downloads, activeDownloads, tracks, toggleLike, rememberSong]);
+  // In "All", the first songs are under the best result: the list holds the others.
+  const renderSong = useCallback(({item, index}: {item: SubsonicSong; index: number}) => songRow(item, index + head), [songRow, head]);
+  const listSongs = useMemo(() => shownSongs.slice(head), [shownSongs, head]);
+
+  // "With <artist>": the artist's essentials (its online ranking) and its radio, as streaming
+  // services show them under an artist.
+  const playEssentials = useCallback(() => {
+    if (!bestArtist) return;
+    const songs = hits.map(songToTrack);
+    if (songs.length) playFromList({type: 'artist', id: bestArtist.id, name: bestArtist.name}, songs, 0);
+    else toast.error(getT().songOptions.radioEmpty);
+  }, [bestArtist, hits]);
+  const playArtistRadio = useCallback(async () => {
+    if (!bestArtist) return;
+    toast.show(getT().songOptions.radioStarting);
+    const ok = await startRadio(bestArtist.id, bestArtist.name).catch(() => false);
+    if (!ok) toast.error(getT().songOptions.radioEmpty);
+  }, [bestArtist]);
 
   const bestCard = best ? (
     <BestCard
@@ -270,7 +327,45 @@ export default function SearchActive() {
     />
   ) : null;
 
-  const resultsHeader = (
+  const artistShelf = (
+    <HomeShelf
+      title={t.search.sections.artists}
+      data={rest.artists}
+      keyOf={a => `ar-${a.id}`}
+      gap={16}
+      renderItem={a => (
+        <ArtistBubble name={a.name} coverId={a.coverArt} imageUrl={imageOf(a)} onPress={() => openArtist(a.id, a.name, imageOf(a))} />
+      )}
+    />
+  );
+  const albumShelf = (
+    <HomeShelf
+      title={t.search.sections.albums}
+      data={rest.albums}
+      keyOf={a => `al-${a.id}`}
+      renderItem={a => (
+        <AlbumCard name={a.name} subtitle={a.artist} coverId={a.coverArt} onPress={() => openAlbum(a.id, a.name, a.artist)} />
+      )}
+    />
+  );
+  const withArtist = bestArtist && !isOfflineMode ? (
+    <HomeShelf
+      title={t.search.withArtist(bestArtist.name)}
+      data={['essentials', 'radio'] as const}
+      keyOf={k => k}
+      renderItem={k => (
+        <AlbumCard
+          name={k === 'radio' ? t.search.artistRadio(bestArtist.name) : t.search.essentials(bestArtist.name)}
+          subtitle={k === 'radio' ? t.search.artistRadioHint : t.search.essentialsHint}
+          coverUrl={imageOf(bestArtist)}
+          coverId={bestArtist.coverArt}
+          onPress={k === 'radio' ? playArtistRadio : playEssentials}
+        />
+      )}
+    />
+  ) : null;
+
+  const resultsHeader = filter === 'all' ? (
     <View>
       {bestCard ? (
         <View style={styles.bestBlock}>
@@ -278,64 +373,18 @@ export default function SearchActive() {
           {bestCard}
         </View>
       ) : null}
-      <HomeShelf
-        title={t.search.sections.artists}
-        data={rest.artists}
-        keyOf={a => `ar-${a.id}`}
-        gap={16}
-        renderItem={a => (
-          <ArtistBubble name={a.name} coverId={a.coverArt} imageUrl={imageOf(a)} onPress={() => openArtist(a.id, a.name, imageOf(a))} />
-        )}
-      />
-      <HomeShelf
-        title={t.search.sections.albums}
-        data={rest.albums}
-        keyOf={a => `al-${a.id}`}
-        renderItem={a => (
-          <AlbumCard
-            name={a.name}
-            subtitle={a.artist}
-            coverId={a.coverArt}
-            onPress={() => openAlbum(a.id, a.name, a.artist)}
-          />
-        )}
-      />
-      {scope === 'all' ? (
-        <HomeShelf
-          title={t.podcasts.shows}
-          data={pods.shows.slice(0, PODS_SHOWN)}
-          keyOf={s => `pc-${s.id}`}
-          renderItem={s => (
-            <AlbumCard
-              name={s.title}
-              subtitle={s.author}
-              coverUrl={s.imageUrl}
-              onPress={() => navigation.push('PodcastDetail', {showId: s.id, feedUrl: s.feedUrl})}
-            />
-          )}
-        />
-      ) : null}
-      {scope === 'all' && pods.episodes.length > 0 ? (
-        <View>
-          <View style={styles.sectionTitle}><SectionHeader title={t.podcasts.foundEpisodes} /></View>
-          {pods.episodes.slice(0, EPISODES_SHOWN).map(e => (
-            <PressableScale
-              key={`${e.feedUrl}|${e.title}`}
-              style={styles.episode}
-              onPress={() => navigation.push('PodcastDetail', {showId: e.showId, feedUrl: e.feedUrl, episodeId: e.id})}
-              accessibilityLabel={e.title}>
-              <Text variant="body" numberOfLines={2}>{e.title}</Text>
-              <Text variant="footnote" color="textSecondary" numberOfLines={1}>{e.showTitle}</Text>
-            </PressableScale>
-          ))}
-        </View>
-      ) : null}
-      {rest.songs.length > 0 ? <View style={styles.sectionTitle}><SectionHeader title={t.search.sections.songs} /></View> : null}
+      {shownSongs.slice(0, head).map((s, i) => <React.Fragment key={`top-${s.id}`}>{songRow(s, i)}</React.Fragment>)}
+      <View style={styles.shelves}>
+        {withArtist}
+        {albumShelf}
+        {artistShelf}
+      </View>
+      {listSongs.length > 0 ? <View style={styles.sectionTitle}><SectionHeader title={t.search.moreSongs} /></View> : null}
     </View>
-  );
+  ) : null;
 
   const typing = query.trim().length > 0;
-  const nothing = !loading && typing && !best && !(scope === 'all' && (pods.shows.length || pods.episodes.length));
+  const nothing = !loading && typing && !best;
 
   const historyList = history.length > 0 ? (
     <View>
@@ -373,20 +422,14 @@ export default function SearchActive() {
       </View>
 
       {typing ? (
-        <View style={styles.segment}>
-          <SegmentedControl
-            options={[
-              {value: 'all', label: t.search.scope.all},
-              {value: 'online', label: t.search.scope.online},
-              ...(musonic ? [{value: 'podcasts' as const, label: t.search.scope.podcasts}] : []),
-            ]}
-            value={scope}
-            onChange={setScope}
-          />
-        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.chips} style={styles.chipsBar}>
+          {(['all', 'songs', 'artists', 'albums', ...(musonic ? ['podcasts' as const] : [])] as SearchFilter[]).map(f => (
+            <Chip key={f} label={t.search.filters[f]} selected={filter === f} onPress={() => setFilter(f)} />
+          ))}
+        </ScrollView>
       ) : null}
 
-      {typing && scope === 'podcasts' ? (
+      {typing && filter === 'podcasts' ? (
         <PodcastResults query={query} bottomInset={dockInset} />
       ) : !typing ? (
         <FlatList
@@ -402,12 +445,31 @@ export default function SearchActive() {
         <EmptyState title={t.common.loadError} message={t.common.loadErrorMessage} action={{label: t.common.retry, onPress: retry}} />
       ) : nothing ? (
         <EmptyState title={t.search.noResults(query.trim())} message={t.search.noResultsHint} />
+      ) : filter === 'artists' || filter === 'albums' ? (
+        <FlatList<any>
+          data={filter === 'artists' ? results.artists : results.albums}
+          keyExtractor={a => String(a.id)}
+          renderItem={({item}) => filter === 'artists' ? (
+            <CollectionRow kind="artist" name={item.name} coverUrl={imageOf(item)} coverId={item.coverArt}
+              badges={isOnline(item.id) ? ['online'] : undefined}
+              onPress={() => openArtist(item.id, item.name, imageOf(item))} />
+          ) : (
+            <CollectionRow kind="album" name={item.name} subtitle={item.artist} coverId={item.coverArt}
+              badges={isOnline(item.id) ? ['online'] : undefined}
+              onPress={() => openAlbum(item.id, item.name, item.artist)} />
+          )}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={{paddingBottom: dockInset + spacing.m}}
+        />
       ) : (
         <FlatList
-          data={rest.songs}
+          data={listSongs}
           renderItem={renderSong}
           keyExtractor={s => String(s.id)}
           ListHeaderComponent={resultsHeader}
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.6}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
@@ -505,12 +567,13 @@ function HistoryRow({item, onPress}: {item: HistoryItem; onPress: () => void}) {
 }
 
 const styles = StyleSheet.create({
-  episode: {paddingHorizontal: spacing.gutter, paddingVertical: 10, gap: 2},
   root: {flex: 1, backgroundColor: colors.background},
   searchRow: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: spacing.gutter, paddingTop: spacing.s, paddingBottom: 12},
   searchField: {flex: 1},
   cancel: {color: colors.accent},
-  segment: {paddingHorizontal: spacing.gutter, paddingBottom: 12},
+  chipsBar: {flexGrow: 0},
+  chips: {gap: 8, paddingHorizontal: spacing.gutter, paddingBottom: 12},
+  shelves: {paddingTop: spacing.l},
   sectionTitle: {paddingHorizontal: spacing.gutter, paddingBottom: spacing.s},
   bestBlock: {paddingTop: spacing.s, paddingBottom: spacing.m},
   best: {

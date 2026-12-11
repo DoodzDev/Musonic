@@ -117,7 +117,7 @@ export function CoverBackdrop({coverId, tint, height = 520}: {
 }
 
 /** Wide Play button and the Shuffle button (mode shown by its colour and label). */
-export function PlayShuffleRow({onPlay, onShuffle, shuffleMode = 'off', loading, disabled, playing, playLabel, extra}: {
+export function PlayShuffleRow({onPlay, onShuffle, shuffleMode = 'off', loading, disabled, playing, playLabel, extra, round}: {
   onPlay: () => void;
   /** Label of the Play button when it is not "Play" (e.g. "Play all"). */
   playLabel?: string;
@@ -130,9 +130,40 @@ export function PlayShuffleRow({onPlay, onShuffle, shuffleMode = 'off', loading,
   disabled?: boolean;
   /** More square buttons after Shuffle (e.g. Edit on a playlist). */
   extra?: React.ReactNode;
+  /**
+   * Compact row (artist page): `extra` on the left, Shuffle and a round Play button on the
+   * right, so the page's content starts higher.
+   */
+  round?: boolean;
 }) {
   const t = useT();
   const on = shuffleMode !== 'off';
+  if (round) {
+    return (
+      <View style={[styles.playRow, styles.roundRow]}>
+        <View style={styles.roundExtra}>{extra}</View>
+        {onShuffle ? <PressableScale
+          onPress={onShuffle}
+          haptic="selection"
+          accessibilityLabel={t.queue.shuffleTile}
+          accessibilityState={{selected: on}}
+          style={[styles.roundShuffle, shuffleMode === 'magic' && styles.squareWide]}>
+          <ShuffleIcon mode={shuffleMode} size={24} color={on ? colors.accent : colors.textSecondary} />
+          {shuffleMode === 'magic' ? <Text variant="subhead" style={styles.magic}>{t.ui.badgeMagic}</Text> : null}
+        </PressableScale> : null}
+        <PressableScale
+          onPress={onPlay}
+          disabled={disabled || loading}
+          haptic="light"
+          accessibilityLabel={playing ? t.ui.pause : playLabel ?? t.ui.play}
+          style={[styles.roundPlay, disabled && styles.disabled]}>
+          {loading
+            ? <ActivityIndicator color={colors.onAccent} />
+            : playing ? <PauseIcon size={22} color={colors.onAccent} /> : <PlayIcon size={22} color={colors.onAccent} />}
+        </PressableScale>
+      </View>
+    );
+  }
   return (
     <View style={styles.playRow}>
       <PressableScale
@@ -239,6 +270,17 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   squareOn: {backgroundColor: colors.accentFill},
+  roundRow: {alignItems: 'center'},
+  roundExtra: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12},
+  roundShuffle: {minWidth: 48, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6},
+  roundPlay: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   squareWide: {paddingHorizontal: 14},
   magic: {color: colors.accent, fontWeight: '600'},
   action: {alignItems: 'center', gap: 4, minWidth: 64},

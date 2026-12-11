@@ -193,6 +193,7 @@ export function ForYouCard({title, subtitle, imageUrl, onPress, onPlay, playLabe
 // ─── Shelf ────────────────────────────────────────────────────────────────────
 
 export function HomeShelf<T>({title, subtitle, data, keyOf, renderItem, gap = 14}: {
+  /** Empty: no header (the page draws its own, e.g. with filters under it). */
   title: string;
   subtitle?: string;
   data: T[];
@@ -203,9 +204,11 @@ export function HomeShelf<T>({title, subtitle, data, keyOf, renderItem, gap = 14
   if (data.length === 0) return null;
   return (
     <View style={styles.shelf}>
-      <View style={styles.shelfHeader}>
-        <SectionHeader title={title} subtitle={subtitle} />
-      </View>
+      {title ? (
+        <View style={styles.shelfHeader}>
+          <SectionHeader title={title} subtitle={subtitle} />
+        </View>
+      ) : null}
       <FlatList
         horizontal
         data={data}

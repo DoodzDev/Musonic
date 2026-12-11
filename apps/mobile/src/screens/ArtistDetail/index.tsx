@@ -12,7 +12,7 @@
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {deezerSongId} from '../../services/onlineIds';
+import {isOnlineId} from '../../services/onlineIds';
 import {Image, StyleSheet, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
@@ -20,7 +20,7 @@ import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native'
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {State, useActiveTrack, usePlaybackState} from '../../services/player';
 import DetailScaffold from '../../components/detail/DetailScaffold';
-import {PlayShuffleRow, SquareButton} from '../../components/detail/DetailParts';
+import {PlayShuffleRow} from '../../components/detail/DetailParts';
 import {RadioIcon} from '../../components/icons';
 import {startRadio} from '../../services/playback/startRadio';
 import {deezerArtistId} from '../../services/onlineIds';
@@ -29,6 +29,8 @@ import {usePlayButton} from '../../hooks/usePlayButton';
 import {AlbumCard, ArtistBubble, HomeShelf} from '../../components/home/HomeCards';
 import TrackRow, {downloadStateOf} from '../../components/ui/TrackRow';
 import Text from '../../components/ui/Text';
+import Chip from '../../components/ui/Chip';
+import PressableScale from '../../components/ui/PressableScale';
 import Raised from '../../components/ui/Raised';
 import SectionHeader from '../../components/ui/SectionHeader';
 import EmptyState from '../../components/ui/EmptyState';
@@ -46,41 +48,16 @@ import {colors, spacing} from '../../theme';
 import {useT, getT} from '../../i18n';
 import type {SubsonicAlbum, SubsonicSong} from '../../api/types';
 import type {LibraryStackParams} from '../../navigation/types';
+import {isSingle, mergePopular, releases, fold, type Popular, type Releases} from './artistModel';
 
 const HERO_HEIGHT = 380;
 const SIDE_PHOTO = 160;
+/** Popular songs shown at first, then after "Show more" (all of them after "See all"). */
 const POPULAR = 5;
+const POPULAR_MORE = 10;
+/** Longest online ranking asked for: what Play goes through after the top songs. */
+const RANKING = 100;
 
-/** A popular track: from the server, or online (Deezer) when the artist is not on it. */
-type Popular = {song: SubsonicSong; online: boolean};
-
-function deezerToSong(t: DeezerTrack): SubsonicSong {
-  const id = deezerSongId(t.id);
-  return {id, title: t.title, artist: t.artist.name, album: t.album.title, duration: t.duration, coverArt: id};
-}
-
-const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-
-/**
- * Popular tracks from the online ranking: each one is the server copy when
- * the artist's albums hold a song with the same title, the online track
- * otherwise. Without a ranking, the artist's server songs.
- */
-export function mergePopular(ranking: readonly DeezerTrack[], serverSongs: readonly SubsonicSong[]): Popular[] {
-  if (ranking.length === 0) return serverSongs.map(song => ({song, online: String(song.id).startsWith('ext-')}));
-  const byTitle = new Map<string, SubsonicSong>();
-  for (const s of serverSongs) if (!byTitle.has(fold(s.title))) byTitle.set(fold(s.title), s);
-  const out: Popular[] = [];
-  const seen = new Set<string>();
-  for (const t of ranking) {
-    const local = byTitle.get(fold(t.title));
-    const song = local ?? deezerToSong(t);
-    if (seen.has(String(song.id))) continue;
-    seen.add(String(song.id));
-    out.push({song, online: String(song.id).startsWith('ext-')});
-  }
-  return out;
-}
 
 function toTrack(s: SubsonicSong): Track {
   const cover = s.coverArt || s.id;
@@ -109,6 +86,9 @@ export default function ArtistDetailScreen() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [albums, setAlbums] = useState<SubsonicAlbum[]>([]);
   const [popular, setPopular] = useState<Popular[]>([]);
+  // How many popular songs are shown: POPULAR, POPULAR_MORE, or all.
+  const [popularShown, setPopularShown] = useState(POPULAR);
+  const [releaseKind, setReleaseKind] = useState<Releases>('all');
   const [similar, setSimilar] = useState<DeezerArtist[]>([]);
   const [onlineArtist, setOnlineArtist] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -142,15 +122,17 @@ export default function ArtistDetailScreen() {
           id = hit?.id;
         }
         let artistName = routeName ?? '';
-        let serverPopular: Popular[] = [];
+        let librarySongs: SubsonicSong[] = [];
         let artistAlbums: SubsonicAlbum[] = [];
-        // Online ids (ext-…) are not on the server: no albums, no server top songs.
-        const onServer = !!id && !id.startsWith('ext-');
-        const topSongs = (artist: string) => subsonicGet<any>('getTopSongs.view', {artist, count: 10})
-          .then(top => (top.topSongs?.song ?? []).map((song: SubsonicSong) => ({song, online: String(song.id).startsWith('ext-')})) as Popular[])
-          .catch(() => [] as Popular[]); // Top songs are optional.
-        // With the name known from the route, the top songs load alongside the artist.
-        const earlyTop = onServer && routeName ? topSongs(routeName) : null;
+        // Online ids (ext-…, dz-…) are not in the library: no albums, no library songs.
+        const onServer = !!id && !isOnlineId(id);
+        // All the artist's songs in the library (most played first): the popular songs are
+        // played from them when the library has them, and are them without a ranking.
+        const libraryOf = (artist: string) => subsonicGet<any>('getTopSongs.view', {artist, count: 500})
+          .then(top => (top.topSongs?.song ?? []) as SubsonicSong[])
+          .catch(() => [] as SubsonicSong[]); // Optional.
+        // With the name known from the route, they load alongside the artist.
+        const early = onServer && routeName ? libraryOf(routeName) : null;
         if (onServer) {
           const res = await subsonicGet<any>('getArtist.view', {id});
           const artist = res.artist || {};
@@ -160,27 +142,25 @@ export default function ArtistDetailScreen() {
             setServerId(id);
             setAlbums(artistAlbums);
           }
-          serverPopular = await (earlyTop && artistName === routeName ? earlyTop : topSongs(artistName));
+          librarySongs = await (early && artistName === routeName ? early : libraryOf(artistName));
         }
         if (cancelled) return;
         setName(artistName || getT().artistDetail.unknownArtist);
-        setPopular(serverPopular);
         if (!artistName) return;
-        // The page is shown now: photo, similar artists and the online ranking fill in after.
-        if (serverPopular.length > 0) setLoading(false);
+        const local = librarySongs.map(song => ({song, online: isOnlineId(song.id)}));
+        // Offline, only the library.
+        if (useSettingsStore.getState().isOfflineMode) { setPopular(local); return; }
         getArtistImage(artistName, true).then(url => { if (!cancelled && url) setPhoto(url); }).catch(() => {});
         const deezerId = await getDeezerArtistId(artistName).catch(() => null);
         if (cancelled) return;
         setOnlineArtist(deezerId);
         if (deezerId) getDeezerRelatedArtists(deezerId, 10).then(list => { if (!cancelled) setSimilar(list); }).catch(() => {});
-        if (serverPopular.length > 0) return;
-        // No server ranking: the online one, each song played from the server copy when the
-        // artist's albums hold it (only then are the albums' songs needed).
-        const [ranking, serverSongs] = await Promise.all([
-          deezerId ? getDeezerArtistTopTracks(deezerId, 10).catch(() => [] as DeezerTrack[]) : Promise.resolve([] as DeezerTrack[]),
-          artistSongs(artistAlbums),
-        ]);
-        if (!cancelled) setPopular(mergePopular(ranking, serverSongs).slice(0, 10));
+        // The real ranking (as on streaming services), each song played from the library copy
+        // when there is one; the library alone when the online one does not answer.
+        const ranking = deezerId ? await getDeezerArtistTopTracks(deezerId, RANKING).catch(() => [] as DeezerTrack[]) : [];
+        if (cancelled) return;
+        const songs = librarySongs.length ? librarySongs : await artistSongs(artistAlbums);
+        if (!cancelled) setPopular(mergePopular(ranking, songs));
       } catch {
         if (!cancelled) {
           setName(n => n || getT().artistDetail.unknownArtist);
@@ -199,10 +179,11 @@ export default function ArtistDetailScreen() {
   const playButton = usePlayButton(source, playAll);
 
   // The server also lists online albums (ext-…) of the artist: only its own count as "in your library".
-  const ownAlbums = albums.filter(a => !String(a.id).startsWith('ext-'));
+  const ownAlbums = albums.filter(a => !isOnlineId(a.id));
   const songTotal = ownAlbums.reduce((sum, a) => sum + (a.songCount || 0), 0);
   const subtitle = ownAlbums.length ? t.artistDetail.inLibrary(ownAlbums.length, songTotal) : t.artistDetail.onlineArtist;
-  const shown = popular.slice(0, POPULAR);
+  const shown = popular.slice(0, popularShown);
+  const shownReleases = useMemo(() => releases(albums, releaseKind), [albums, releaseKind]);
 
   const renderItem = useCallback(({item, index}: {item: Popular; index: number}) => {
     const id = String(item.song.id);
@@ -210,7 +191,8 @@ export default function ArtistDetailScreen() {
     return (
       <TrackRow
         title={item.song.title}
-        subtitle={item.song.album}
+        // The album, unless it is the song's own single; then the other artists, if any.
+        subtitle={fold(item.song.album ?? '') !== fold(item.song.title) ? item.song.album : item.song.artist !== name ? item.song.artist : undefined}
         coverId={item.song.coverArt}
         badges={item.online ? ['online'] : undefined}
         playback={isCurrent ? (state === State.Playing ? 'playing' : 'current') : 'idle'}
@@ -224,7 +206,7 @@ export default function ArtistDetailScreen() {
         onAddToQueue={() => addSongToQueue(item.song)}
       />
     );
-  }, [active?.id, state, overrides, likedSongIds, downloads, activeDownloads, source, tracks, toggleLike]);
+  }, [active?.id, state, overrides, likedSongIds, downloads, activeDownloads, source, tracks, toggleLike, name]);
 
   // The radio starts from the library artist, else from the online one.
   const radioSeed = serverId ?? (onlineArtist ? deezerArtistId(onlineArtist) : undefined);
@@ -240,23 +222,27 @@ export default function ArtistDetailScreen() {
 
   const playRow = (
     <PlayShuffleRow
+      round
       onPlay={playButton.onPlay}
       playing={playButton.playing}
       onShuffle={toggleShuffle}
       shuffleMode={shuffleMode}
       disabled={!tracks.length}
       extra={radioSeed && !isOfflineMode ? (
-        <SquareButton
-          icon={<RadioIcon size={20} color={colors.textPrimary} />}
-          onPress={playRadio}
-          accessibilityLabel={t.songOptions.startRadio}
-        />
+        <PressableScale onPress={playRadio} haptic="light" accessibilityLabel={t.songOptions.startRadio} style={styles.radio}>
+          <RadioIcon size={18} color={colors.textPrimary} />
+          <Text variant="subhead" style={styles.radioLabel}>{t.artistDetail.radio}</Text>
+        </PressableScale>
       ) : null}
     />
   );
 
   const popularTitle = shown.length ? (
-    <View style={styles.sectionHeader}><SectionHeader title={t.artistDetail.popularSongs} /></View>
+    <View style={styles.sectionHeader}>
+      <SectionHeader
+        title={t.artistDetail.popularSongs}
+        onSeeAll={popular.length > popularShown ? () => setPopularShown(popular.length) : undefined} />
+    </View>
   ) : null;
 
   const hero = (
@@ -285,11 +271,36 @@ export default function ArtistDetailScreen() {
     </View>
   );
 
+  // "Show more" (5 → 10), then "Show less" once more than 5 are shown.
+  const more = popular.length > POPULAR ? (
+    <PressableScale
+      onPress={() => setPopularShown(n => (n > POPULAR ? POPULAR : POPULAR_MORE))}
+      accessibilityRole="button"
+      style={styles.more}>
+      <Text variant="subhead" color="textSecondary" style={styles.moreLabel}>
+        {popularShown > POPULAR ? t.artistDetail.showLess : t.artistDetail.showMore}
+      </Text>
+    </PressableScale>
+  ) : null;
+
+  const hasSingles = albums.some(isSingle);
   const footer = (
-    <View style={styles.footer}>
+    <View>
+      {more}
+      <View style={styles.footer}>
+      {shownReleases.length || releaseKind !== 'all' ? (
+        <View style={styles.sectionHeader}><SectionHeader title={t.artistDetail.releases} /></View>
+      ) : null}
+      {hasSingles && albums.length > 1 ? (
+        <View style={styles.chips}>
+          {(['all', 'albums', 'singles'] as const).map(k => (
+            <Chip key={k} label={t.artistDetail.releaseKinds[k]} selected={releaseKind === k} onPress={() => setReleaseKind(k)} />
+          ))}
+        </View>
+      ) : null}
       <HomeShelf
-        title={t.artistDetail.albums}
-        data={albums}
+        title=""
+        data={shownReleases}
         keyOf={a => a.id}
         renderItem={a => (
           <AlbumCard
@@ -307,6 +318,7 @@ export default function ArtistDetailScreen() {
           <ArtistBubble name={a.name} imageUrl={a.picture_medium} onPress={() => navigation.push('ArtistDetail', {artistName: a.name})} />
         )}
       />
+      </View>
     </View>
   );
 
@@ -357,6 +369,11 @@ const styles = StyleSheet.create({
   playSpacing: {paddingTop: 14, paddingBottom: 22},
   sectionHeader: {paddingHorizontal: spacing.gutter, paddingBottom: 4},
   footer: {paddingTop: 26},
+  more: {alignSelf: 'flex-start', marginLeft: spacing.gutter, marginTop: 8, paddingVertical: 10, paddingHorizontal: 16, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.separator},
+  moreLabel: {fontWeight: '600', color: colors.textPrimary},
+  chips: {flexDirection: 'row', gap: 8, paddingHorizontal: spacing.gutter, paddingBottom: 12},
+  radio: {height: 40, paddingHorizontal: 16, borderRadius: 20, backgroundColor: colors.fill, flexDirection: 'row', alignItems: 'center', gap: 8},
+  radioLabel: {fontWeight: '600'},
   sideCover: {alignSelf: 'flex-start'},
   sideName: {marginTop: 12},
   sidePlay: {marginTop: 16, marginHorizontal: -spacing.gutter},

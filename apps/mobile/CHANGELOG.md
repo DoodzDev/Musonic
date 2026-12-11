@@ -10,8 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-11
+
 ### Added
 - **Radios.** "Start radio" in a song's menu, and a Radio button on artist pages: the queue fills with songs in the same style, from your library and the online catalog, and keeps filling as it plays. With Musonic Server 1.6 or later; on another server, the radio uses its similar songs.
+
+### Changed
+- **Artist pages show the artist's real popular songs**, as streaming services rank them, not your most played songs of the artist: each one plays from your library when you have it, online otherwise. 5 at first, "Show more" for 10, "See all" for the whole ranking (up to 100).
+- **Play on an artist page goes through the whole ranking**, no longer stopping after 10 songs. The Radio (next to it) is the one that mixes in other artists.
+- **Lighter artist header**: a round Play button and Shuffle on the right, Radio on the left; the songs start higher.
+- **Search results, reorganized**: the artist found first comes with its popular songs right under it, then "With <artist>" (its essentials, its radio), the albums and the artists, then more songs that keep loading as you scroll (online songs included, with Musonic Server 1.7 or later). Filters All / Songs / Artists / Albums / Podcasts replace the All / My library / Online switch; podcasts have their own filter and no longer crowd the music results.
+- **Releases**, newest first, each title once, with All / Albums / Singles and EPs filters. The count under the name only counts your own albums.
 
 ## [2.5.1] - 2026-12-11
 

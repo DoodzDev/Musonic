@@ -73,3 +73,15 @@ export function withoutBest(results: SearchResults, best: BestResult | null): Se
     songs: best.type === 'song' ? results.songs.filter(s => s.id !== best.song.id) : results.songs,
   };
 }
+
+/** What the results show: everything, or one kind in full (ADR-023 for podcasts). */
+export type SearchFilter = 'all' | 'songs' | 'artists' | 'albums' | 'podcasts';
+
+/** Songs shown right under the best result, before the shelves (the rest after them). */
+export const TOP_SONGS = 4;
+
+/** Songs added to the results, each one once (the list loads more as it scrolls). */
+export function appendSongs(songs: readonly SubsonicSong[], more: readonly SubsonicSong[]): SubsonicSong[] {
+  const seen = new Set(songs.map(s => String(s.id)));
+  return [...songs, ...more.filter(s => !seen.has(String(s.id)) && seen.add(String(s.id)))];
+}

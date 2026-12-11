@@ -206,8 +206,15 @@ export const t = {
     artistType: 'Artiste',
     albumType: 'Album',
     noResults: (q: string) => `Aucun résultat pour « ${q} »`,
-    noResultsHint: 'Vérifiez l’orthographe, essayez moins de mots ou l’onglet En ligne.',
+    noResultsHint: 'Vérifiez l’orthographe ou essayez moins de mots.',
     browse: 'Parcourir',
+    filters: {all: 'Tout', songs: 'Titres', artists: 'Artistes', albums: 'Albums', podcasts: 'Podcasts'},
+    moreSongs: 'Plus de titres',
+    withArtist: (name: string) => `Avec ${name}`,
+    essentials: (name: string) => `${name} : l’essentiel`,
+    essentialsHint: 'Ses titres les plus écoutés',
+    artistRadio: (name: string) => `Radio ${name}`,
+    artistRadioHint: 'Et des artistes proches',
     bestResult: 'Meilleur résultat',
     scope: {all: 'Tout', library: 'Ma bibliothèque', online: 'En ligne', podcasts: 'Podcasts'},
     sections: {
@@ -763,6 +770,11 @@ export const t = {
     inLibrary: (albums: number, songs: number) =>
       `${albums} album${albums !== 1 ? 's' : ''} · ${songs} titre${songs !== 1 ? 's' : ''} dans votre bibliothèque`,
     onlineArtist: 'Artiste · En ligne',
+    radio: 'Radio',
+    showMore: 'Afficher plus',
+    showLess: 'Afficher moins',
+    releases: 'Sorties',
+    releaseKinds: {all: 'Tout', albums: 'Albums', singles: 'Singles et EP'},
     empty: 'Rien à écouter pour cet artiste pour le moment.',
   },
 

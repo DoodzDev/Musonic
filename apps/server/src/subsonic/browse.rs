@@ -538,7 +538,10 @@ pub async fn top_songs(ctx: &Ctx) -> Reply {
     let artist = ctx.params.require("artist")?.to_owned();
     let size = count(ctx, "count", 50);
     let user = ctx.user.id.clone();
-    let rows = ctx
+    let name = artist.clone();
+    // All the artist's library songs, most played first: the answer without the online
+    // catalog, and the copies the online ranking is played from.
+    let library = ctx
         .state
         .db
         .call(move |c| {
@@ -548,11 +551,37 @@ pub async fn top_songs(ctx: &Ctx) -> Reply {
                           WHERE ar.name = ?2 COLLATE NOCASE AND ta.role = 'artist')", model::PLAYABLE),
                 "(SELECT coalesce(sum(play_count), 0) FROM annotation WHERE item_type = 'track' AND item_id = t.id) DESC,
                  coalesce(t.track_number, 99), t.created_at LIMIT ?3",
-                &[&user, &artist, &size],
+                &[&user, &name, &TOP_LIBRARY],
             )?)
         })
         .await?;
+    let ranking = super::online::artist_top_songs(ctx, &artist, size).await;
+    let mut rows = by_ranking(ranking, library);
+    rows.truncate(usize::try_from(size).unwrap_or(0));
     Ok(one("topSongs", json!({ "song": rows })))
+}
+
+/// Library songs of an artist looked at to play its online ranking from the library.
+const TOP_LIBRARY: i64 = 500;
+
+/// The top songs: the online ranking with each song the library holds under the same title
+/// (its most played copy) in its place, each song once; the library songs alone without a
+/// ranking.
+fn by_ranking(ranking: Vec<Value>, library: Vec<Value>) -> Vec<Value> {
+    if ranking.is_empty() {
+        return library;
+    }
+    let title = |s: &Value| crate::matcher::normalize(s["title"].as_str().unwrap_or_default());
+    let mut copies: std::collections::HashMap<String, Value> = std::collections::HashMap::new();
+    for s in library {
+        copies.entry(title(&s)).or_insert(s);
+    }
+    let mut seen = std::collections::HashSet::new();
+    ranking
+        .into_iter()
+        .map(|s| copies.get(&title(&s)).cloned().unwrap_or(s))
+        .filter(|s| seen.insert(s["id"].as_str().unwrap_or_default().to_owned()))
+        .collect()
 }
 
 /// Songs for a radio from an artist, album or song: the same artist(s) and genres, shuffled.
@@ -665,4 +694,32 @@ pub async fn start_scan(ctx: &Ctx) -> Reply {
         }
         m
     })
+}
+
+#[cfg(test)]
+mod top_tests {
+    use super::by_ranking;
+    use serde_json::{Value, json};
+
+    fn ids(v: &[Value]) -> Vec<&str> {
+        v.iter().map(|s| s["id"].as_str().unwrap()).collect()
+    }
+
+    #[test]
+    fn the_ranking_is_played_from_the_library_copies() {
+        let ranking = vec![
+            json!({"id": "dz-track-1", "title": "On verra"}),
+            json!({"id": "dz-track-2", "title": "Balance ton quoi"}),
+            json!({"id": "dz-track-3", "title": "Balance Ton Quoi"}),
+        ];
+        let library = vec![
+            json!({"id": "l1", "title": "Balance ton quoi"}),
+            json!({"id": "l2", "title": "Flou"}),
+        ];
+        assert_eq!(
+            ids(&by_ranking(ranking, library.clone())),
+            ["dz-track-1", "l1"]
+        );
+        assert_eq!(ids(&by_ranking(vec![], library)), ["l1", "l2"]);
+    }
 }

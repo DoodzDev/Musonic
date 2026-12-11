@@ -56,6 +56,9 @@ export const en: typeof fr = {
     edit: 'Edit',
   },
   search: {
+    bestResult: 'Top result',
+    artistRadio: (name: string) => `${name} radio`,
+    hitsOf: (name: string) => `Popular songs by ${name}`,
     title: 'Search',
     discover: 'Discover new songs, albums and artists.',
     placeholder: 'What do you want to listen to?',
@@ -311,6 +314,9 @@ export const en: typeof fr = {
     playlistSub: (n: number) => `Playlist · ${plural(n, 'song', 'songs')}`,
   },
   page: {
+    showMore: 'Show more',
+    showLess: 'Show less',
+    releaseKinds: { all: 'All', albums: 'Albums', singles: 'Singles and EPs' },
     loading: 'Loading…',
     error: 'Could not load this page.',
     play: 'Play',
