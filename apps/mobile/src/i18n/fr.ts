@@ -416,6 +416,10 @@ export const t = {
     shortEnd: 'fin du titre',
   },
   songOptions: {
+    startRadio: 'Lancer la radio',
+    radioStarting: 'Radio en préparation…',
+    radioEmpty: 'Pas assez de titres proches pour une radio',
+    radioName: (name: string) => `Radio · ${name}`,
     download: 'Télécharger',
     downloadQueued: 'Téléchargement ajouté',
     downloadRemoved: 'Téléchargement supprimé',

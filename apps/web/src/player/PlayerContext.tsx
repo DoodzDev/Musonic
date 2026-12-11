@@ -30,6 +30,11 @@ export interface PlayerContextValue {
   setPlaying: (playing: boolean) => void;
   /** Starts a list: `startIndex` = the track clicked; none = the Play button (shuffle picks the first). */
   playSongs: (songs: Song[], startIndex: number | undefined, sourceId: string | null) => void;
+  /**
+   * Starts the radio of a song, an artist or an album (`seed`: the song, played first); it refills
+   * as it plays. `false`: nothing to play.
+   */
+  startRadio: (seedId: string, seed?: Song) => Promise<boolean>;
   next: () => void;
   /** Returns true when the current track must restart instead (after 3 s, or nothing before). */
   previous: (positionSeconds: number) => boolean;

@@ -10,9 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-11
+
+### Added
+- **Radios.** `getMusonicRadio?id=…` answers songs for a radio started from a song, an artist or an album, from the library or the online catalog: the library's songs by the same artists and genres, mixed with the online radio of the artist (them and artists like them). Within a pick, the same song never comes twice, under one id or another (the library copy wins: it has a file), and the same artist is kept apart. Each call answers a new pick (an account asks the online radio at most once every 3 seconds: the online catalog's rate limit is shared); clients ask again when their queue runs low and pass what they already have in `exclude`. Announced as version 6 of the `musonicServer` extension.
+
 ### Security
 - **A pasted playlist address can no longer make the server reach another host.** The check of Deezer short links read the address differently from the HTTP client (`http://127.0.0.1:…\@link.deezer.com/…` passed as a Deezer link and reached `127.0.0.1`): any account could make the server send requests to its own network. Addresses are now read as the HTTP client reads them, only https Deezer short links are followed, and only to Deezer.
 - **Podcast episodes are relayed as audio only.** The relay passed on the podcast host's `Content-Type`: an episode answering `text/html` was shown as a page from the server's own address, where the web app and the console live. Only an audio type is passed on now, as a download, in a sandbox.
+- **The live connection (`/v1/events`) ends with its session**: signing out everywhere, suspending or deleting the account or changing the password now closes it within 30 seconds; messages sent to it are limited to 2 MiB.
 - **Very long account or application names are clipped** (128 characters) in the journal and the sign-in limiter: a sign-in attempt with a name of megabytes, without an account, was written in full.
 - `serde_json` 1.0.157 (RUSTSEC-2026-0649, -0650, -0659) and `serde` 1.0.230.
 

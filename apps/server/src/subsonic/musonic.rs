@@ -7,6 +7,7 @@
 //! | `getMusonicLibrary` | `musonicLibrary`: `total` and every song of the library with a file, only the fields the clients use (no likes or plays: they change often, see `getStarred2`) |
 //! | `getMusonicHome` | `musonicHome`: the first wave of the home screen (`recent`, `frequent`, `newest`, `random` albums, `starred`, `playlists`) |
 //! | `getMusonicHomeMore?artist=&song=&genre=…` | `musonicHomeMore`: its second wave, chained here (`similarArtistAlbums`: the latest album of up to 4 artists like `artist`, `similarSongs`, `genreMixes`) |
+//! | `getMusonicRadio?id=&count=&exclude=…` | `musonicRadio`: a new pick of songs for a radio from a song, an artist or an album (see [`super::radio`]) |
 
 use futures_util::future::join_all;
 use serde_json::{Map, Value, json};
@@ -50,7 +51,7 @@ pub async fn library(ctx: &Ctx) -> Reply {
 }
 
 /// The answer of another route for the same user, as if the client had asked it.
-async fn route(ctx: &Ctx, name: &str, params: &[(&str, &str)]) -> Map<String, Value> {
+pub(super) async fn route(ctx: &Ctx, name: &str, params: &[(&str, &str)]) -> Map<String, Value> {
     let sub = Ctx {
         state: ctx.state.clone(),
         user: ctx.user.clone(),

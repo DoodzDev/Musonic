@@ -56,6 +56,9 @@ export function describePlay(
       return source.id ? {kind: 'mix', id: source.id, name: source.name || source.id, coverArt: start.coverArt, playedAt: now} : null;
     case 'artist':
       return source.id ? {kind: 'artist', id: source.id, name: source.name || start.artist || '', coverArt: start.coverArt, playedAt: now} : null;
+    case 'radio':
+      // A radio starts on a song picked at random: not worth a place in "Recently played".
+      return null;
     default:
       // Search, recommendations, anything else: the track itself.
       return {kind: 'song', id: String(start.id), name: start.title, artist: start.artist, coverArt: start.coverArt, playedAt: now};

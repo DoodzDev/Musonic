@@ -87,6 +87,22 @@ export async function getSimilarSongs(id: string, count = 20): Promise<SubsonicS
   return res.similarSongs2?.song ?? [];
 }
 
+/**
+ * A new pick of songs for a radio from a song, an artist or an album (Musonic Server
+ * `getMusonicRadio`: library and online catalog mixed). `exclude`: ids the queue already has.
+ * Another server: its similar songs, the excluded ones left out.
+ */
+export async function getRadio(id: string, count = 50, exclude: string[] = []): Promise<SubsonicSong[]> {
+  try {
+    const res = await subsonicGet<any>('getMusonicRadio.view', {id, count, exclude: exclude.join(',')});
+    if (res.musonicRadio) return res.musonicRadio.song ?? [];
+  } catch {
+    // Older server: its similar songs below.
+  }
+  const excluded = new Set(exclude);
+  return (await getSimilarSongs(id, count)).filter(s => !excluded.has(String(s.id)));
+}
+
 export async function getSimilarArtists(artistId: string, count = 20): Promise<SubsonicSimilarArtist[]> {
   const res = await subsonicGet<any>('getArtistInfo2.view', {id: artistId, count});
   return res.artistInfo2?.similarArtist ?? [];

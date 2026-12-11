@@ -1,7 +1,7 @@
 /**
  * @file TrackMenu.tsx
  * @description Actions on a track, from its "⋯" button or a right click: play
- *   next, add to queue, add to a playlist (PlaylistPicker), like, go to the album
+ *   next, add to queue, start its radio, add to a playlist (PlaylistPicker), like, go to the album
  *   or the artist, remove from the playlist being viewed. Same actions as the
  *   mobile track sheet. Positioned in the viewport, closes on Escape or outside.
  * @author DoodzProg
@@ -31,7 +31,7 @@ export interface TrackMenuTarget {
 }
 
 export function TrackMenu({ target, onClose }: { target: TrackMenuTarget; onClose: () => void }) {
-  const { playNext, addToQueue } = usePlayer();
+  const { playNext, addToQueue, startRadio } = usePlayer();
   const actions = usePlaylistActions();
   const navigate = useNavigate();
   const [picking, setPicking] = useState(false);
@@ -78,6 +78,18 @@ export function TrackMenu({ target, onClose }: { target: TrackMenuTarget; onClos
     <div className="track-menu" role="menu" aria-label={t.label(song.title)} ref={ref} style={pos}>
       <button type="button" className="menu-row" role="menuitem" onClick={run(() => playNext(song), t.willPlayNext)}>{t.playNext}</button>
       <button type="button" className="menu-row" role="menuitem" onClick={run(() => addToQueue(song), t.addedToQueue)}>{t.addToQueue}</button>
+      <button
+        type="button"
+        className="menu-row"
+        role="menuitem"
+        onClick={() => {
+          onClose();
+          toast(t.radioStarting);
+          void startRadio(song.id, song).then((ok) => ok || toast(t.radioEmpty));
+        }}
+      >
+        {t.startRadio}
+      </button>
       <button type="button" className="menu-row" role="menuitem" onClick={() => setPicking(true)}>{t.addToPlaylist}…</button>
       <button type="button" className="menu-row" role="menuitem" onClick={run(() => actions.setLiked(song, !liked), liked ? t.unliked : t.liked)}>
         {liked ? t.unlike : t.like}

@@ -159,12 +159,21 @@ impl Deezer {
 
     /// `Ok(None)`: Deezer has no such item.
     async fn get<T: DeserializeOwned>(&self, path: &str) -> Result<Option<T>> {
+        self.request(path, true).await
+    }
+
+    /// Like [`Self::get`]; `keep: false` for answers that change on every call (radios).
+    async fn request<T: DeserializeOwned>(&self, path: &str, keep: bool) -> Result<Option<T>> {
         let url = format!("{}{path}", self.base);
-        let cached = self.cache.lock().ok().and_then(|c| {
-            c.get(&url)
-                .filter(|(at, _)| at.elapsed() < CACHE_TTL)
-                .map(|(_, v)| v.clone())
-        });
+        let cached = keep
+            .then(|| {
+                self.cache.lock().ok().and_then(|c| {
+                    c.get(&url)
+                        .filter(|(at, _)| at.elapsed() < CACHE_TTL)
+                        .map(|(_, v)| v.clone())
+                })
+            })
+            .flatten();
         let value = match cached {
             Some(v) => v,
             None => {
@@ -185,7 +194,7 @@ impl Deezer {
                     }
                     bail!("deezer error: {err}");
                 }
-                if let Ok(mut cache) = self.cache.lock() {
+                if keep && let Ok(mut cache) = self.cache.lock() {
                     if cache.len() >= CACHE_MAX {
                         cache.retain(|_, (at, _)| at.elapsed() < CACHE_TTL);
                         if cache.len() >= CACHE_MAX {
@@ -265,6 +274,16 @@ impl Deezer {
         let path = format!("/artist/{id}/top?limit={limit}");
         Ok(self
             .get::<DzList<DzTrack>>(&path)
+            .await?
+            .unwrap_or_default()
+            .data)
+    }
+
+    /// Songs of an artist and of artists like them, a new pick on every call (never kept).
+    pub async fn artist_radio(&self, id: u64, limit: i64) -> Result<Vec<DzTrack>> {
+        let path = format!("/artist/{id}/radio?limit={limit}");
+        Ok(self
+            .request::<DzList<DzTrack>>(&path, false)
             .await?
             .unwrap_or_default()
             .data)

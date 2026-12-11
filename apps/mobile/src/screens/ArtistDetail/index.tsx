@@ -11,7 +11,7 @@
  * @version 2.2.0
  * @license CC-BY-NC-4.0
  */
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {deezerSongId} from '../../services/onlineIds';
 import {Image, StyleSheet, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -20,7 +20,11 @@ import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native'
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {State, useActiveTrack, usePlaybackState} from '../../services/player';
 import DetailScaffold from '../../components/detail/DetailScaffold';
-import {PlayShuffleRow} from '../../components/detail/DetailParts';
+import {PlayShuffleRow, SquareButton} from '../../components/detail/DetailParts';
+import {RadioIcon} from '../../components/icons';
+import {startRadio} from '../../services/playback/startRadio';
+import {deezerArtistId} from '../../services/onlineIds';
+import {toast} from '../../components/ui/Toast';
 import {usePlayButton} from '../../hooks/usePlayButton';
 import {AlbumCard, ArtistBubble, HomeShelf} from '../../components/home/HomeCards';
 import TrackRow, {downloadStateOf} from '../../components/ui/TrackRow';
@@ -106,6 +110,7 @@ export default function ArtistDetailScreen() {
   const [albums, setAlbums] = useState<SubsonicAlbum[]>([]);
   const [popular, setPopular] = useState<Popular[]>([]);
   const [similar, setSimilar] = useState<DeezerArtist[]>([]);
+  const [onlineArtist, setOnlineArtist] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   // The artist itself could not be loaded; `attempt` reloads.
   const [failed, setFailed] = useState(false);
@@ -166,6 +171,7 @@ export default function ArtistDetailScreen() {
         getArtistImage(artistName, true).then(url => { if (!cancelled && url) setPhoto(url); }).catch(() => {});
         const deezerId = await getDeezerArtistId(artistName).catch(() => null);
         if (cancelled) return;
+        setOnlineArtist(deezerId);
         if (deezerId) getDeezerRelatedArtists(deezerId, 10).then(list => { if (!cancelled) setSimilar(list); }).catch(() => {});
         if (serverPopular.length > 0) return;
         // No server ranking: the online one, each song played from the server copy when the
@@ -220,8 +226,33 @@ export default function ArtistDetailScreen() {
     );
   }, [active?.id, state, overrides, likedSongIds, downloads, activeDownloads, source, tracks, toggleLike]);
 
+  // The radio starts from the library artist, else from the online one.
+  const radioSeed = serverId ?? (onlineArtist ? deezerArtistId(onlineArtist) : undefined);
+  const radioBusy = useRef(false);
+  const playRadio = useCallback(async () => {
+    if (!radioSeed || radioBusy.current) return;
+    radioBusy.current = true;
+    toast.show(getT().songOptions.radioStarting);
+    const ok = await startRadio(radioSeed, name).catch(() => false);
+    radioBusy.current = false;
+    if (!ok) toast.error(getT().songOptions.radioEmpty);
+  }, [radioSeed, name]);
+
   const playRow = (
-    <PlayShuffleRow onPlay={playButton.onPlay} playing={playButton.playing} onShuffle={toggleShuffle} shuffleMode={shuffleMode} disabled={!tracks.length} />
+    <PlayShuffleRow
+      onPlay={playButton.onPlay}
+      playing={playButton.playing}
+      onShuffle={toggleShuffle}
+      shuffleMode={shuffleMode}
+      disabled={!tracks.length}
+      extra={radioSeed && !isOfflineMode ? (
+        <SquareButton
+          icon={<RadioIcon size={20} color={colors.textPrimary} />}
+          onPress={playRadio}
+          accessibilityLabel={t.songOptions.startRadio}
+        />
+      ) : null}
+    />
   );
 
   const popularTitle = shown.length ? (

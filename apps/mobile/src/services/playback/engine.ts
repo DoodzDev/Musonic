@@ -40,6 +40,7 @@ import {isServerReachable} from '../connectivityService';
 import {useNetworkStore} from '../../store/networkStore';
 import {fetchAutoplayTracks, toRNTPTrack} from '../playerActions';
 import {fetchMagicSuggestions} from './magic';
+import {fetchRadioTracks} from './radio';
 import * as Q from './buildQueue';
 import * as Snapshot from './snapshot';
 
@@ -53,6 +54,7 @@ let chain: Promise<void> = Promise.resolve();
 /** Bumped when pending suggestions become stale (new context, new mode). */
 let token = 0;
 let autoplayLoading = false;
+let radioLoading = false;
 /** Set by a manual Next / Previous, read once by the service (no crossfade, E3). */
 let manualSkip = false;
 /** Native calls made by the current action (debug measurements). */
@@ -329,9 +331,49 @@ function scheduleAutoplay(): void {
     });
 }
 
+/** A radio running low: more songs after the ones to come (they play before any autoplay). */
+function scheduleRadio(): void {
+  const seed = Q.radioSeed(state);
+  if (!seed || radioLoading || isOffline() || !Q.needsRadio(state, modes())) return;
+  radioLoading = true;
+  const expected = token;
+  fetchRadioTracks(seed, Q.radioExclude(state))
+    .then(tracks =>
+      run('radio', async () => {
+        if (expected !== token || Q.radioSeed(state) !== seed) return;
+        const before = state.upcoming.length;
+        const hadAutoplay = state.autoplay.length > 0;
+        state = Q.appendRadio(state, tracks.map(entry));
+        const added = state.upcoming.slice(before);
+        if (added.length === 0) return;
+        if (hadAutoplay) {
+          // Autoplay came in while the radio had nothing more: the radio takes its place.
+          state = Q.clearAutoplay(state);
+          await replaceUpcomingNative();
+        } else {
+          // Offline since the request: only what can play goes to the native queue (E1).
+          const playable = added.filter(isPlayable);
+          if (playable.length !== added.length) {
+            await replaceUpcomingNative();
+          } else {
+            await native(TrackPlayer.add(added.map(toRNTPTrack)));
+            nativeLength += added.length;
+          }
+        }
+        publish();
+      }),
+    )
+    .finally(() => {
+      radioLoading = false;
+      // The queue changed meanwhile (token): the refill was dropped, ask again if still needed.
+      if (Q.needsRadio(state, modes()) && expected !== token) scheduleRadio();
+    });
+}
+
 /** After any change: fetch what the queue may be missing. */
 function afterChange(magicNeeded = false): void {
-  if (magicNeeded && modes().shuffle === 'magic') scheduleMagic();
+  if (magicNeeded && modes().shuffle === 'magic' && !Q.radioSeed(state)) scheduleMagic();
+  scheduleRadio();
   scheduleAutoplay();
 }
 

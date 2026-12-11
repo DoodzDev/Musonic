@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Radios.** "Start radio" in a song's menu, and a Radio button on artist pages: the queue fills with songs in the same style, from your library and the online catalog, and keeps filling as it plays. With Musonic Server 1.6 or later; on another server, the radio uses its similar songs.
+
 ### Fixed
 - **Turning shuffle on while a list plays now shuffles the whole list**, songs already played included, as when a song is clicked with shuffle already on (shared playback engine).
 

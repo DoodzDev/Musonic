@@ -37,6 +37,8 @@ export type SourceType =
   | 'recommendations'
   /** A Magic Mix of the Home (id: the genre). */
   | 'mix'
+  /** A radio (id: the seed song, artist or album): refilled as it plays (`needsRadio`). */
+  | 'radio'
   | 'other';
 
 /** Where the context comes from ("Playing from…"). */
@@ -162,6 +164,12 @@ export function startContext<T extends QueueTrack>(
 
   const startIndex = context.startTrackId ? tracks.findIndex(t => t.id === context.startTrackId) : -1;
 
+  // A radio plays in the order the server picked (it already mixes artists), whatever the shuffle.
+  if (context.source.type === 'radio') {
+    const index = Math.max(0, startIndex);
+    return {...base, current: tracks[index], upcoming: tracks.slice(index + 1)};
+  }
+
   if (modes.shuffle === 'off') {
     // A1 / A4: in order; tracks before the tapped one go to the history.
     const index = Math.max(0, startIndex);
@@ -207,6 +215,8 @@ export function interleaveMagic<T extends QueueTrack>(upcoming: T[], suggestions
  * keeps playing and the "added by you" zone is never touched.
  */
 export function setShuffle<T extends QueueTrack>(state: QueueState<T>, mode: ShuffleMode, rng: Rng): QueueState<T> {
+  // A radio has no list to go back to: shuffle mixes only the songs to come, off keeps them.
+  if (radioSeed(state)) return mode === 'on' ? {...state, upcoming: shuffle(state.upcoming, rng)} : state;
   if (mode === 'on') {
     // B1: the whole list is shuffled behind the current track, tracks already
     // played included, as when a track is tapped in shuffle (A5). Magic → on
@@ -319,6 +329,40 @@ export function clearAutoplay<T extends QueueTrack>(state: QueueState<T>): Queue
 /** Autoplay should be fetched: nothing left to play after the current track (C7). */
 export function needsAutoplay<T extends QueueTrack>(state: QueueState<T>, modes: Modes): boolean {
   return modes.autoplay && modes.repeat !== 'all' && !!state.current && upcomingOrder(state).length === 0;
+}
+
+/** A radio asks for more songs when fewer than this many are left to come. */
+export const RADIO_REFILL_AT = 5;
+/** Ids sent back to the server so a refill does not repeat them (the most recent ones). */
+export const RADIO_EXCLUDE_LIMIT = 150;
+
+/** The radio playing, if any: its seed id. */
+export function radioSeed<T extends QueueTrack>(state: QueueState<T>): string | null {
+  return state.source?.type === 'radio' && state.source.id ? state.source.id : null;
+}
+
+/** A radio is playing and its songs to come run low (not in repeat all: it loops what it has). */
+export function needsRadio<T extends QueueTrack>(state: QueueState<T>, modes: Modes): boolean {
+  return !!radioSeed(state) && !!state.current && modes.repeat !== 'all' && state.upcoming.length < RADIO_REFILL_AT;
+}
+
+/** Ids a radio refill must leave out: what was played lately, the current track, what is to come. */
+export function radioExclude<T extends QueueTrack>(state: QueueState<T>): string[] {
+  const ids = [...state.history, ...(state.current ? [state.current] : []), ...state.userQueue, ...state.upcoming].map(
+    t => t.id,
+  );
+  return [...new Set(ids)].slice(-RADIO_EXCLUDE_LIMIT);
+}
+
+/**
+ * New radio songs go after the songs to come (ones already queued are skipped). The context keeps
+ * the first pick only: it would otherwise grow for as long as the radio plays.
+ */
+export function appendRadio<T extends QueueTrack>(state: QueueState<T>, tracks: T[]): QueueState<T> {
+  const known = new Set(radioExclude(state));
+  const fresh = tracks.filter(t => !known.has(t.id));
+  if (fresh.length === 0) return state;
+  return {...state, upcoming: [...state.upcoming, ...fresh]};
 }
 
 export type NextResult<T extends QueueTrack> = {state: QueueState<T>; ended: boolean};

@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Song, SubsonicClient } from '@musonic/core';
 import {
   addToQueue,
+  appendRadio,
   clearAutoplay,
   clearQueue,
   emptyQueue,
@@ -19,9 +20,12 @@ import {
   interleaveMagic,
   moveById,
   needsAutoplay,
+  needsRadio,
   next,
   playNextTrack,
   previous,
+  radioExclude,
+  radioSeed,
   removeById,
   setAutoplay,
   setShuffle,
@@ -40,6 +44,8 @@ const SHUFFLE_CYCLE: ShuffleMode[] = ['off', 'on', 'magic'];
 const REPEAT_CYCLE: RepeatMode[] = ['none', 'all', 'one'];
 const MAGIC_SUGGESTIONS = 10;
 const AUTOPLAY_SUGGESTIONS = 20;
+/** Songs asked per radio request (first pick and each refill). */
+const RADIO_PICK = 40;
 
 let entrySeq = 0;
 const asEntry = (song: Song): WebTrack => ({ ...song, entryId: `${song.id}#${++entrySeq}` });
@@ -62,7 +68,7 @@ function toSource(sourceId: string | null): PlaySource {
   if (sourceId === 'search') return { type: 'search' };
   const [type, ...rest] = sourceId.split(':');
   const id = rest.join(':');
-  if ((type === 'playlist' || type === 'album' || type === 'artist') && id) return { type, id };
+  if ((type === 'playlist' || type === 'album' || type === 'artist' || type === 'radio') && id) return { type, id };
   return { type: 'mix', id: sourceId };
 }
 
@@ -79,6 +85,8 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
     queueRef.current = queue;
   }, [modes, queue]);
   const autoplayAsked = useRef<string | null>(null);
+  const radioAsked = useRef<string | null>(null);
+  const radioLoading = useRef(false);
 
   useEffect(() => {
     try {
@@ -117,6 +125,30 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
       .catch(() => {});
   }, [client, queue, modes]);
 
+  // Radio: when its songs to come run low, a new pick goes after them (before any autoplay).
+  useEffect(() => {
+    const seed = radioSeed(queue);
+    if (!client || !seed || radioLoading.current || !needsRadio(queue, modes)) return;
+    const key = `${seed}|${queue.current ? entryKey(queue.current) : ''}`;
+    if (radioAsked.current === key) return;
+    radioAsked.current = key;
+    radioLoading.current = true;
+    client
+      .getRadio(seed, RADIO_PICK, radioExclude(queue))
+      .then((songs) => {
+        if (songs.length === 0) return;
+        setQueue((q) => {
+          if (radioSeed(q) !== seed) return q;
+          const added = appendRadio(q, songs.map(asEntry));
+          return added === q ? q : clearAutoplay(added);
+        });
+      })
+      .catch(() => {})
+      .finally(() => {
+        radioLoading.current = false;
+      });
+  }, [client, queue, modes]);
+
   const playSongs = useCallback<PlayerContextValue['playSongs']>(
     (songs, startIndex, source) => {
       const tracks = songs.map(asEntry);
@@ -125,9 +157,23 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
       queueRef.current = started;
       setSourceId(source);
       setQueue(started);
-      if (modesRef.current.shuffle === 'magic') void loadMagic(started.current, new Set(tracks.map((t) => t.id)));
+      if (modesRef.current.shuffle === 'magic' && !radioSeed(started)) {
+        void loadMagic(started.current, new Set(tracks.map((t) => t.id)));
+      }
     },
     [loadMagic],
+  );
+
+  const startRadio = useCallback<PlayerContextValue['startRadio']>(
+    async (seedId, seed) => {
+      if (!client) return false;
+      const pick = await client.getRadio(seedId, RADIO_PICK, [seedId]).catch(() => [] as Song[]);
+      if (pick.length === 0) return false;
+      const songs = seed ? [seed, ...pick.filter((s) => s.id !== seed.id)] : pick;
+      playSongs(songs, 0, `radio:${seedId}`);
+      return true;
+    },
+    [client, playSongs],
   );
 
   const goNext = useCallback(() => {
@@ -149,6 +195,7 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
       playing,
       setPlaying,
       playSongs,
+      startRadio,
       next: goNext,
       previous: (position) => {
         const result = previous(queue, position, false);
@@ -188,7 +235,7 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
         setModes((m) => ({ ...m, shuffle: mode }));
         modesRef.current = { ...modesRef.current, shuffle: mode };
         setQueue((q) => setShuffle(q, mode, Math.random));
-        if (mode === 'magic') {
+        if (mode === 'magic' && !radioSeed(queueRef.current)) {
           const { current, contextTracks } = queueRef.current;
           void loadMagic(current, new Set(contextTracks.map((t) => t.id)));
         }
@@ -208,5 +255,5 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
         setPlaying(false);
       },
     };
-  }, [queue, modes, sourceId, playing, panel, playSongs, goNext, loadMagic]);
+  }, [queue, modes, sourceId, playing, panel, playSongs, startRadio, goNext, loadMagic]);
 }

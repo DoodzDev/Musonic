@@ -15,6 +15,7 @@ mod online;
 mod playlists;
 mod podcasts;
 mod queue;
+mod radio;
 mod search;
 mod system;
 mod transcoded;
@@ -528,6 +529,7 @@ async fn dispatch(ctx: &Ctx, name: &str) -> Reply {
         "getMusonicLibrary" => musonic::library(ctx).await,
         "getMusonicHome" => musonic::home(ctx).await,
         "getMusonicHomeMore" => musonic::home_more(ctx).await,
+        "getMusonicRadio" => radio::radio(ctx).await,
         "getPlaylist" => playlists::get_playlist(ctx).await,
         "createPlaylist" => playlists::create_playlist(ctx).await,
         "updatePlaylist" => playlists::update_playlist(ctx).await,
