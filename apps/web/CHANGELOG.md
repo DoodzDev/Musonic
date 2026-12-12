@@ -12,6 +12,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Phone layout: the same bottom bar as the app**, more compact (mini player 56 px, tabs 54 px), on solid surfaces instead of a live blur (as the Android app), and the same fade beneath.
+- **Phone: filters on one row** that scrolls sideways, and the page's actions (Import, New playlist) side by side.
+- **The profile avatar steps aside when the page scrolls**: it no longer hides the end of a row.
+- **Full-screen player with lyrics (computer): the title and the controls line up with the cover.**
+- **Cards ask for lighter covers** (450 px instead of 600): about a third fewer bytes on the home page.
+
+### Fixed
+- **Opening the app no longer downloads the current song or announces it as playing.** With a restored queue, the whole audio file was fetched (4 MB) and a "now playing" was sent to the server and to Last.fm / ListenBrainz while nothing played. The file now loads when you press play, and "now playing" goes out once it really plays.
+- **Phone browsers: the bottom bar no longer slips under the address bar** (heights follow the visible screen, `dvh`).
+
+### Security
+- `react-router` 8.5.4 (high-severity advisory in 8.4.0).
 
 ## [1.5.0] - 2026-12-11
 

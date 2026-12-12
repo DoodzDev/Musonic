@@ -27,7 +27,8 @@ export function Cover({ coverArt, fallbackCoverArt, size, round, className, plac
   const [failed, setFailed] = useState<string[]>([]);
   const source = [coverArt, fallbackCoverArt].find((id) => id && !failed.includes(id));
   // Request a standard size so the server and the browser can cache it.
-  const requested = size <= 64 ? 128 : size <= 160 ? 300 : 600;
+  // Cards (161-240 px) get 450: 600 was nearly three times what a card shows.
+  const requested = size <= 64 ? 128 : size <= 160 ? 300 : size <= 240 ? 450 : 600;
 
   return (
     <span className={`cover${round ? ' is-round' : ''}${className ? ` ${className}` : ''}`}>

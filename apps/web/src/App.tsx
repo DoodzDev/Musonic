@@ -60,6 +60,16 @@ function Shell() {
   const queueWidth = usePanelWidth('musonic.queueWidth', { initial: 320, min: 260, max: 600 });
   const toggleMini = mini.supported ? () => (mini.win ? mini.close() : void mini.open()) : null;
   useScrollMemory(mainRef);
+  // The avatar floats over the page: it steps aside once the page scrolls, so it never hides a row.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    const onScroll = () => setScrolled(el.scrollTop > 24);
+    onScroll();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
   return (
     <AudioEngine>
       <ConnectProvider>
@@ -74,7 +84,7 @@ function Shell() {
             </>
           )}
           <div className="main-wrap">
-            <div className="top-actions">
+            <div className={'top-actions' + (scrolled ? ' is-scrolled' : '')}>
               <ProfileMenu />
             </div>
             <main className="main-panel" ref={mainRef}>

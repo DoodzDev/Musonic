@@ -60,7 +60,7 @@ h1, h2, p { margin: 0; }
 .accent { color: var(--accent); display: inline-flex; }
 
 /* Shell */
-.app { position: relative; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+.app { position: relative; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .app-body { flex: 1; min-height: 0; display: flex; padding: 8px; }
 /* Handle between two panels: it is the 8 px gap; a thin line shows on hover and while dragging. */
 .resize-handle { flex: none; width: 8px; position: relative; cursor: col-resize; touch-action: none; outline: none; }
@@ -75,6 +75,8 @@ h1, h2, p { margin: 0; }
 /* Profile avatar at the top right of the page, above the scrolling content. */
 .top-actions { position: absolute; top: 18px; right: 22px; z-index: 5; display: flex; align-items: center; gap: 8px; }
 .top-actions .avatar-btn { padding: 2px; }
+.top-actions { transition: opacity 0.15s, visibility 0.15s; }
+.top-actions.is-scrolled { opacity: 0; visibility: hidden; }
 /* The first row of every page leaves room for the avatar. */
 .page > :first-child { padding-right: 68px; }
 .main-panel {
@@ -122,7 +124,7 @@ h1, h2, p { margin: 0; }
 .avatar-btn { display: flex; border-radius: 50%; }
 .avatar-btn:hover .avatar { filter: brightness(1.08); }
 .profile-menu {
-  position: fixed; z-index: 30; max-height: calc(100vh - 24px); overflow-y: auto; padding: 16px 10px 10px;
+  position: fixed; z-index: 30; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 16px 10px 10px;
   display: flex; flex-direction: column; gap: 8px; border-radius: var(--radius-xl);
   background: var(--surface-1); box-shadow: var(--shadow-lg), var(--rim);
 }
@@ -215,7 +217,7 @@ h1, h2, p { margin: 0; }
 .row-add { width: 32px; height: 32px; opacity: 0; }
 .row-add.is-in, .track-row:hover .row-add, .row-add:focus-visible { opacity: 1; }
 /* "Add to a playlist" box: covers, track counts, a check on the playlists holding the track. */
-.picker { max-width: 440px; max-height: min(640px, calc(100vh - 40px)); gap: 12px; }
+.picker { max-width: 440px; max-height: min(640px, calc(100vh - 40px)); max-height: min(640px, calc(100dvh - 40px)); gap: 12px; }
 .picker-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .picker-song { font-size: 13px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .picker-list { list-style: none; margin: 0 -8px; padding: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
@@ -383,7 +385,7 @@ h1, h2, p { margin: 0; }
 .queue-row.drop-after::after { bottom: -1px; }
 
 /* Login: one quiet centered column */
-.login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 48px 20px; }
+.login { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 48px 20px; }
 .login-column { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 32px; }
 .login-brand { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
 .login-brand svg { border-radius: 14px; box-shadow: var(--shadow-lg), var(--rim); }
@@ -415,7 +417,7 @@ h1, h2, p { margin: 0; }
 }
 
 /* Crash screen */
-.crash { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: var(--text-2); }
+.crash { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: var(--text-2); }
 .crash svg { color: var(--destructive); }
 
 /* Search & Library */
@@ -438,7 +440,7 @@ h1, h2, p { margin: 0; }
 
 /* Dialog */
 .dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0, 0, 0, 0.55); }
-.dialog { width: 100%; max-width: 400px; max-height: calc(100vh - 40px); overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 22px; border-radius: var(--radius-xl); background: var(--surface-1); box-shadow: var(--shadow-lg), var(--rim); }
+.dialog { width: 100%; max-width: 400px; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 22px; border-radius: var(--radius-xl); background: var(--surface-1); box-shadow: var(--shadow-lg), var(--rim); }
 .dialog-title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .field-area { height: auto; padding-top: 10px; padding-bottom: 10px; }
@@ -488,7 +490,7 @@ h1, h2, p { margin: 0; }
 .track-row:hover .row-more, .track-row.is-menu .row-more, .row-more:focus-visible { opacity: 1; }
 .track-row.is-menu { background: var(--hover); }
 .track-menu {
-  position: fixed; z-index: 40; width: 260px; max-height: min(420px, calc(100vh - 16px)); overflow-y: auto;
+  position: fixed; z-index: 40; width: 260px; max-height: min(420px, calc(100vh - 16px)); max-height: min(420px, calc(100dvh - 16px)); overflow-y: auto;
   padding: 6px; display: flex; flex-direction: column; border-radius: var(--radius-lg);
   background: var(--surface-1); box-shadow: var(--shadow-lg), var(--rim);
 }
@@ -582,6 +584,8 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 .lyrics-full.is-synced .lyrics-line:hover { background: rgba(255, 255, 255, 0.08); }
 @media (max-width: 860px) { .full-lyrics { display: none; } }
 .full-bottom { width: 100%; max-width: 900px; margin: 0 auto; padding: 0 32px 32px; display: flex; flex-direction: column; gap: 10px; }
+/* With lyrics beside the cover, the bottom spans the same column as the body: title under the cover's left edge. */
+@media (min-width: 861px) { .full:has(.full-body.with-lyrics) .full-bottom { max-width: 1400px; padding: 0 48px 32px; } }
 .full-meta { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .full-actions { display: flex; align-items: center; gap: 4px; flex: none; }
 .full-title { font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -593,7 +597,7 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 /* Floating mini player (its own window), laid out by the window size like Spotify's.
    The content looks like the player bar: the blurred cover seen through tinted glass. */
 .mini-body { margin: 0; overflow: hidden; background: var(--panel); }
-.mini { position: relative; isolation: isolate; height: 100vh; display: flex; align-items: center; gap: 14px; padding: 12px; }
+.mini { position: relative; isolation: isolate; height: 100vh; height: 100dvh; display: flex; align-items: center; gap: 14px; padding: 12px; }
 .mini::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--glass); box-shadow: var(--rim); }
 .mini-backdrop { position: absolute; inset: 0; z-index: -2; overflow: hidden; }
 .mini-backdrop img { width: 100%; height: 100%; object-fit: cover; filter: blur(28px) saturate(1.4); transform: scale(1.3); }
@@ -645,7 +649,7 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 @media (max-width: 240px) and (min-aspect-ratio: 1/1) { .mini-art { display: none; } }
 
 /* Playlist import (ADR-020) */
-.dialog-wide { max-width: 520px; max-height: calc(100vh - 40px); overflow-y: auto; }
+.dialog-wide { max-width: 520px; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; }
 .import-head { display: flex; align-items: center; gap: 14px; }
 .import-head > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .import-head strong { color: var(--text); font-size: 16px; }
@@ -669,7 +673,7 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 /* Sleep timer: hours / minutes / seconds wheels, like the mobile app. Opens just above the player
    bar (not over it), compact, scrolling inside a short window. */
 .sleep-backdrop { align-items: flex-end; padding-bottom: 124px; }
-.sleep-dialog { max-width: 400px; max-height: calc(100vh - 148px); overflow-y: auto; gap: 14px; padding: 18px 20px; }
+.sleep-dialog { max-width: 400px; max-height: calc(100vh - 148px); max-height: calc(100dvh - 148px); overflow-y: auto; gap: 14px; padding: 18px 20px; }
 .sleep-status { text-align: center; font-size: 14px; color: var(--accent); }
 .wheels { position: relative; flex: none; display: flex; justify-content: center; gap: 28px; height: 180px; }
 .wheels-band { position: absolute; left: 0; right: 0; top: 72px; height: 36px; border-radius: 12px; background: var(--fill); pointer-events: none; }
@@ -768,6 +772,13 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 .is-phone .top-actions { top: calc(14px + env(safe-area-inset-top)); right: 16px; }
 .is-phone .page { padding: calc(20px + env(safe-area-inset-top)) 16px var(--dock-space); gap: 20px; }
 .is-phone .page > :first-child { padding-right: 52px; }
+/* Phone: page actions get their own row, clear of the avatar, side by side. */
+.is-phone .page-title-actions { flex-basis: calc(100% + 52px); flex-wrap: nowrap; margin-right: -52px; overflow-x: auto; scrollbar-width: none; }
+.is-phone .page-title-actions > * { flex: none; white-space: nowrap; }
+/* Phone: filters stay on one row that scrolls sideways. */
+.is-phone .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.is-phone .chips::-webkit-scrollbar { display: none; }
+.is-phone .chip { flex: none; }
 .phone-dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none;
   display: flex; flex-direction: column; gap: 8px; padding: 0 12px calc(8px + env(safe-area-inset-bottom));

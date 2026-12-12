@@ -469,8 +469,8 @@ export function AudioEngine({ children }: { children: ReactNode }) {
 
   return (
     <TransportContext.Provider value={transport}>
-      <audio ref={deckA} preload="auto" {...handlers} />
-      <audio ref={deckB} preload="auto" {...handlers} />
+      <audio ref={deckA} preload="metadata" {...handlers} />
+      <audio ref={deckB} preload="metadata" {...handlers} />
       {children}
     </TransportContext.Provider>
   );

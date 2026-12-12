@@ -15,7 +15,7 @@
     "@musonic/icons": "1.0.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router": "8.4.0"
+    "react-router": "8.5.4"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",

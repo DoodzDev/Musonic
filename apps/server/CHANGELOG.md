@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The example `compose.yml` no longer mounts `/proc/1/net/dev` by default.** Some hosts refuse this mount and the container then does not start (`error mounting "/proc/1/net/dev"`). It is now commented out, as an option for the machine's traffic on the console's Data page. If your server runs from an older copy and does not start after an update or a reboot, comment that line out.
+
+### Security
+- Console: `react-router` 8.5.4 (high-severity advisory in 8.4.0).
+
 ## [1.7.0] - 2026-12-11
 
 ### Changed

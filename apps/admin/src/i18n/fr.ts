@@ -279,7 +279,7 @@ export const fr = {
     quotaInvalid: 'Entrez un nombre plus grand que 0.',
     unitTb: 'To',
     unitGb: 'Go',
-    hostHidden: "Seul le trafic de Musonic est visible : le conteneur ne voit pas celui de toute la machine. Pour le compter aussi, montez /proc/1/net/dev de la machine en lecture seule sur /host/net/dev (voir compose.example.yml).",
+    hostHidden: "Seul le trafic de Musonic est visible : le conteneur ne voit pas celui de toute la machine. Pour le compter aussi, montez /proc/1/net/dev de la machine en lecture seule sur /host/net/dev (voir compose.example.yml ; certaines machines refusent ce montage, le conteneur ne démarre alors pas).",
     periods: { day: 'Jour', week: 'Semaine', month: 'Mois', year: 'Année' },
     steps: { hour: 'Par heure', day: 'Par jour', week: 'Par semaine', month: 'Par mois' } as Record<'hour' | 'day' | 'week' | 'month', string>,
     prev: 'Période précédente',

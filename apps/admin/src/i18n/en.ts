@@ -281,7 +281,7 @@ export const en: Dict = {
     quotaInvalid: 'Enter a number greater than 0.',
     unitTb: 'TB',
     unitGb: 'GB',
-    hostHidden: "Only Musonic's traffic is visible: the container does not see the whole machine's. To count it too, mount the machine's /proc/1/net/dev read-only on /host/net/dev (see compose.example.yml).",
+    hostHidden: "Only Musonic's traffic is visible: the container does not see the whole machine's. To count it too, mount the machine's /proc/1/net/dev read-only on /host/net/dev (see compose.example.yml; some hosts refuse this mount, the container then does not start).",
     periods: { day: 'Day', week: 'Week', month: 'Month', year: 'Year' },
     steps: { hour: 'By hour', day: 'By day', week: 'By week', month: 'By month' },
     prev: 'Previous period',
