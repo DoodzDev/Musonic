@@ -1,13 +1,13 @@
 /**
  * @file SearchPage.tsx
- * @description Search in the library. Empty field: proposals (Magic Mixes of the
- *   Home; Browse tiles: recent, most played, random, decades; the genres are
- *   in the library: the search is for discovering). While
+ * @description Search in the library. Empty field: discovery shelves (For you,
+ *   In the same style as …, Artists to discover: artists like the ones played,
+ *   never them, a new pick on every visit, as the app). While
  *   typing: All / Tracks / Albums / Artists; each list loads its next page by itself at the bottom, so a broad query
  *   ("michael") goes as far as the server has results. A track found plays
  *   alone, then autoplay follows (same rule as the mobile app, A8).
  * @author DoodzProg
- * @version 0.5.0
+ * @version 0.6.0
  * @license CC-BY-NC-4.0
  */
 
@@ -15,7 +15,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { type Album, type Artist, type CardItem, type SearchResult, type Song } from '@musonic/core';
 import { Shelf } from '../components/Shelf.tsx';
-import { BROWSE_KINDS, browseKind } from '../lib/browse.ts';
 import { TrackTable } from '../components/TrackTable.tsx';
 import { SearchIcon } from '../components/icons/SearchIcon.tsx';
 import { PodcastShelf } from '../components/PodcastShelf.tsx';
@@ -27,7 +26,6 @@ import { ARTIST_TOP, keys } from '../player/usePlayItem.ts';
 import { usePlayer } from '../player/PlayerContext.tsx';
 import { RadioIcon } from '../components/icons/RadioIcon.tsx';
 import { toast } from '../lib/toast.ts';
-import { useHomeFeed } from '../hooks/useHomeFeed.ts';
 import { useIsPhone } from '../hooks/useIsPhone.ts';
 
 const tr = i18n;
@@ -56,24 +54,31 @@ function LoadMore({ onVisible }: { onVisible: () => void }) {
   return <div ref={ref} className="load-more" aria-hidden="true" />;
 }
 
+/** Empty field: songs and artists like the ones you play, a new pick on every visit (as the app). */
 function Proposals() {
-  const feed = useHomeFeed();
-  const mixes: CardItem[] = feed.status === 'ready' ? feed.data.shelves.filter((s) => s.kind === 'mixes').flatMap((s) => s.items) : [];
-
+  const { client } = useApp();
+  const [round, setRound] = useState(0);
+  const found = useCachedQuery(`discover:${round}`, TTL_SHORT, () => client.getDiscover());
+  if (found.status === 'loading') return <p className="muted">{tr.page.loading}</p>;
+  const d = found.status === 'ready' ? found.data : null;
+  const songs = (list: Song[]): CardItem[] => list.map((song) => ({ type: 'song', song }));
+  if (!d || (d.forYou.length === 0 && d.sameStyle.length === 0 && d.artists.length === 0)) {
+    return <p className="muted">{t.discoverEmpty}</p>;
+  }
+  const again = (
+    <button type="button" className="btn-tinted" onClick={() => setRound((r) => r + 1)}>
+      {t.another}
+    </button>
+  );
   return (
     <>
-      {mixes.length > 0 && <Shelf title={t.mixes} subtitle={t.mixesHint} items={mixes} />}
-      <section className="shelf">
-        <header className="shelf-head"><h2>{t.browse}</h2></header>
-        <div className="genre-grid">
-          {BROWSE_KINDS.map((kind) => (
-            <Link key={kind} to={`/browse/${kind}`} className="genre-tile">
-              <span className="genre-name">{browseKind(kind)?.title}</span>
-              <span className="genre-count">{tr.browse.hint[kind] ?? tr.browse.decadeHint}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {d.forYou.length > 0 && <Shelf title={t.forYou} subtitle={t.forYouHint} items={songs(d.forYou)} action={again} />}
+      {d.sameStyle.map((s) => (
+        <Shelf key={s.artist} title={t.sameStyle(s.artist)} items={songs(s.songs)} />
+      ))}
+      {d.artists.length > 0 && (
+        <Shelf title={t.artistsToDiscover} items={d.artists.map((artist) => ({ type: 'artist', artist }))} />
+      )}
     </>
   );
 }

@@ -208,3 +208,13 @@ export interface PodcastChannel {
   episode: PodcastEpisode[];
 }
 
+
+/** Shelves under the search field (`getMusonicDiscover`). */
+export interface Discover {
+  /** Songs of artists like the ones played, one per artist. */
+  forYou: Song[];
+  /** "In the same style as `artist`": songs of artists like them (never them). */
+  sameStyle: { artist: string; songs: Song[] }[];
+  /** Artists to discover. */
+  artists: Artist[];
+}

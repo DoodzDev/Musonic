@@ -780,6 +780,12 @@ async fn fake_deezer() -> (Arc<Deezer>, Arc<AtomicUsize>) {
             }),
         )
         .route(
+            "/artist/{id}/related",
+            get(|| async {
+                axum::Json(json!({ "data": [{ "id": 9, "name": "Sigur Rós" }, { "id": 11, "name": "Justice" }] }))
+            }),
+        )
+        .route(
             "/artist/{id}/top",
             get({
                 let (one, two) = (one.clone(), two.clone());
@@ -954,6 +960,44 @@ async fn radio_mixes_the_library_and_the_online_radio_of_the_artist() {
 
     // An unknown seed is an error, not an empty radio.
     assert_eq!(lib.error("getMusonicRadio?id=nope").await, 70);
+}
+
+#[tokio::test]
+async fn discover_shows_artists_like_the_ones_played_never_them() {
+    let (dz, _) = fake_deezer().await;
+    let lib = library_with("discover", Some(dz)).await;
+    let found = lib.get("search3?query=Get%20Lucky&songCount=5").await;
+    let lucky = found["searchResult3"]["song"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["title"] == "Get Lucky" && !s["id"].as_str().unwrap().starts_with("dz-"))
+        .unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    lib.get(&format!("scrobble?id={lucky}&submission=true"))
+        .await;
+
+    let r = lib.get("getMusonicDiscover?").await;
+    let d = &r["musonicDiscover"];
+    // Daft Punk is played: never shown. Its radio brings Sigur Rós (one song: too few for a
+    // "same style" shelf, so it goes to "For you"); Justice is an artist like them.
+    let for_you: Vec<&str> = d["forYou"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(for_you, ["dz-track-2001"], "{d}");
+    assert_eq!(d["sameStyle"].as_array().unwrap().len(), 0, "{d}");
+    let artists: Vec<&str> = d["artist"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(artists, ["Justice"], "{d}");
 }
 
 #[tokio::test]

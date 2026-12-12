@@ -296,6 +296,16 @@ impl Deezer {
             .data)
     }
 
+    /// Artists like this one (kept a while, as other answers).
+    pub async fn artist_related(&self, id: u64, limit: i64) -> Result<Vec<DzArtist>> {
+        let path = format!("/artist/{id}/related?limit={limit}");
+        Ok(self
+            .get::<DzList<DzArtist>>(&path)
+            .await?
+            .unwrap_or_default()
+            .data)
+    }
+
     /// Songs of an artist and of artists like them, a new pick on every call (never kept).
     pub async fn artist_radio(&self, id: u64, limit: i64) -> Result<Vec<DzTrack>> {
         let path = format!("/artist/{id}/radio?limit={limit}");

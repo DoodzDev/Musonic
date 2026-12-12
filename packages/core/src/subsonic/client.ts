@@ -12,6 +12,7 @@ import type {
   Album,
   AlbumListType,
   Artist,
+  Discover,
   AlbumWithSongs,
   ArtistInfo,
   ArtistWithAlbums,
@@ -219,6 +220,31 @@ export class SubsonicClient {
     }
     const excluded = new Set(exclude);
     return (await this.getSimilarSongs(id, count, signal)).filter(s => !excluded.has(s.id));
+  }
+
+  /**
+   * Shelves under the search field (Musonic Server 1.8, `getMusonicDiscover`): songs and artists
+   * like the ones the account plays, never these ones, a new pick on every call. `null` from a
+   * server without it.
+   */
+  async getDiscover(signal?: AbortSignal): Promise<Discover | null> {
+    try {
+      const res = await this.request<{ musonicDiscover?: { forYou?: Song[]; sameStyle?: { artist: string; song?: Song[] }[]; artist?: Artist[] } }>(
+        'getMusonicDiscover',
+        {},
+        signal,
+      );
+      const d = res.musonicDiscover;
+      if (!d) return null;
+      return {
+        forYou: d.forYou ?? [],
+        sameStyle: (d.sameStyle ?? []).map(s => ({ artist: s.artist, songs: s.song ?? [] })),
+        artists: d.artist ?? [],
+      };
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      return null;
+    }
   }
 
   /**

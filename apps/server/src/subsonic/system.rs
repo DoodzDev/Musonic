@@ -20,7 +20,8 @@ pub fn open_subsonic_extensions() -> Reply {
             // version 4: podcasts (ADR-023: `searchPodcasts`, `savePodcastPosition`, positions);
             // version 5: scrobbling to ListenBrainz and Last.fm (`/v1/me/scrobbling`);
             // version 6: radios (`getMusonicRadio`).
-            { "name": "musonicServer", "versions": [1, 2, 3, 4, 5, 6] },
+            // version 7: discovery shelves (`getMusonicDiscover`).
+            { "name": "musonicServer", "versions": [1, 2, 3, 4, 5, 6, 7] },
         ]),
     ))
 }

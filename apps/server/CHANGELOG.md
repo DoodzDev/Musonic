@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-12
+
+### Added
+- **Discovery shelves: `getMusonicDiscover`.** "For you", two "In the same style as …" and "Artists to discover": songs and artists like the ones the account plays or likes, never these ones, one song per artist, and an artist in one shelf only. It starts from three of the account's latest artists drawn at random and asks the online catalog for their radio and the artists like them, so every visit brings a new pick (an account asking again within 3 seconds gets the same answer). Without the online catalog, the shelves are empty. Announced as version 7 of the `musonicServer` extension.
+
 ### Fixed
 - **The example `compose.yml` no longer mounts `/proc/1/net/dev` by default.** Some hosts refuse this mount and the container then does not start (`error mounting "/proc/1/net/dev"`). It is now commented out, as an option for the machine's traffic on the console's Data page. If your server runs from an older copy and does not start after an update or a reboot, comment that line out.
 

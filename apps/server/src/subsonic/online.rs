@@ -15,7 +15,7 @@ use crate::{
     matcher::normalize,
     online::{
         Deezer, OnlineId,
-        deezer::{DzAlbum, DzTrack},
+        deezer::{DzAlbum, DzArtist, DzTrack},
         render, store,
     },
 };
@@ -495,6 +495,45 @@ pub async fn radio_songs(ctx: &Ctx, artist: u64, limit: i64) -> Vec<Value> {
             vec![]
         }
     }
+}
+
+/// What discovery starts from for one artist: its online id and name, a pick of its online radio
+/// (them and artists like them, new on every call) and the artists like them. `None` without the
+/// catalog or when the artist is not found online.
+pub async fn discover_seed(
+    ctx: &Ctx,
+    name: &str,
+    radio: i64,
+    related: i64,
+) -> Option<(String, Vec<DzTrack>, Vec<DzArtist>)> {
+    let artist = find_artist(ctx, name).await?;
+    let dz = catalog(ctx).await.ok()?;
+    let (tracks, like) = tokio::join!(
+        dz.artist_radio(artist, radio),
+        dz.artist_related(artist, related)
+    );
+    let tracks = tracks.unwrap_or_else(|e| {
+        tracing::warn!("discover radio: {e:#}");
+        vec![]
+    });
+    let like = like.unwrap_or_else(|e| {
+        tracing::debug!("discover related: {e:#}");
+        vec![]
+    });
+    Some((name.to_owned(), tracks, like))
+}
+
+/// Online tracks as songs (library songs where the library has them). Never fails.
+pub async fn songs_of(ctx: &Ctx, tracks: &[DzTrack]) -> Vec<Value> {
+    songs(ctx, tracks, None).await.unwrap_or_else(|e| {
+        tracing::warn!("online songs: {e:?}");
+        vec![]
+    })
+}
+
+/// An online artist as a Subsonic artist.
+pub fn artist_of(artist: &DzArtist) -> Value {
+    render::artist(artist, None)
 }
 
 /// The online ranking of the artist named `name` (most played first, as streaming services

@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **The Search page suggests new artists, as the app**: "For you", two "In the same style as …" and "Artists to discover", artists like the ones you listen to, never them, a new pick on every visit ("Another pick"). Magic Mixes stay on the Home page; the Browse tiles left the Search page. With Musonic Server 1.8 or later.
+
 ## [1.5.2] - 2026-12-12
 
 ### Added

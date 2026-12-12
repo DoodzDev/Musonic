@@ -544,6 +544,7 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 
 /* Search proposals, see all, My Music */
 .shelf-head-row { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.shelf-head-row > .btn-tinted { flex: none; white-space: nowrap; }
 .shelf-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .see-all { flex: none; font-size: 14px; font-weight: 600; color: var(--text-2); }
 .see-all:hover { color: var(--text); text-decoration: underline; }

@@ -38,6 +38,7 @@ export {default as InfinityIcon} from './InfinityIcon';
 export {default as LibraryIcon} from './LibraryIcon';
 export {default as ListIcon} from './ListIcon';
 export {default as LockIcon} from './LockIcon';
+export {default as EyeIcon} from './EyeIcon';
 export {default as LogoIcon} from './LogoIcon';
 export {default as LogoutIcon} from './LogoutIcon';
 export {default as LyricsIcon} from './LyricsIcon';

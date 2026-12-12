@@ -8,6 +8,7 @@
 mod annotations;
 mod browse;
 mod cache;
+mod discover;
 pub(crate) mod media;
 mod model;
 mod musonic;
@@ -530,6 +531,7 @@ async fn dispatch(ctx: &Ctx, name: &str) -> Reply {
         "getMusonicHome" => musonic::home(ctx).await,
         "getMusonicHomeMore" => musonic::home_more(ctx).await,
         "getMusonicRadio" => radio::radio(ctx).await,
+        "getMusonicDiscover" => discover::discover(ctx).await,
         "getPlaylist" => playlists::get_playlist(ctx).await,
         "createPlaylist" => playlists::create_playlist(ctx).await,
         "updatePlaylist" => playlists::update_playlist(ctx).await,

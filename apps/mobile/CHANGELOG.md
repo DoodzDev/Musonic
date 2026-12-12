@@ -11,10 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **The Search tab suggests new artists instead of the ones you already play.** "For you", two "In the same style as …" and "Artists to discover", artists like the ones you listen to, never them, a new pick on every visit; pull down for another one. The genre tiles are gone (genres stay in the Library). With Musonic Server 1.8 or later.
 - **A more compact bar at the bottom** (portrait): the mini player and the tabs take 20 dp less height (126 dp instead of 146), the tab capsule and the search circle kept, the round cover centred in the mini player; what scrolls beneath fades out sooner.
 
 ### Fixed
 - **Landscape, phone turned with the navigation bar on the left**: the side bar (tabs, search, mini player) no longer sits under the phone's navigation buttons; it moves beside them.
+- **Sign-in screen**: the page now scrolls up above the keyboard, so the password field stays in sight while typing (the full-screen keyboard of landscape mode is off too); an eye button shows or hides the password, as on the web.
 
 ## [2.6.0] - 2026-12-11
 

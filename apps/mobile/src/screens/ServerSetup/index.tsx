@@ -14,11 +14,13 @@
  * @version 2.2.1
  * @license CC-BY-NC-4.0
  */
-import React, {useRef, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -30,7 +32,7 @@ import Text from '../../components/ui/Text';
 import Field from '../../components/ui/TextField';
 import {ListGroup, ListItem} from '../../components/ui/ListGroup';
 import PressableScale from '../../components/ui/PressableScale';
-import {AlertIcon, CheckIcon, LogoIcon} from '../../components/icons';
+import {AlertIcon, CheckIcon, EyeIcon, LogoIcon} from '../../components/icons';
 import {PingError} from '../../api/client';
 import {secureAccount} from '../../api/accountAuth';
 import {useSettingsStore, type AuthProblem, type Server} from '../../store/settingsStore';
@@ -79,6 +81,22 @@ export default function ServerSetupScreen() {
   const [message, setMessage] = useState(authProblem ? problemMessage(authProblem) : '');
   const userRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  // The keyboard covers the bottom of the screen: the page gets as much room beneath and
+  // scrolls to the form, so what is typed stays in sight (with or without a window resize).
+  const [keyboard, setKeyboard] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', e => {
+      setKeyboard(e.endCoordinates.height);
+      requestAnimationFrame(() => scrollRef.current?.scrollToEnd({animated: true}));
+    });
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const servers = useSettingsStore(s => s.servers);
   const addServer = useSettingsStore(s => s.addServer);
@@ -138,7 +156,8 @@ export default function ServerSetupScreen() {
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
       <ScrollView
-        contentContainerStyle={[styles.container, {paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl}]}
+        ref={scrollRef}
+        contentContainerStyle={[styles.container, {paddingTop: insets.top + spacing.xl, paddingBottom: insets.bottom + spacing.xl + keyboard}]}
         keyboardShouldPersistTaps="handled">
         <View style={styles.brand}>
           <LogoIcon size={88} />
@@ -172,6 +191,7 @@ export default function ServerSetupScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
+            disableFullscreenUI
             returnKeyType="next"
             onSubmitEditing={() => userRef.current?.focus()}
           />
@@ -190,6 +210,7 @@ export default function ServerSetupScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="next"
+            disableFullscreenUI
             onSubmitEditing={() => passwordRef.current?.focus()}
           />
           <Field
@@ -198,7 +219,21 @@ export default function ServerSetupScreen() {
             value={password}
             onChangeText={setPassword}
             placeholder="••••••••"
-            secureTextEntry
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            autoCorrect={false}
+            disableFullscreenUI
+            trailing={
+              <Pressable
+                onPress={() => setShowPassword(v => !v)}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? t.serverSetup.hidePassword : t.serverSetup.showPassword}
+                accessibilityState={{selected: showPassword}}
+                hitSlop={8}
+                style={styles.eye}>
+                <EyeIcon size={22} color={showPassword ? colors.accent : colors.textSecondary} />
+              </Pressable>
+            }
             returnKeyType="go"
             onSubmitEditing={connect}
           />
@@ -234,6 +269,7 @@ const styles = StyleSheet.create({
   root: {flex: 1, backgroundColor: colors.background},
   container: {flexGrow: 1, justifyContent: 'center', paddingHorizontal: spacing.l, gap: spacing.xl},
   brand: {alignItems: 'center', gap: spacing.s},
+  eye: {width: 48, height: 48, alignItems: 'center', justifyContent: 'center'},
   center: {textAlign: 'center'},
   form: {gap: spacing.m},
   notice: {flexDirection: 'row', alignItems: 'flex-start', gap: spacing.s, marginTop: -spacing.s, paddingHorizontal: 4},

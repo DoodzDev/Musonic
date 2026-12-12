@@ -103,6 +103,32 @@ export async function getRadio(id: string, count = 50, exclude: string[] = []): 
   return (await getSimilarSongs(id, count)).filter(s => !excluded.has(String(s.id)));
 }
 
+/** Shelves under the search field: songs and artists like the ones the account plays, never these. */
+export type Discover = {
+  forYou: SubsonicSong[];
+  sameStyle: {artist: string; songs: SubsonicSong[]}[];
+  artists: SubsonicArtist[];
+};
+
+/**
+ * A new pick of discovery shelves (Musonic Server 1.8 `getMusonicDiscover`, same as the web).
+ * `null` from a server without it.
+ */
+export async function getDiscover(): Promise<Discover | null> {
+  try {
+    const res = await subsonicGet<any>('getMusonicDiscover.view', {});
+    const d = res.musonicDiscover;
+    if (!d) return null;
+    return {
+      forYou: d.forYou ?? [],
+      sameStyle: (d.sameStyle ?? []).map((s: {artist: string; song?: SubsonicSong[]}) => ({artist: s.artist, songs: s.song ?? []})),
+      artists: d.artist ?? [],
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function getSimilarArtists(artistId: string, count = 20): Promise<SubsonicSimilarArtist[]> {
   const res = await subsonicGet<any>('getArtistInfo2.view', {id: artistId, count});
   return res.artistInfo2?.similarArtist ?? [];
