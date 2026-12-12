@@ -842,6 +842,10 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 .full.is-phone .full-panel .queue { padding: 0 0 16px; }
 /* Touch: no hover, so the remove buttons stay visible. */
 .full.is-phone .queue-remove { opacity: 1; }
+/* Phone: the handle drags the row with a finger; the page must not scroll from it. */
+.queue-handle { flex: none; width: 44px; height: 44px; color: var(--text-3); touch-action: none; cursor: grab; }
+.queue-row.is-lifted { opacity: 1; z-index: 2; background: var(--panel); box-shadow: var(--shadow-lg); transition: none; }
+.queue-row.is-lifted::before, .queue-row.is-lifted::after { display: none; }
 .full.is-phone .full-bottom { padding: 0 24px calc(12px + env(safe-area-inset-bottom)); gap: 12px; }
 .full.is-phone .full-title { font-size: 22px; line-height: 28px; }
 .full.is-phone .full-artist { font-size: 16px; }

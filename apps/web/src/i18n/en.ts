@@ -383,6 +383,7 @@ export const en: typeof fr = {
     clear: 'Clear all',
     play: 'Play',
     remove: 'Remove from queue',
+    move: 'Move',
   },
   importPlaylist: {
     open: 'Import',

@@ -22,6 +22,7 @@ import {
   needsAutoplay,
   needsRadio,
   next,
+  playEntry,
   playNextTrack,
   previous,
   radioExclude,
@@ -207,17 +208,8 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
         goNext();
         return false;
       },
-      jumpTo: (key) =>
-        setQueue((q) => {
-          let state = q;
-          const limit = upcomingOrder(q).length;
-          for (let i = 0; i < limit && state.current && entryKey(state.current) !== key; i++) {
-            const result = next(state, { ...modesRef.current, repeat: 'none' }, Math.random);
-            if (result.ended) break;
-            state = result.state;
-          }
-          return state;
-        }),
+      // A track picked in the queue plays at once; every other entry keeps its place (ADR-009 D5, as the app).
+      jumpTo: (key) => setQueue((q) => playEntry(q, key)),
       addToQueue: (song) => setQueue((q) => addToQueue(q, asEntry(song))),
       playNext: (song) => setQueue((q) => playNextTrack(q, asEntry(song))),
       remove: (key) => setQueue((q) => removeById(q, [key])),

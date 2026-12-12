@@ -384,6 +384,7 @@ export const fr = {
     clear: 'Tout effacer',
     play: 'Lire',
     remove: 'Retirer de la file',
+    move: 'Déplacer',
   },
   importPlaylist: {
     open: 'Importer',

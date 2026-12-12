@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-12
+
+### Added
+- **Phone: reorder the queue with a finger**, by the handle (≡) next to the cross, as in the app: the row follows the finger and the list scrolls by itself near its edges.
+
+### Fixed
+- **Picking a song in the queue no longer drops the ones before it.** With 1 playing and 2, 3, 4, 5 to come, picking 3 played it and removed 2; now 3 plays and 2, 4, 5 follow, as in the app.
+
 ## [1.5.1] - 2026-12-12
 
 ### Changed
