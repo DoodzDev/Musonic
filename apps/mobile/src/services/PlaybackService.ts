@@ -9,7 +9,7 @@
  *   go to the engine, which skips the unplayable track. Android Auto browsing
  *   and taps (`remote-play-id`) start here too, so they work without the screens.
  * @author DoodzProg
- * @version 1.7.0
+ * @version 1.8.0
  * @license CC-BY-NC-4.0
  */
 import {AppState} from 'react-native';
@@ -42,11 +42,20 @@ let fadeOutStarted = false;
 // the end or seeking forward is not a play.
 let scrobbleTrack: {id: string; duration: number} | null = null;
 let listen: ListenTracker | null = null;
-let scrobblePoller: ReturnType<typeof setInterval> | null = null;
+let scrobblePoller: ReturnType<typeof setTimeout> | null = null;
 
-/** Position save interval while playing, in scrobble poller ticks (1 s). */
-const POSITION_SAVE_TICKS = 15;
-let positionTicks = 0;
+/** Position save interval while playing. */
+const POSITION_SAVE_MS = 15_000;
+let positionSavedAt = 0;
+/** Bumped on every start and stop: a read still running from an older loop schedules nothing. */
+let pollerGeneration = 0;
+/**
+ * How often the played position is read: every second on screen, every 5 s with the
+ * screen off (AUD-018b M07, battery). ListenTracker counts steps up to 10 s, so the
+ * time listened and the scrobble stay the same.
+ */
+const POLL_ON_SCREEN_MS = 1000;
+const POLL_BACKGROUND_MS = 5000;
 
 async function saveCurrentPosition() {
   try {
@@ -66,7 +75,8 @@ function resolveScrobbleId(trackId: string): string | undefined {
 }
 
 function stopScrobblePoller() {
-  if (scrobblePoller) { clearInterval(scrobblePoller); scrobblePoller = null; }
+  pollerGeneration++;
+  if (scrobblePoller) { clearTimeout(scrobblePoller); scrobblePoller = null; }
 }
 
 /** Sends the play of the current track once it counts (at most once per track). */
@@ -79,17 +89,25 @@ function submitIfListened() {
 
 function startScrobblePoller() {
   stopScrobblePoller();
-  scrobblePoller = setInterval(async () => {
+  positionSavedAt = Date.now();
+  const generation = ++pollerGeneration;
+  const next = () => {
+    scrobblePoller = setTimeout(tick, AppState.currentState === 'active' ? POLL_ON_SCREEN_MS : POLL_BACKGROUND_MS);
+  };
+  const tick = async () => {
     try {
       const {position} = await TrackPlayer.getProgress();
       listen?.progress(position);
       submitIfListened();
-      if (++positionTicks >= POSITION_SAVE_TICKS && scrobbleTrack) {
-        positionTicks = 0;
+      if (scrobbleTrack && Date.now() - positionSavedAt >= POSITION_SAVE_MS) {
+        positionSavedAt = Date.now();
         playbackEngine.savePosition(scrobbleTrack.id, position);
       }
     } catch { /* no active track — ignore */ }
-  }, 1000);
+    // Stopped or restarted meanwhile (pause, track change): this loop ends here.
+    if (generation === pollerGeneration) next();
+  };
+  next();
 }
 
 /** Track ends or changes: the last stretch may make the play count. */

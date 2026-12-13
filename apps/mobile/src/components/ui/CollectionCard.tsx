@@ -3,10 +3,11 @@
  * @description Design v2 card for a playlist, album or artist in carousels and
  *   grids: square cover (round for artists) with the name and subtitle below.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
 import React from 'react';
+import {sameShown, useStableHandlers} from './rowMemo';
 import {StyleSheet, View} from 'react-native';
 import PressableScale from './PressableScale';
 import Text from './Text';
@@ -29,7 +30,7 @@ type Props = {
   onLongPress?: () => void;
 };
 
-function CollectionCard({kind, name, subtitle, coverId, coverUrl, playlistId, onPress, onLongPress}: Props) {
+function CollectionCardBody({kind, name, subtitle, coverId, coverUrl, playlistId, onPress, onLongPress}: Props) {
   const artist = kind === 'artist';
   return (
     <PressableScale
@@ -56,7 +57,15 @@ function CollectionCard({kind, name, subtitle, coverId, coverUrl, playlistId, on
   );
 }
 
-export default React.memo(CollectionCard);
+const Body = React.memo(CollectionCardBody, sameShown);
+const HANDLERS = ['onPress', 'onLongPress'] as const;
+
+/** Stable functions for the drawn card: it only draws again when what it shows changes (AUD-018b C2). */
+function CollectionCard(props: Props) {
+  return <Body {...props} {...useStableHandlers(props, HANDLERS)} />;
+}
+
+export default CollectionCard;
 
 const styles = StyleSheet.create({
   card: {width: COLLECTION_CARD_WIDTH, gap: spacing.s},

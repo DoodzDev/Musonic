@@ -1,16 +1,18 @@
 /**
  * @file connectivityService.ts
  * @description Background polling service that pings the active Subsonic server
- *   every 15 s and updates networkStore.isOffline. Used by ConnectivityMonitor
+ *   every 10 s (every minute in the background while it answers) and updates
+ *   networkStore.isOffline. Used by ConnectivityMonitor
  *   and the Home screen auto-recovery logic. `checkNow` runs a check at once.
  *   `isServerReachable` is the playback engine's check after a stream network
  *   error: it also works while the loop is stopped (no screen: the car started
  *   the player alone). A server that answers but refuses the account sends it
  *   back to sign in (ADR-021) instead of switching to offline mode.
  * @author DoodzProg
- * @version 1.8.0
+ * @version 1.9.0
  * @license CC-BY-NC-4.0
  */
+import {AppState, type NativeEventSubscription} from 'react-native';
 import {getActiveServer, pingServer, PingError, reportAuthProblem} from '../api/client';
 import {useNetworkStore} from '../store/networkStore';
 import {useDownloadStore} from '../store/downloadStore';
@@ -35,6 +37,12 @@ export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 
 const INTERVAL_NORMAL_MS = 10_000;
 const INTERVAL_DEGRADED_MS = 5_000;
+/**
+ * Server answering and no screen shown (playback with the screen off, Android Auto): one
+ * check a minute instead of six (AUD-018b M07, battery: each one wakes the radio). Failing
+ * checks keep the quick pace, so the car still leaves offline mode soon after a tunnel.
+ */
+const INTERVAL_BACKGROUND_MS = 60_000;
 const PING_TIMEOUT_MS = 5_000;
 // Consecutive failed pings before switching to offline mode: a single slow
 // request must not take the whole app offline (ISS-032).
@@ -45,6 +53,7 @@ let active = false;
 let consecutiveFailures = 0;
 /** Result of the previous ping: the first success after a failure (or at start) triggers the cover backfill. */
 let lastPingOk = false;
+let appStateSub: NativeEventSubscription | null = null;
 
 /** One server check; true when the server answered. */
 async function tick(): Promise<boolean> {
@@ -78,7 +87,7 @@ async function tick(): Promise<boolean> {
       console.log('[connectivity] back online');
       s.setOfflineMode(false);
     }
-    schedule(INTERVAL_NORMAL_MS);
+    schedule(AppState.currentState === 'active' ? INTERVAL_NORMAL_MS : INTERVAL_BACKGROUND_MS);
     return true;
   } catch (e) {
     // The server answered and refused the account (key revoked, suspended, password changed):
@@ -120,6 +129,11 @@ export function start(): () => void {
   active = true;
   consecutiveFailures = 0;
   lastPingOk = false;
+  // Back on screen after a slow background pace: check at once.
+  appStateSub?.remove();
+  appStateSub = AppState.addEventListener('change', next => {
+    if (next === 'active' && active) checkNow();
+  });
   tick();
   return stop;
 }
@@ -149,6 +163,8 @@ export async function isServerReachable(): Promise<boolean> {
 
 export function stop() {
   active = false;
+  appStateSub?.remove();
+  appStateSub = null;
   if (timerId) {
     clearTimeout(timerId);
     timerId = null;

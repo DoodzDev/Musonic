@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The like, add and download buttons of a song row answer a slightly wider touch** (48 dp, Android's minimum), same look (AUD-018b M06).
 
 ### Performance
+- **Lighter lists while playing**: a song row, a library row or card is only drawn again when what it shows changes. Before, every play, pause or like drew every visible row again, as the screens give each row new functions each time (AUD-018b C2, second part).
+- **Less battery with the screen off**: the check that the server answers runs once a minute instead of every 10 seconds while the app is in the background and the server answers (it wakes the phone's radio each time). It stays quick while the server does not answer, so Android Auto still leaves offline mode soon after a tunnel, and runs at once when the app comes back on screen. The played position (for the play count and the saved place) is read every 5 seconds with the screen off instead of every second; the play count stays exact (AUD-018b M07).
 - **Lists no longer redraw every 300 ms while something downloads**: they follow each download's status (queued, downloading, done, failed), not its progress (AUD-018 C2, first part).
 - **Covers come in a few standard sizes** (128, 300, 600, 1000 px, as on the web): a row, a card, the album hero and the player share the same files instead of one per size, in the server's cache and the phone's (AUD-018 C8).
 

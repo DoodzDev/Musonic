@@ -193,6 +193,7 @@ export const fr = {
     importSlow: 'Encore quelques secondes, le titre se télécharge…',
   },
   offline: {
+    kept: 'Téléchargé',
     tab: 'Téléchargements',
     download: 'Télécharger',
     downloading: 'Téléchargement…',

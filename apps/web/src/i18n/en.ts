@@ -193,6 +193,7 @@ export const en: typeof fr = {
     importSlow: 'A few more seconds, the song is downloading…',
   },
   offline: {
+    kept: 'Downloaded',
     tab: 'Downloads',
     download: 'Download',
     downloading: 'Downloading…',

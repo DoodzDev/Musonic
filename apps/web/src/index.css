@@ -978,3 +978,7 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 /* Downloads tab and offline note. */
 .downloads-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
 .offline-note { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--hover); color: var(--text-2); font-size: 14px; }
+
+/* Downloaded mark before the artist of a track row (offline, as the app). */
+.item-sub-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.item-sub-row .dl-mark { flex: none; }
