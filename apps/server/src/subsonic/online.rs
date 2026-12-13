@@ -479,23 +479,69 @@ pub async fn find_artist(ctx: &Ctx, name: &str) -> Option<u64> {
         .map(|a| a.id)
 }
 
-/// Songs of the online radio of an artist (them and artists like them), library songs where
-/// the library already has them. Never fails: without the catalog, nothing.
-pub async fn radio_songs(ctx: &Ctx, artist: u64, limit: i64) -> Vec<Value> {
+/// What a radio draws from online, around one artist.
+#[derive(Debug, Default)]
+pub struct RadioPool {
+    /// The artist's own online radio (them and artists like them), as Deezer orders it.
+    pub radio: Vec<Value>,
+    /// Artists like them, closest first (normalized names).
+    pub related: Vec<String>,
+    /// The radios of a few of those artists: (their rank in `related`, songs).
+    pub around: Vec<(usize, Vec<Value>)>,
+}
+
+/// The online pool of a radio around `artist`: its radio, the artists like them and the radios
+/// of `around` of them, picked at random among the closest, so each refill brings new songs.
+/// Library songs stand where the library has them. Without the catalog, or when Deezer does not
+/// answer, what could be had (possibly nothing).
+pub async fn radio_pool(ctx: &Ctx, artist: u64, limit: i64, around: usize) -> RadioPool {
     let Ok(dz) = catalog(ctx).await else {
-        return vec![];
+        return RadioPool::default();
     };
-    match dz.artist_radio(artist, limit).await {
-        Ok(tracks) => songs(ctx, &tracks, None).await.unwrap_or_else(|e| {
-            tracing::warn!("online radio: {e:?}");
-            vec![]
-        }),
-        Err(e) => {
-            tracing::warn!("online radio: {e:#}");
-            vec![]
+    let (radio, related) = tokio::join!(
+        dz.artist_radio(artist, limit),
+        dz.artist_related(artist, RADIO_RELATED)
+    );
+    let radio = radio.unwrap_or_else(|e| {
+        tracing::warn!("online radio: {e:#}");
+        vec![]
+    });
+    let related = related.unwrap_or_else(|e| {
+        tracing::debug!("online radio, related artists: {e:#}");
+        vec![]
+    });
+    let picked: Vec<usize> = {
+        use rand::seq::SliceRandom;
+        let mut closest: Vec<usize> = (0..related.len().min(RADIO_AROUND_FROM)).collect();
+        closest.shuffle(&mut rand::thread_rng());
+        closest.truncate(around);
+        closest
+    };
+    let others = futures_util::future::join_all(
+        picked
+            .iter()
+            .map(|&i| dz.artist_radio(related[i].id, RADIO_AROUND_SONGS)),
+    )
+    .await;
+    let mut pool = RadioPool {
+        radio: songs_of(ctx, &radio).await,
+        related: related.iter().map(|a| normalize(&a.name)).collect(),
+        around: Vec::with_capacity(picked.len()),
+    };
+    for (i, tracks) in picked.into_iter().zip(others) {
+        match tracks {
+            Ok(tracks) => pool.around.push((i, songs_of(ctx, &tracks).await)),
+            Err(e) => tracing::debug!("online radio around: {e:#}"),
         }
     }
+    pool
 }
+
+/// Artists like the radio's one asked online, and among how many of the closest the radios
+/// mixed in are picked, with how many songs each.
+const RADIO_RELATED: i64 = 20;
+const RADIO_AROUND_FROM: usize = 8;
+const RADIO_AROUND_SONGS: i64 = 25;
 
 /// What discovery starts from for one artist: its online id and name, a pick of its online radio
 /// (them and artists like them, new on every call) and the artists like them. `None` without the
