@@ -4,7 +4,7 @@
  *   enriches artist rows asynchronously with Deezer images (session-cached).
  *   The two operations are intentionally decoupled to keep search feel instant.
  * @author DoodzProg
- * @version 1.1.1
+ * @version 1.2.0
  * @license CC-BY-NC-4.0
  */
 import {subsonicGet, getCoverArtUrl} from '../client';
@@ -32,9 +32,10 @@ export async function getDeezerArtistImageCached(artistName: string): Promise<st
 export async function search(query: string): Promise<SubsonicSearchResult> {
   const res = await subsonicGet<any>('search3.view', {
     query,
-    artistCount: 20,
-    albumCount: 40,
-    songCount: 80,
+    // What the results page shows first (ADR-036 A): more songs load as the list scrolls.
+    artistCount: 10,
+    albumCount: 20,
+    songCount: 30,
   });
 
   const searchData = res.searchResult3 || res.searchResult2 || res.searchResult || {};

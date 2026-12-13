@@ -10,7 +10,7 @@
  *   counter to prevent race conditions. Tapped results play alone, then
  *   autoplay (playback engine, ADR-009 A8).
  * @author DoodzProg
- * @version 2.3.2
+ * @version 2.4.0
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -27,7 +27,7 @@ import ArtistAvatar from '../../components/ui/ArtistAvatar';
 import Cover from '../../components/ui/Cover';
 import Badge from '../../components/ui/Badge';
 import EmptyState from '../../components/ui/EmptyState';
-import {SkeletonList} from '../../components/ui/Skeleton';
+import {SkeletonList, SkeletonTrackRow} from '../../components/ui/Skeleton';
 import PodcastResults from './PodcastResults';
 import SectionHeader from '../../components/ui/SectionHeader';
 import {AlbumCard, ArtistBubble, HomeShelf} from '../../components/home/HomeCards';
@@ -59,6 +59,8 @@ import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 const EMPTY: SearchResults = {artists: [], albums: [], songs: []};
 /** Songs a "the essentials" card plays: the artist's online ranking. */
 const ESSENTIALS = 100;
+/** Longest wait for the best artist's online ranking before showing the songs found. */
+const RANKING_WAIT_MS = 1500;
 const BEST_IMAGE = 88;
 
 export default function SearchActive() {
@@ -165,7 +167,7 @@ export default function SearchActive() {
         setFailed(true);
         setLoading(false);
       }
-    }, 400);
+    }, 250);
     return () => clearTimeout(debounce);
   }, [query, attempt, musonic]);
 
@@ -180,13 +182,25 @@ export default function SearchActive() {
   useEffect(() => {
     if (!bestArtist || isOfflineMode) return;
     let cancelled = false;
+    // A slow answer must not hold the songs back: past RANKING_WAIT_MS the songs found show,
+    // and a later ranking is dropped (it would move them under the finger).
+    const giveUp = setTimeout(() => {
+      if (cancelled) return;
+      cancelled = true;
+      setRanking({artist: bestArtist.id, tracks: []});
+    }, RANKING_WAIT_MS);
     (async () => {
       const deezerId = await getDeezerArtistId(bestArtist.name).catch(() => null);
       const top = deezerId ? await getDeezerArtistTopTracks(deezerId, ESSENTIALS).catch(() => []) : [];
-      if (!cancelled) setRanking({artist: bestArtist.id, tracks: top});
+      if (cancelled) return;
+      cancelled = true;
+      clearTimeout(giveUp);
+      setRanking({artist: bestArtist.id, tracks: top});
     })();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; clearTimeout(giveUp); };
   }, [bestArtist, isOfflineMode]);
+  // Online, the best artist's ranking is asked for: until it answers (or fails), its rows wait.
+  const rankingPending = filter === 'all' && !!bestArtist && !isOfflineMode && ranking?.artist !== bestArtist.id;
   const hits = useMemo(
     () => (filter === 'all' && bestArtist && ranking?.artist === bestArtist.id ? mergePopular(ranking.tracks, results.songs).map(p => p.song) : []),
     [filter, bestArtist, ranking, results.songs],
@@ -374,7 +388,10 @@ export default function SearchActive() {
           {bestCard}
         </View>
       ) : null}
-      {shownSongs.slice(0, head).map((s, i) => <React.Fragment key={`top-${s.id}`}>{songRow(s, i)}</React.Fragment>)}
+      {rankingPending
+        // The artist's hits are on their way: their place is kept, so the list does not jump when they come.
+        ? Array.from({length: TOP_SONGS}, (_, i) => <SkeletonTrackRow key={`top-wait-${i}`} />)
+        : shownSongs.slice(0, head).map((s, i) => <React.Fragment key={`top-${s.id}`}>{songRow(s, i)}</React.Fragment>)}
       <View style={styles.shelves}>
         {withArtist}
         {albumShelf}
@@ -385,6 +402,7 @@ export default function SearchActive() {
   ) : null;
 
   const typing = query.trim().length > 0;
+  const shownBefore = results.artists.length + results.albums.length + results.songs.length > 0;
   const nothing = !loading && typing && !best;
 
   const historyList = history.length > 0 ? (
@@ -440,7 +458,8 @@ export default function SearchActive() {
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{paddingBottom: dockInset + spacing.m}}
         />
-      ) : loading ? (
+      ) : loading && !shownBefore ? (
+        // Results of the previous letters stay on screen while the next ones load (ADR-036 A).
         <SkeletonList />
       ) : failed ? (
         <EmptyState title={t.common.loadError} message={t.common.loadErrorMessage} action={{label: t.common.retry, onPress: retry}} />

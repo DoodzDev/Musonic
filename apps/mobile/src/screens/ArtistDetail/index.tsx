@@ -8,7 +8,7 @@
  *   photo and actions in a fixed column, the rest scrolls on the right.
  *   Playback goes through the playback engine (playFromList).
  * @author DoodzProg
- * @version 2.2.0
+ * @version 2.3.0
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -134,6 +134,9 @@ export default function ArtistDetailScreen() {
           .catch(() => [] as SubsonicSong[]); // Optional.
         // With the name known from the route, they load alongside the artist.
         const early = onServer && routeName ? libraryOf(routeName) : null;
+        // The online ranking's artist too (ADR-036 A): one wait instead of two in a row.
+        const online = !useSettingsStore.getState().isOfflineMode;
+        const earlyDeezer = online && routeName ? getDeezerArtistId(routeName).catch(() => null) : null;
         if (onServer) {
           const res = await subsonicGet<any>('getArtist.view', {id});
           const artist = res.artist || {};
@@ -152,7 +155,7 @@ export default function ArtistDetailScreen() {
         // Offline, only the library.
         if (useSettingsStore.getState().isOfflineMode) { setPopular(local); return; }
         getArtistImage(artistName, true).then(url => { if (!cancelled && url) setPhoto(url); }).catch(() => {});
-        const deezerId = await getDeezerArtistId(artistName).catch(() => null);
+        const deezerId = await (earlyDeezer && artistName === routeName ? earlyDeezer : getDeezerArtistId(artistName).catch(() => null));
         if (cancelled) return;
         setOnlineArtist(deezerId);
         if (deezerId) getDeezerRelatedArtists(deezerId, 10).then(list => { if (!cancelled) setSimilar(list); }).catch(() => {});
