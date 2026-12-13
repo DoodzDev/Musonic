@@ -240,6 +240,7 @@ export const t = {
 
   // ─── Library ───────────────────────────────────────────────────────────────
   library: {
+    byGenre: 'Jouer par genre',
     title: 'Bibliothèque',
     sortTitle: 'Trier par',
     emptyState: 'Aucun élément',

@@ -237,6 +237,7 @@ export const en = {
 
   // ─── Library ───────────────────────────────────────────────────────────────
   library: {
+    byGenre: 'Play by genre',
     title: 'Library',
     sortTitle: 'Sort by',
     emptyState: 'Nothing here yet',

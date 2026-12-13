@@ -1,9 +1,10 @@
 /**
  * @file LibraryStack.tsx
  * @description Stack navigator for the Library tab. Includes LibraryHome,
- *   LikedSongs, PlaylistDetail, AlbumDetail, and ArtistDetail with typed params.
+ *   LikedSongs, PlaylistDetail, AlbumDetail, ArtistDetail and MixDetail (genre
+ *   pages of "Play by genre") with typed params.
  * @author DoodzProg
- * @version 1.0.3
+ * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
 import React from 'react';
@@ -16,6 +17,7 @@ import PlaylistDetailScreen from '../screens/PlaylistDetail';
 import AlbumDetailScreen from '../screens/AlbumDetail';
 import ArtistDetailScreen from '../screens/ArtistDetail';
 import PodcastDetailScreen from '../screens/PodcastDetail';
+import MixDetailScreen from '../screens/MixDetail';
 import type {LibraryStackParams} from './types';
 
 const Stack = createNativeStackNavigator<LibraryStackParams>();
@@ -32,6 +34,7 @@ export default function LibraryStack() {
       <Stack.Screen name="AlbumDetail" component={AlbumDetailScreen} />
       <Stack.Screen name="ArtistDetail" component={ArtistDetailScreen} />
       <Stack.Screen name="PodcastDetail" component={PodcastDetailScreen} />
+      <Stack.Screen name="MixDetail" component={MixDetailScreen} />
     </Stack.Navigator>
   );
 }

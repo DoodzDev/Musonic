@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Play by genre**, under the playlists of the Library, as in the web client: each genre with its number of songs, most filled first; a tile opens the genre's page (all its songs, Play and Shuffle).
 - **"Play next" in a song's menu**, as on the web: the song plays right after the current one (the web's action, now in the app too), with its own icon.
 
 ### Changed

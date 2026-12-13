@@ -19,7 +19,7 @@ import { Artwork } from '../components/Card.tsx';
 import { describe } from '../components/cardModel.ts';
 import { useCardMenu } from '../components/CardMenu.tsx';
 import { MenuRow, MenuShell } from '../components/MenuShell.tsx';
-import { arrange, entryOf, LIBRARY_SORTS, libraryGrid, librarySort, pinnedEntries, type Entry } from '../lib/library.ts';
+import { arrange, collectAlbums, collectArtists, entryOf, LIBRARY_SORTS, libraryGrid, librarySort, pinnedEntries, type Entry } from '../lib/library.ts';
 import { Link, useNavigate } from 'react-router';
 import type { CardItem } from '@musonic/core';
 import { PageStatus } from '../components/CollectionHeader.tsx';
@@ -164,20 +164,27 @@ function Playlists({ query }: { query: string }) {
   return <Entries title={t.tabs.playlists} entries={entries} fixed={fixed} query={query} after={<GenreGrid />} />;
 }
 
+/**
+ * Albums and artists of the library, as the app: the ones added to it ("Add to library"),
+ * then those of liked songs. The whole server stays one click away in "My Music".
+ */
 function Albums({ query }: { query: string }) {
   const { client } = useApp();
-  // "Recently added" keeps the server's order: newest albums first.
-  const albums = useCachedQuery('library:albums:newest', TTL_LONG, () => client.getAlbumList('newest', { size: 500 }));
-  if (albums.status !== 'ready') return <PageStatus status={albums.status} />;
-  const entries = albums.data.map((album): Entry => ({ key: `album:${album.id}`, name: album.name, artist: album.artist, item: { type: 'album', album } }));
+  const starred = useCachedQuery(keys.starred, TTL_SHORT, () => client.getStarred());
+  if (starred.status !== 'ready') return <PageStatus status={starred.status} />;
+  const albums = collectAlbums(starred.data.album, starred.data.song);
+  if (!albums.length) return <p className="muted">{t.emptyAlbums}</p>;
+  const entries = albums.map((album): Entry => ({ key: `album:${album.id}`, name: album.name, artist: album.artist, item: { type: 'album', album } }));
   return <Entries title={t.tabs.albums} entries={entries} query={query} />;
 }
 
 function Artists({ query }: { query: string }) {
   const { client } = useApp();
-  const artists = useCachedQuery('library:artists', TTL_LONG, () => client.getArtists());
-  if (artists.status !== 'ready') return <PageStatus status={artists.status} />;
-  const entries = artists.data.map((artist): Entry => ({ key: `artist:${artist.id}`, name: artist.name, item: { type: 'artist', artist } }));
+  const starred = useCachedQuery(keys.starred, TTL_SHORT, () => client.getStarred());
+  if (starred.status !== 'ready') return <PageStatus status={starred.status} />;
+  const artists = collectArtists(starred.data.artist, starred.data.album, starred.data.song);
+  if (!artists.length) return <p className="muted">{t.emptyArtists}</p>;
+  const entries = artists.map((artist): Entry => ({ key: `artist:${artist.id}`, name: artist.name, item: { type: 'artist', artist } }));
   return <Entries title={t.tabs.artists} entries={entries} query={query} />;
 }
 

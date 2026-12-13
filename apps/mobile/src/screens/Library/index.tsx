@@ -60,6 +60,7 @@ import {useDockInset} from '../../navigation/dockLayout';
 import {colors, radii, spacing} from '../../theme';
 import {useT, getT} from '../../i18n';
 import {filterEntries, sortEntries, type LibraryEntry, type LibraryTab} from './libraryModel';
+import GenreGrid from './GenreGrid';
 import {getFollowedPodcasts, type PodcastShow} from '../../api/endpoints/podcasts';
 import {useIsMusonicServer} from '../../hooks/useIsMusonicServer';
 import {canImportPlaylists, startPlaylistImport, useImportStore} from '../../services/playlistImport';
@@ -462,6 +463,9 @@ export default function LibraryScreen() {
         columnWrapperStyle={grid ? styles.gridRow : undefined}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
+        ListFooterComponent={tab === 'playlists' && !query && !isOfflineMode
+          ? <GenreGrid onOpen={genre => navigation.navigate('MixDetail', {genre, browse: true})} />
+          : null}
         onScroll={onScroll}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"

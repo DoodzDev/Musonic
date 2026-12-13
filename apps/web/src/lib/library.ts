@@ -9,7 +9,7 @@
  * @license CC-BY-NC-4.0
  */
 
-import type { CardItem } from '@musonic/core';
+import type { Album, Artist, CardItem, Song } from '@musonic/core';
 import { pref } from '../player/prefs.ts';
 
 export type LibrarySort = 'recent' | 'added' | 'alpha';
@@ -73,4 +73,54 @@ export function arrange(entries: readonly Entry[], sort: LibrarySort, pinned: re
   const all = [...on, ...sorted.filter((e) => !pinned.includes(e.key))];
   const q = fold(query.trim());
   return q ? all.filter((e) => fold(e.name).includes(q) || (e.artist ? fold(e.artist).includes(q) : false)) : all;
+}
+
+/**
+ * Artists credited on a song or album, one by one: its `artists` list when the server
+ * gives one, else the first name of `artist` with `artistId` (names joined with "&" are
+ * kept whole: often one act). As the app (libraryModel.creditedArtists).
+ */
+export function creditedArtists(item: { artist?: string; artistId?: string; artists?: readonly { id: string; name: string }[] }): { id: string; name: string }[] {
+  const listed = (item.artists ?? []).filter((a) => a.id && a.name);
+  if (listed.length > 0) return listed;
+  if (!item.artistId || !item.artist) return [];
+  const first = item.artist.split('•')[0].trim();
+  return first ? [{ id: item.artistId, name: first }] : [];
+}
+
+/** Albums of the library: the ones added to it, then those of liked songs, most liked first. */
+export function collectAlbums(starred: readonly Album[], songs: readonly Song[]): Album[] {
+  const seen = new Set(starred.map((a) => a.id));
+  const counts = new Map<string, { album: Album; n: number; first: number }>();
+  for (const s of songs) {
+    if (!s.albumId || !s.album || seen.has(s.albumId)) continue;
+    const hit = counts.get(s.albumId);
+    if (hit) hit.n += 1;
+    else counts.set(s.albumId, { album: { id: s.albumId, name: s.album, artist: s.artist, artistId: s.artistId, coverArt: s.coverArt }, n: 1, first: counts.size });
+  }
+  const rest = [...counts.values()].sort((a, b) => b.n - a.n || a.first - b.first);
+  return [...starred, ...rest.map((r) => r.album)];
+}
+
+/**
+ * Artists of the library: the ones added to it, then those of its albums and liked songs,
+ * most present first. An online artist gets no cover (not every server knows theirs).
+ */
+export function collectArtists(starred: readonly Artist[], albums: readonly Album[], songs: readonly Song[]): Artist[] {
+  const seen = new Set(starred.map((a) => a.id));
+  const counts = new Map<string, { artist: Artist; n: number; first: number }>();
+  for (const item of [...albums, ...songs]) {
+    const cover = item.coverArt;
+    for (const a of creditedArtists(item)) {
+      if (seen.has(a.id)) continue;
+      const own = a.id.startsWith('ext-') ? undefined : cover;
+      const hit = counts.get(a.id);
+      if (hit) {
+        hit.n += 1;
+        hit.artist.coverArt ??= own;
+      } else counts.set(a.id, { artist: { id: a.id, name: a.name, coverArt: own }, n: 1, first: counts.size });
+    }
+  }
+  const rest = [...counts.values()].sort((a, b) => b.n - a.n || a.first - b.first);
+  return [...starred, ...rest.map((r) => r.artist)];
 }

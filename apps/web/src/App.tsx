@@ -35,7 +35,6 @@ import { clearSession, loadSession, saveSession, transportBaseUrl, transportSess
 import { AlbumPage } from './pages/AlbumPage.tsx';
 import { ArtistPage } from './pages/ArtistPage.tsx';
 import { PodcastPage } from './pages/PodcastPage.tsx';
-import { BrowsePage } from './pages/BrowsePage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { GenrePage } from './pages/GenrePage.tsx';
 import { LibraryPage } from './pages/LibraryPage.tsx';
@@ -96,7 +95,6 @@ function Shell() {
                 <Route path="/library" element={<LibraryPage />} />
                 <Route path="/my-music" element={<MyMusicPage />} />
                 <Route path="/genre/:name" element={<GenrePage />} />
-                <Route path="/browse/:kind" element={<BrowsePage />} />
                 <Route path="/mix/:genre" element={<MixPage />} />
                 <Route path="/liked" element={<LikedPage />} />
                 <Route path="/liked/recommendations" element={<RecommendationsPage />} />

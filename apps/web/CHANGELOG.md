@@ -21,8 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Settings from the app**: autoplay, Magic shuffle (third position of the shuffle button), always go back to the previous track, progress style (classic bar or the app's waveform in the full player), streaming quality (Original, 320, 192 or 128 kbit/s: a browser cannot tell Wi-Fi from mobile data, so one choice) and the start tab (Home, Search or Library).
 
 ### Changed
+- **The library is yours, as in the app**: the Albums and Artists tabs show the albums and artists added to the library and those of your liked songs, no longer the whole server (still one click away in "My Music"). "Add to library" / "Remove from library" in the menu of an album or an artist, and a ⋯ button on album and artist pages opens that menu.
 - **The "⋯" menu of a song is the app's**: a header with the cover, title and artist, then the same actions in the same order, each with the app's icon (the shared icon set), and the same wording ("Add to playlist", "Go to album"…). "Manage in playlists" when the song is already in one.
 - **The Search page suggests new artists, as the app**: "For you", two "In the same style as …" and "Artists to discover", artists like the ones you listen to, never them, a new pick on every visit ("Another pick"). Magic Mixes stay on the Home page; the Browse tiles left the Search page. With Musonic Server 1.8 or later.
+
+### Removed
+- The "Browse" page (recently added, most played, random, decades), no longer linked since the new Search page: the same content is on Home and in Search.
 
 ## [1.5.2] - 2026-12-12
 
