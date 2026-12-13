@@ -8,6 +8,7 @@
  * @license CC-BY-NC-4.0
  */
 
+import { Waveform } from './Waveform.tsx';
 import { tr } from '../i18n/index.ts';
 import { isEpisode } from '../lib/podcasts.ts';
 import { formatTime } from '../lib/format.ts';
@@ -83,7 +84,7 @@ export function TransportButtons({ size = 1, modes = true }: { size?: number; mo
   );
 }
 
-export function ProgressBar({ times = true }: { times?: boolean }) {
+export function ProgressBar({ times = true, wave = false }: { times?: boolean; wave?: boolean }) {
   const { current: song } = usePlayer();
   const { duration, seek, position: remote } = useTransport();
   const local = usePosition();
@@ -91,8 +92,18 @@ export function ProgressBar({ times = true }: { times?: boolean }) {
   const position = remote ?? local;
   const showRemaining = useShowRemaining();
   return (
-    <div className="progress">
+    <div className={'progress' + (wave && song ? ' is-wave' : '')}>
       {times && <span className="time time-left">{formatTime(position)}</span>}
+      {wave && song ? (
+        <Waveform
+          id={song.id}
+          position={position}
+          duration={duration}
+          label={t.position}
+          valueText={`${formatTime(position)} / ${formatTime(duration)}`}
+          onSeek={seek}
+        />
+      ) : (
       <Slider
         value={position}
         max={duration}
@@ -102,6 +113,7 @@ export function ProgressBar({ times = true }: { times?: boolean }) {
         disabled={!song}
         onChange={seek}
       />
+      )}
       {times && <span className="time">{showRemaining ? `-${formatTime(Math.max(0, duration - position))}` : formatTime(duration)}</span>}
     </div>
   );

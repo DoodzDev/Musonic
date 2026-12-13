@@ -7,9 +7,10 @@
  *   Requests carry the account's device key on Musonic Server, else its fixed
  *   token (ADR-021); an account the server refuses is sent back to sign in.
  * @author DoodzProg
- * @version 1.7.0
+ * @version 1.8.0
  * @license CC-BY-NC-4.0
  */
+import {coverSize} from './coverSize';
 import {useSettingsStore, type AuthProblem, type Server} from '../store/settingsStore';
 import {isOnMobileData, phoneHasNetwork} from '../services/network';
 import {useNetworkStore} from '../store/networkStore';
@@ -93,6 +94,18 @@ export function getStreamUrl(songId: string, options?: {original?: boolean}): st
 }
 
 /**
+ * Musonic Server opens an online song ahead of its turn (`getMusonicPrepare`), so it starts at
+ * once when played. Same quality as {@link getStreamUrl}, so the play finds it. A hint: errors
+ * are ignored.
+ */
+export function prepareStream(songId: string): void {
+  const quality = streamQuality();
+  const params: Record<string, string> = {id: songId};
+  if (quality > 0) params.maxBitRate = String(quality);
+  subsonicGet('getMusonicPrepare.view', params).catch(() => {});
+}
+
+/**
  * Cover art URI: the file saved with a downloaded track when there is one
  * (works offline, whatever the size asked), else the server URL.
  */
@@ -104,7 +117,7 @@ export function getCoverArtUrl(id: string, size = 300): string {
 export function getRemoteCoverArtUrl(id: string, size = 300): string {
   if (!_server) throw new Error('No server configured');
   const base = _server.url.replace(/\/$/, '');
-  const p = new URLSearchParams({id, size: String(size), ...authParams(_server), v: '1.16.1', c: 'Musonic'});
+  const p = new URLSearchParams({id, size: String(coverSize(size)), ...authParams(_server), v: '1.16.1', c: 'Musonic'});
   return `${base}/rest/getCoverArt.view?${p.toString()}`;
 }
 

@@ -39,6 +39,7 @@ import {songToTrack} from '../../utils/songToTrack';
 import {colors, radii, spacing} from '../../theme';
 import {useT, getT} from '../../i18n';
 import type {SubsonicSong} from '../../api/types';
+import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 
 const COVER = 200;
 const SIDE_COVER = 128;
@@ -60,7 +61,7 @@ export default function LikedSongsScreen() {
   const toggleLike = usePlayerStore(s => s.toggleLike);
   const isOfflineMode = useSettingsStore(s => s.isOfflineMode);
   const downloads = useDownloadStore(s => s.downloads);
-  const activeDownloads = useDownloadStore(s => s.activeDownloads);
+  const activeDownloads = useDownloadStatuses();
   const active = useActiveTrack();
   const {state} = usePlaybackState();
 

@@ -537,7 +537,31 @@ pub async fn starred(ctx: &Ctx, key: &str) -> Reply {
 pub async fn top_songs(ctx: &Ctx) -> Reply {
     let artist = ctx.params.require("artist")?.to_owned();
     let size = count(ctx, "count", 50);
+    let (rows, _) = ranked_top_songs(ctx, &artist, size).await?;
+    Ok(one("topSongs", json!({ "song": rows })))
+}
+
+/// `getMusonicTopSongs?artist=&count=`: the same songs as `getTopSongs`, and whether the
+/// online ranking answered (`ranked`). Musonic's clients show them as the artist's hits
+/// without asking the online catalog themselves (ADR-036 B).
+pub async fn musonic_top_songs(ctx: &Ctx) -> Reply {
+    let artist = ctx.params.require("artist")?.to_owned();
+    let size = count(ctx, "count", 50);
+    let (rows, ranked) = ranked_top_songs(ctx, &artist, size).await?;
+    Ok(one(
+        "musonicTopSongs",
+        json!({ "ranked": ranked, "song": rows }),
+    ))
+}
+
+/// An artist's top songs (see [`by_ranking`]) and whether the online ranking answered.
+async fn ranked_top_songs(
+    ctx: &Ctx,
+    artist: &str,
+    size: i64,
+) -> Result<(Vec<Value>, bool), ApiError> {
     let user = ctx.user.id.clone();
+    let artist = artist.to_owned();
     let name = artist.clone();
     // All the artist's library songs, most played first: the answer without the online
     // catalog, and the copies the online ranking is played from.
@@ -556,9 +580,10 @@ pub async fn top_songs(ctx: &Ctx) -> Reply {
         })
         .await?;
     let ranking = super::online::artist_top_songs(ctx, &artist, size).await;
+    let ranked = !ranking.is_empty();
     let mut rows = by_ranking(ranking, library);
     rows.truncate(usize::try_from(size).unwrap_or(0));
-    Ok(one("topSongs", json!({ "song": rows })))
+    Ok((rows, ranked))
 }
 
 /// Library songs of an artist looked at to play its online ranking from the library.

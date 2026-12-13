@@ -101,7 +101,7 @@ export function SongsPlaylistPicker({ songs, title, onClose }: { songs: Song[]; 
             playlists.data.map((p) => (
               <li key={p.id}>
                 <button type="button" className="picker-row" onClick={() => void pick(p.id, p.name)} disabled={busy} title={t.addTo(p.name)}>
-                  <Cover coverArt={p.coverArt} size={44} className="cover-44" />
+                  <Cover coverArt={p.coverArt} playlistId={p.id} size={44} className="cover-44" />
                   <span className="item-text">
                     <span className="item-title">{p.name}</span>
                     <span className="item-sub">{tr.page.titles(p.songCount)}</span>

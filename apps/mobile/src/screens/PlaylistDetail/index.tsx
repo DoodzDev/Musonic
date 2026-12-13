@@ -57,6 +57,7 @@ import {colors, radii, spacing} from '../../theme';
 import {useT, getT} from '../../i18n';
 import type {SubsonicSong} from '../../api/types';
 import type {LibraryStackParams} from '../../navigation/types';
+import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 
 const COVER = 232;
 const SIDE_COVER = 128;
@@ -205,7 +206,7 @@ export default function PlaylistDetailScreen() {
   const togglePinned = useSettingsStore(s => s.togglePinnedLibraryId);
   const username = useSettingsStore(s => s.servers.find(srv => srv.id === s.activeServerId)?.username ?? '');
   const downloads = useDownloadStore(s => s.downloads);
-  const activeDownloads = useDownloadStore(s => s.activeDownloads);
+  const activeDownloads = useDownloadStatuses();
 
   const isThisPlaylist = currentPlaylistId === playlistId;
 

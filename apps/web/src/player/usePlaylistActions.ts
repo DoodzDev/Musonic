@@ -90,6 +90,17 @@ export function usePlaylistActions() {
       ),
     removeAt: (id: string, index: number) =>
       attempt(() => client.updatePlaylist(id, { removeIndexes: [index] }), () => refresh(keys.playlists, keys.playlist(id))),
+    /** Adds an album or an artist to the library (a server favorite), or takes it out. */
+    setInLibrary: (kind: 'album' | 'artist', id: string, on: boolean) => {
+      const ids = kind === 'album' ? { albums: [id] } : { artists: [id] };
+      return attempt(
+        async () => {
+          await (on ? client.star(ids) : client.unstar(ids));
+          return true;
+        },
+        () => refresh(keys.starred),
+      ).then((ok) => ok === true);
+    },
     setLiked: (song: Song, liked: boolean) => {
       let resolved = song.id;
       return attempt(

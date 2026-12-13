@@ -10,6 +10,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-13
+
+### Added
+- **"Next" starts an online song at once.** With Musonic Server 1.10 or later, the next song of the queue is prepared on the server as soon as a song starts, so skipping to it no longer waits for the online catalog.
+- **"⋯" on the song playing**, in the full player (top right on a phone, next to ♥ and + on a computer) and in the player bar: its whole menu, as in the app — start a radio, play next, add to the queue, add to a playlist, like, go to the album or the artist, and the sleep timer. Going to the album or the artist closes the full player, as in the app.
+- **The queue works as the app's**: Shuffle, Repeat and Autoplay tiles under the current track; "Edit" (beside "Up next") selects tracks to play them next or remove them, or clears the queue, with "Undo" in the toast.
+- **"⋯" on a playlist page, as the app's playlist sheet**: edit the playlist, change its cover (an image from the computer or phone, kept in this browser as the app keeps it on the phone, shown everywhere the playlist appears; "Reset the cover" puts the server's back), add it to the queue or to another playlist, delete it. Edit and Delete left the row of buttons for it.
+- **The Library's tools from the app**: search in the library (names and album artists, accents ignored), sort (Recent: what you played last; Recently added; Alphabetical), grid or list, and "Pin" (right click on a card, or a playlist's "⋯") to keep an entry on top. Saved in this browser.
+- **"Recommended for you"**, from Liked Songs, as in the app: songs close to what you like (the top songs of three liked artists and songs similar to five liked songs, never one you already like), "New suggestions" for another pick.
+- **Several accounts, as in the app**: "Add account" in the profile menu signs in another account or server without leaving the current one; a tap on an account switches to it; logging out hands over to the next one. Each account is kept like a single one was (this tab only, or this browser when "Remember me" was ticked); the password itself is never stored.
+- **Listen offline, as in the app**: "Download" in the menu of a song, an album or a playlist keeps the songs and their covers in this browser; the Library's new "Downloads" tab lists them (with the space used, and "Remove all"). Without a network the web app still opens (its files are kept by a service worker), the Library opens on Downloads and the songs play, seek included. Saved without the account's credentials; the browser is asked to keep them. A green mark before the artist shows the songs kept, and Liked Songs gets a "Download" button for all of them.
+- **Settings from the app**: autoplay, Magic shuffle (third position of the shuffle button), always go back to the previous track, progress style (classic bar or the app's waveform in the full player), streaming quality (Original, 320, 192 or 128 kbit/s: a browser cannot tell Wi-Fi from mobile data, so one choice) and the start tab (Home, Search or Library).
+
+### Changed
+- **The library is yours, as in the app**: the Albums and Artists tabs show the albums and artists added to the library and those of your liked songs, no longer the whole server (still one click away in "My Music"). "Add to library" / "Remove from library" in the menu of an album or an artist, and a ⋯ button on album and artist pages opens that menu.
+- **The "⋯" menu of a song is the app's**: a header with the cover, title and artist, then the same actions in the same order, each with the app's icon (the shared icon set), and the same wording ("Add to playlist", "Go to album"…). "Manage in playlists" when the song is already in one.
+
+### Removed
+- The "Browse" page (recently added, most played, random, decades), no longer linked since the new Search page: the same content is on Home and in Search.
+
 ## [1.6.0] - 2026-12-13
 
 ### Changed

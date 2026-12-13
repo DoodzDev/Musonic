@@ -26,6 +26,7 @@ import CheckCircleGreenIcon from './icons/CheckCircleGreenIcon';
 import PlusCircleIcon from './icons/PlusCircleIcon';
 import PersonIcon from './icons/PersonIcon';
 import QueueAddIcon from './icons/QueueAddIcon';
+import PlayNextIcon from './icons/PlayNextIcon';
 import CoverArt from './CoverArt';
 import HeartIcon from './icons/HeartIcon';
 import DownloadIcon from './icons/DownloadIcon';
@@ -161,6 +162,27 @@ export default function SongOptionsSheet({
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, SH]);
+
+  const handlePlayNext = useCallback(async () => {
+    if (!tr) return;
+    const rnTrack = {
+      id: String(tr.id),
+      url: getStreamUrl(String(tr.id)),
+      title: tr.title,
+      artist: tr.artist,
+      artwork: getCoverArtUrl(tr.coverArt || tr.id, 300),
+      coverArt: tr.coverArt,
+      album: tr.album,
+      duration: tr.duration,
+    };
+    try {
+      await playbackEngine.playNext([rnTrack as Track]);
+      onToast(getT().songOptions.willPlayNext);
+    } catch {
+      onToast(getT().songOptions.addError);
+    }
+    onClose();
+  }, [tr, onToast, onClose]);
 
   const handleAddToQueue = useCallback(async () => {
     if (!tr) return;
@@ -309,6 +331,11 @@ export default function SongOptionsSheet({
                   onPress={handleRemoveFromPlaylist}
                 />
               )}
+              <ActionRow
+                icon={<PlayNextIcon />}
+                label={t.songOptions.playNext}
+                onPress={handlePlayNext}
+              />
               <ActionRow
                 icon={<QueueAddIcon />}
                 label={t.songOptions.addToQueue}

@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-13
+
+### Added
+- **Play by genre**, under the playlists of the Library, as in the web client: each genre with its number of songs, most filled first; a tile opens the genre's page (all its songs, Play and Shuffle).
+- **"Play next" in a song's menu**, as on the web: the song plays right after the current one (the web's action, now in the app too), with its own icon.
+
 ### Changed
 - **The Search tab suggests new artists instead of the ones you already play.** "For you", two "In the same style as …" and "Artists to discover", artists like the ones you listen to, never them, a new pick on every visit; pull down for another one. The genre tiles are gone (genres stay in the Library). With Musonic Server 1.8 or later.
 - **A more compact bar at the bottom** (portrait): the mini player and the tabs take 20 dp less height (126 dp instead of 146), the tab capsule and the search circle kept, the round cover centred in the mini player; what scrolls beneath fades out sooner.
@@ -17,6 +23,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Landscape, phone turned with the navigation bar on the left**: the side bar (tabs, search, mini player) no longer sits under the phone's navigation buttons; it moves beside them.
 - **Sign-in screen**: the page now scrolls up above the keyboard, so the password field stays in sight while typing (the full-screen keyboard of landscape mode is off too); an eye button shows or hides the password, as on the web.
+- **The like, add and download buttons of a song row answer a slightly wider touch** (48 dp, Android's minimum), same look (AUD-018b M06).
+
+### Performance
+- **Faster search and artist page (ADR-036).** The best result comes about half a second sooner (shorter wait after typing, a lighter first answer, more songs as the list scrolls); the artist's hits keep their place while they load, so the list no longer jumps under the finger. With Musonic Server 1.10 or later, the hits and the artist page's popular songs come ranked by the server in one request, asked alongside the artist: the phone no longer asks the online catalog for them.
+- **"Next" starts an online song at once.** With Musonic Server 1.10 or later, the next song of the queue is prepared on the server as soon as a song starts (or the queue changes), so skipping to it no longer waits for the online catalog.
+- **Lighter lists while playing**: a song row, a library row or card is only drawn again when what it shows changes. Before, every play, pause or like drew every visible row again, as the screens give each row new functions each time (AUD-018b C2, second part).
+- **Less battery with the screen off**: the check that the server answers runs once a minute instead of every 10 seconds while the app is in the background and the server answers (it wakes the phone's radio each time). It stays quick while the server does not answer, so Android Auto still leaves offline mode soon after a tunnel, and runs at once when the app comes back on screen. The played position (for the play count and the saved place) is read every 5 seconds with the screen off instead of every second; the play count stays exact (AUD-018b M07).
+- **Lists no longer redraw every 300 ms while something downloads**: they follow each download's status (queued, downloading, done, failed), not its progress (AUD-018 C2, first part).
+- **Covers come in a few standard sizes** (128, 300, 600, 1000 px, as on the web): a row, a card, the album hero and the player share the same files instead of one per size, in the server's cache and the phone's (AUD-018 C8).
 
 ## [2.6.0] - 2026-12-11
 

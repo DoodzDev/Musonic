@@ -29,6 +29,8 @@ import { DotsHorizontalIcon } from './icons/DotsHorizontalIcon.tsx';
 import { TrackMenu, type TrackMenuTarget } from './TrackMenu.tsx';
 import { useIsPhone } from '../hooks/useIsPhone.ts';
 import { useWindowedRows } from '../hooks/useWindowedRows.ts';
+import { Icon } from '@musonic/icons';
+import { downloads } from '../lib/offline.ts';
 
 interface Props {
   songs: Song[];
@@ -59,6 +61,8 @@ export function TrackTable({ songs, sourceId, label, showAlbum = true, showCover
   const phone = useIsPhone();
   const body = useRef<HTMLDivElement>(null);
   const [start, end] = useWindowedRows(songs.length, ROW_HEIGHT, body);
+  // Songs kept in this browser get the app's green mark before the artist.
+  const kept = new Set(downloads.use().map((s) => s.id));
 
   return (
     <div className="table-scroll">
@@ -105,11 +109,14 @@ export function TrackTable({ songs, sourceId, label, showAlbum = true, showCover
                 {showCover && <Cover coverArt={song.coverArt} size={42} className="cover-42" />}
                 <span className="item-text">
                   <span className={'item-title' + (isCurrent ? ' is-playing' : '')}>{song.title}</span>
-                  {song.artistId ? (
-                    <Link to={`/artist/${song.artistId}`} className="item-sub link">{song.artist}</Link>
-                  ) : (
-                    <span className="item-sub">{song.artist}</span>
-                  )}
+                  <span className="item-sub-row">
+                    {kept.has(song.id) && <Icon name="download-status" size={14} className="dl-mark" aria-label={tr.offline.kept} />}
+                    {song.artistId ? (
+                      <Link to={`/artist/${song.artistId}`} className="item-sub link">{song.artist}</Link>
+                    ) : (
+                      <span className="item-sub">{song.artist}</span>
+                    )}
+                  </span>
                 </span>
               </span>
               {showAlbum && (

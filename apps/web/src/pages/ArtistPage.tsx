@@ -20,6 +20,7 @@ import { usePlayItem, keys, ARTIST_TOP } from '../player/usePlayItem.ts';
 import { usePlayer } from '../player/PlayerContext.tsx';
 import { RadioIcon } from '../components/icons/RadioIcon.tsx';
 import { toast } from '../lib/toast.ts';
+import { ItemMoreButton } from '../components/ItemMoreButton.tsx';
 
 /** Popular songs shown at first, then after "Show more" (all of them after "See all"). */
 const POPULAR_SHOWN = 5;
@@ -84,21 +85,24 @@ export function ArtistPage() {
         onPlay={() => void play({ type: 'artist', artist, fallbackCoverArt: albums[0]?.coverArt })}
         canPlay={artist.album.length > 0}
         extra={
-          <button
-            type="button"
-            className="btn-quiet btn-with-icon"
-            disabled={radioBusy}
-            aria-busy={radioBusy}
-            onClick={async () => {
-              setRadioBusy(true);
-              toast(tr.trackMenu.radioStarting);
-              const ok = await startRadio(artist.id);
-              setRadioBusy(false);
-              if (!ok) toast(tr.trackMenu.radioEmpty);
-            }}
-          >
-            <RadioIcon size={18} color="currentColor" /> {tr.trackMenu.startRadio}
-          </button>
+          <>
+            <button
+              type="button"
+              className="btn-quiet btn-with-icon"
+              disabled={radioBusy}
+              aria-busy={radioBusy}
+              onClick={async () => {
+                setRadioBusy(true);
+                toast(tr.trackMenu.radioStarting);
+                const ok = await startRadio(artist.id);
+                setRadioBusy(false);
+                if (!ok) toast(tr.trackMenu.radioEmpty);
+              }}
+            >
+              <RadioIcon size={18} color="currentColor" /> {tr.trackMenu.startRadio}
+            </button>
+            <ItemMoreButton item={{ type: 'artist', artist, fallbackCoverArt: albums[0]?.coverArt }} />
+          </>
         }
       />
       {popular.length > 0 && (

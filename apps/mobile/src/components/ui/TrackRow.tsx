@@ -8,10 +8,11 @@
  *   `onAddToQueue`, swiping the row right adds the track to the queue.
  *   Memoised: pass stable callbacks so long lists stay at 60 fps.
  * @author DoodzProg
- * @version 1.2.0
+ * @version 1.3.0
  * @license CC-BY-NC-4.0
  */
 import React from 'react';
+import {sameShown, useStableHandlers} from './rowMemo';
 import {
   ActivityIndicator,
   Pressable,
@@ -63,9 +64,10 @@ type Props = {
   onAddToQueue?: () => void;
 };
 
+/** 36 dp drawn, 48 dp to the touch with hitSlop 6 (Android's minimum, AUD-018b M06). */
 const ACTION = 36;
 
-function TrackRow({
+function TrackRowBody({
   title,
   subtitle,
   number,
@@ -180,17 +182,17 @@ function TrackRow({
               haptic('success');
               onToggleLike?.();
             }}
-            hitSlop={4}
+            hitSlop={6}
             style={styles.action}>
             <HeartIcon size={20} color={liked ? colors.accent : colors.textSecondary} filled={liked} />
           </Pressable>
-          <Pressable onPress={onAddToPlaylist} hitSlop={4} style={styles.action}>
+          <Pressable onPress={onAddToPlaylist} hitSlop={6} style={styles.action}>
             <PlusCircleIcon size={20} color={colors.textSecondary} />
           </Pressable>
           <Pressable
             onPress={canDownload ? onDownload : undefined}
             disabled={!canDownload}
-            hitSlop={4}
+            hitSlop={6}
             accessibilityLabel={downloadLabel}
             style={styles.action}>
             {download === 'downloading' ? (
@@ -220,7 +222,22 @@ function TrackRow({
   );
 }
 
-export default React.memo(TrackRow);
+const Body = React.memo(TrackRowBody, sameShown);
+
+const HANDLERS = ['onPress', 'onLongPress', 'onToggleLike', 'onAddToPlaylist', 'onDownload', 'onAddToQueue'] as const;
+
+/**
+ * The row the screens use (AUD-018b C2). Screens create new functions for every row on
+ * every render (play, pause, a like…), which defeated the memo: the drawn row gets
+ * functions that never change (calling the screen's latest ones), so it only draws
+ * again when what it shows changes.
+ */
+function TrackRow(props: Props) {
+  return <Body {...props} {...useStableHandlers(props, HANDLERS)} />;
+}
+
+export default TrackRow;
+
 
 const styles = StyleSheet.create({
   row: {

@@ -3,7 +3,7 @@
  * @description "Play by genre" tiles of the library: each genre of the
  *   server with its number of tracks, most filled first; opens the genre page.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.1.1
  * @license CC-BY-NC-4.0
  */
 
@@ -15,7 +15,7 @@ import { tr } from '../i18n/index.ts';
 export function GenreGrid() {
   const { client } = useApp();
   const genres = useCachedQuery('genres', TTL_LONG, () => client.getGenres());
-  const sorted = genres.status === 'ready' ? genres.data.filter((g) => (g.songCount ?? 0) > 0).sort((a, b) => (b.songCount ?? 0) - (a.songCount ?? 0)) : [];
+  const sorted = genres.status === 'ready' ? genres.data.filter((g) => (g.songCount ?? 0) > 0 && !/^<?unknown>?$/i.test(g.value.trim())).sort((a, b) => (b.songCount ?? 0) - (a.songCount ?? 0)) : [];
   if (!sorted.length) return null;
 
   return (

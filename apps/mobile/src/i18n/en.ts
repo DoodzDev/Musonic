@@ -237,6 +237,7 @@ export const en = {
 
   // ─── Library ───────────────────────────────────────────────────────────────
   library: {
+    byGenre: 'Play by genre',
     title: 'Library',
     sortTitle: 'Sort by',
     emptyState: 'Nothing here yet',
@@ -425,6 +426,8 @@ export const en = {
     radioName: (name: string) => `${name} Radio`,
     addToPlaylist: 'Add to playlist',
     removeFromPlaylist: 'Remove from playlist',
+    playNext: 'Play next',
+    willPlayNext: 'Will play next',
     addToQueue: 'Add to queue',
     goToAlbum: 'Go to album',
     goToArtist: 'Go to artist',

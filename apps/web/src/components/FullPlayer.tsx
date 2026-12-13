@@ -9,11 +9,13 @@
  *   (lyrics, devices, sleep timer, queue) replaces the volume, and swiping down
  *   on the cover or the header closes it.
  * @author DoodzProg
- * @version 0.2.0
+ * @version 0.3.0
  * @license CC-BY-NC-4.0
  */
 
+import { waveform } from '../player/prefs.ts';
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { useApp } from '../context/AppContext.tsx';
 import { useIsPhone } from '../hooks/useIsPhone.ts';
 import { tr } from '../i18n/index.ts';
@@ -24,7 +26,7 @@ import { ConnectButton } from './ConnectButton.tsx';
 import { Cover } from './Cover.tsx';
 import { FullscreenIcon, MiniPlayerIcon } from './Icons.tsx';
 import { LyricsView } from './LyricsView.tsx';
-import { NowPlayingActions } from './NowPlayingActions.tsx';
+import { NowPlayingActions, NowPlayingMore } from './NowPlayingActions.tsx';
 import { QueuePanel } from './QueuePanel.tsx';
 import { SleepTimerButton } from './SleepTimerButton.tsx';
 import { ProgressBar, TransportButtons, VolumeControl } from './PlayerControls.tsx';
@@ -56,6 +58,13 @@ export function FullPlayer({ onClose, onToggleMini, miniOpen }: Props) {
   const player = usePlayer();
   const { current: song, panel } = player;
   const phone = useIsPhone();
+  const wave = waveform.use();
+  // "Go to the album / artist" from its menu opens a page: the player steps aside, as in the app.
+  const { pathname } = useLocation();
+  const openedOn = useRef(pathname);
+  useEffect(() => {
+    if (pathname !== openedOn.current) onClose();
+  }, [pathname, onClose]);
   const lyrics = useLyrics(song);
   const swipeFrom = useRef<number | null>(null);
   const [showLyrics, setShowLyrics] = useState(readShowLyrics);
@@ -141,7 +150,7 @@ export function FullPlayer({ onClose, onToggleMini, miniOpen }: Props) {
             <ChevronDownIcon size={26} />
           </button>
           <span className="full-eyebrow">{panel === 'lyrics' ? t.lyrics : panel === 'queue' ? t.queue : t.fullTitle}</span>
-          <span className="full-icon" aria-hidden="true" />
+          <NowPlayingMore song={song ?? undefined} size={24} className="icon-btn full-icon" />
         </header>
 
         <div className="full-body">
@@ -166,7 +175,7 @@ export function FullPlayer({ onClose, onToggleMini, miniOpen }: Props) {
               <NowPlayingActions song={song ?? undefined} size={24} className="icon-btn full-icon" />
             </span>
           </div>
-          <ProgressBar />
+          <ProgressBar wave={wave} />
           <TransportButtons size={1.5} />
           <div className="full-secondary">
             {panelButton('lyrics', t.lyrics, (c) => <LyricsIcon size={22} color={c} />)}
@@ -232,9 +241,10 @@ export function FullPlayer({ onClose, onToggleMini, miniOpen }: Props) {
           </span>
           <span className="full-actions">
             <NowPlayingActions song={song ?? undefined} size={24} className="icon-btn full-icon" />
+            <NowPlayingMore song={song ?? undefined} size={24} className="icon-btn full-icon" />
           </span>
         </div>
-        <ProgressBar />
+        <ProgressBar wave={wave} />
         <div className="full-controls">
           <span className="full-side">
             <button

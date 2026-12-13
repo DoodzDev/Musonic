@@ -17,6 +17,7 @@ import { tr } from '../i18n/index.ts';
 import { formatTotal } from '../lib/format.ts';
 import { usePlayer } from '../player/PlayerContext.tsx';
 import { keys } from '../player/usePlayItem.ts';
+import { ItemMoreButton } from '../components/ItemMoreButton.tsx';
 
 export function AlbumPage() {
   const { id = '' } = useParams();
@@ -47,6 +48,7 @@ export function AlbumPage() {
         }
         onPlay={() => playSongs(album.song, undefined, source)}
         canPlay={album.song.length > 0}
+        extra={<ItemMoreButton item={{ type: 'album', album }} list={album.song} />}
       />
       <TrackTable songs={album.song} sourceId={source} label={album.name} showAlbum={false} showCover={false} numbering="track" />
       {more.length > 0 && album.artist && (

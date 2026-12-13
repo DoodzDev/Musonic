@@ -20,14 +20,14 @@ import { LikedCover } from './LikedCover.tsx';
 
 const t = tr.card;
 
-function Artwork({ item, size }: { item: CardItem; size: number }) {
+export function Artwork({ item, size }: { item: CardItem; size: number }) {
   switch (item.type) {
     case 'album':
       return <Cover coverArt={item.album.coverArt} size={size} />;
     case 'artist':
       return <Cover coverArt={item.artist.coverArt} fallbackCoverArt={item.fallbackCoverArt} size={size} round placeholder={item.artist.name.slice(0, 1)} />;
     case 'playlist':
-      return <Cover coverArt={item.playlist.coverArt} size={size} />;
+      return <Cover coverArt={item.playlist.coverArt} playlistId={item.playlist.id} size={size} />;
     case 'song':
       return <Cover coverArt={item.song.coverArt} size={size} />;
     case 'liked':

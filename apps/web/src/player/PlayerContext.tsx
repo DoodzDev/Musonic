@@ -45,10 +45,19 @@ export interface PlayerContextValue {
   addToQueue: (song: Song) => void;
   playNext: (song: Song) => void;
   remove: (entryKey: string) => void;
+  /** Removes several entries to come (the queue's selection). */
+  removeMany: (entryKeys: string[]) => void;
+  /** "Play next" on the queue's selection: they head "added by you", in queue order. */
+  moveToTop: (entryKeys: string[]) => void;
   /** Drag and drop in the queue: puts the entry just before (or after) the target entry, in the target's zone. */
   move: (entryKey: string, targetKey: string, after: boolean) => void;
   clearQueue: () => void;
+  /** Undo of the last "Clear". */
+  undoClear: () => void;
   cycleShuffle: () => void;
+  /** Autoplay (similar songs after the queue): on or off, as the app's setting. */
+  autoplay: boolean;
+  setAutoplay: (on: boolean) => void;
   cycleRepeat: () => void;
   /** What the right-hand panel shows. */
   panel: SidePanel;

@@ -2,7 +2,7 @@
  * @file AppContext.tsx
  * @description Logged-in session, API client and request cache shared by every page.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.2.0
  * @license CC-BY-NC-4.0
  */
 
@@ -14,6 +14,11 @@ export interface AppContextValue {
   client: SubsonicClient;
   cache: MemoryCache;
   logout: () => void;
+  /** Other accounts of this browser, as in the app. */
+  accounts: SubsonicSession[];
+  switchAccount: (account: SubsonicSession) => void;
+  /** Opens the sign-in form; the current account stays until another one signs in. */
+  addAccount: () => void;
 }
 
 export const AppContext = createContext<AppContextValue | null>(null);

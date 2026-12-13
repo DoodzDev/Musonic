@@ -5,10 +5,11 @@
  *   optional pin and badges, a chevron, and an optional hairline separator
  *   aligned on the text.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.2.0
  * @license CC-BY-NC-4.0
  */
 import React from 'react';
+import {sameShown, useStableHandlers} from './rowMemo';
 import {Pressable, StyleSheet, View} from 'react-native';
 import Text from './Text';
 import Badge, {type BadgeKind} from './Badge';
@@ -40,7 +41,7 @@ type Props = {
   onLongPress?: () => void;
 };
 
-function CollectionRow({kind, name, subtitle, coverId, coverUrl, playlistId, badges, pinned, active, separator, onPress, onLongPress}: Props) {
+function CollectionRowBody({kind, name, subtitle, coverId, coverUrl, playlistId, badges, pinned, active, separator, onPress, onLongPress}: Props) {
   return (
     <Pressable
       onPress={onPress}
@@ -80,7 +81,15 @@ function CollectionRow({kind, name, subtitle, coverId, coverUrl, playlistId, bad
   );
 }
 
-export default React.memo(CollectionRow);
+const Body = React.memo(CollectionRowBody, sameShown);
+const HANDLERS = ['onPress', 'onLongPress'] as const;
+
+/** Stable functions for the drawn row: it only draws again when what it shows changes (AUD-018b C2). */
+function CollectionRow(props: Props) {
+  return <Body {...props} {...useStableHandlers(props, HANDLERS)} />;
+}
+
+export default CollectionRow;
 
 const styles = StyleSheet.create({
   row: {

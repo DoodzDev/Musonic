@@ -105,7 +105,7 @@ export function PlaylistPicker({ song, onClose }: { song: Song; onClose: () => v
                     disabled={busy !== null || !membership}
                     aria-pressed={holds}
                     title={holds ? t.removeFrom(p.name) : t.addTo(p.name)}>
-                    <Cover coverArt={p.coverArt} size={44} className="cover-44" />
+                    <Cover coverArt={p.coverArt} playlistId={p.id} size={44} className="cover-44" />
                     <span className="item-text">
                       <span className="item-title">{p.name}</span>
                       <span className="item-sub">{tr.page.titles(p.songCount)}</span>

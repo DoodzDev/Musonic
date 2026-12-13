@@ -18,7 +18,7 @@ import { colors } from '../theme/tokens.ts';
 import { Icon } from '@musonic/icons';
 import { Cover } from './Cover.tsx';
 import { FullscreenIcon, MiniPlayerIcon } from './Icons.tsx';
-import { NowPlayingActions } from './NowPlayingActions.tsx';
+import { NowPlayingActions, NowPlayingMore } from './NowPlayingActions.tsx';
 import { SleepTimerButton } from './SleepTimerButton.tsx';
 import { ConnectButton } from './ConnectButton.tsx';
 import { TrackMenu, type TrackMenuTarget } from './TrackMenu.tsx';
@@ -80,6 +80,7 @@ export function PlayerBar({ onExpand, onToggleMini, miniOpen }: Props) {
           {song && (
             <span className="player-actions">
               <NowPlayingActions song={song} />
+              <NowPlayingMore song={song} />
             </span>
           )}
         </div>

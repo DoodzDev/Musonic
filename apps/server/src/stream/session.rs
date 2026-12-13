@@ -153,6 +153,16 @@ impl AudioSession {
         }
     }
 
+    /// Puts the first audio on disk ahead of a play (`getMusonicPrepare`): only the head, so a
+    /// song prepared and never played costs 128 KiB, not the segments a play prefetches.
+    pub async fn warm(&self) -> Result<()> {
+        self.touch();
+        if self.size == 0 {
+            return Ok(());
+        }
+        self.ensure_head().await
+    }
+
     /// Reads `[start, start+len)` (clamped to the file), fetching missing segments.
     pub async fn read(self: &Arc<Self>, start: u64, len: u64) -> Result<Bytes> {
         self.touch();

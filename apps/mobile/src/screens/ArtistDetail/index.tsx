@@ -8,7 +8,7 @@
  *   photo and actions in a fixed column, the rest scrolls on the right.
  *   Playback goes through the playback engine (playFromList).
  * @author DoodzProg
- * @version 2.2.0
+ * @version 2.4.0
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -40,6 +40,8 @@ import SongOptionsSheet from '../../components/SongOptionsSheet';
 import {showToast} from '../../components/Toast';
 import {subsonicGet, getStreamUrl, getCoverArtUrl} from '../../api/client';
 import {getDeezerArtistId, getDeezerArtistTopTracks, getDeezerRelatedArtists, getArtistImage, type DeezerArtist, type DeezerTrack} from '../../api/deezer';
+import {getServerTopSongs} from '../../api/endpoints/search';
+import {useIsMusonicServer} from '../../hooks/useIsMusonicServer';
 import {playFromList, addSongToQueue} from '../../services/playback/launchers';
 import {usePlayerStore, type Track} from '../../store/playerStore';
 import {useDownloadStore} from '../../store/downloadStore';
@@ -49,6 +51,7 @@ import {useT, getT} from '../../i18n';
 import type {SubsonicAlbum, SubsonicSong} from '../../api/types';
 import type {LibraryStackParams} from '../../navigation/types';
 import {isSingle, mergePopular, releases, fold, type Popular, type Releases} from './artistModel';
+import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 
 const HERO_HEIGHT = 380;
 const SIDE_PHOTO = 160;
@@ -97,6 +100,7 @@ export default function ArtistDetailScreen() {
   const [attempt, setAttempt] = useState(0);
   const retry = () => { setLoading(true); setAttempt(a => a + 1); };
   const isOfflineMode = useSettingsStore(s => s.isOfflineMode);
+  const musonic = useIsMusonicServer();
   const [menuSong, setMenuSong] = useState<SubsonicSong | null>(null);
   const [addTo, setAddTo] = useState<SubsonicSong | null>(null);
 
@@ -108,7 +112,7 @@ export default function ArtistDetailScreen() {
   const overrides = usePlayerStore(s => s.localLikeOverrides);
   const toggleLike = usePlayerStore(s => s.toggleLike);
   const downloads = useDownloadStore(s => s.downloads);
-  const activeDownloads = useDownloadStore(s => s.activeDownloads);
+  const activeDownloads = useDownloadStatuses();
 
   useEffect(() => {
     let cancelled = false;
@@ -133,6 +137,12 @@ export default function ArtistDetailScreen() {
           .catch(() => [] as SubsonicSong[]); // Optional.
         // With the name known from the route, they load alongside the artist.
         const early = onServer && routeName ? libraryOf(routeName) : null;
+        // The online ranking's artist too (ADR-036 A): one wait instead of two in a row.
+        const online = !useSettingsStore.getState().isOfflineMode;
+        const earlyDeezer = online && routeName ? getDeezerArtistId(routeName).catch(() => null) : null;
+        // Musonic Server ranks the popular songs itself (ADR-036 B): asked alongside the artist.
+        const serverTop = (artist: string) => (online && musonic ? getServerTopSongs(artist, RANKING) : Promise.resolve(null));
+        const earlyTop = routeName ? serverTop(routeName) : null;
         if (onServer) {
           const res = await subsonicGet<any>('getArtist.view', {id});
           const artist = res.artist || {};
@@ -151,12 +161,19 @@ export default function ArtistDetailScreen() {
         // Offline, only the library.
         if (useSettingsStore.getState().isOfflineMode) { setPopular(local); return; }
         getArtistImage(artistName, true).then(url => { if (!cancelled && url) setPhoto(url); }).catch(() => {});
-        const deezerId = await getDeezerArtistId(artistName).catch(() => null);
+        const top = await (earlyTop && artistName === routeName ? earlyTop : serverTop(artistName));
+        if (cancelled) return;
+        if (top?.ranked) {
+          setPopular(top.songs.map(song => ({song, online: isOnlineId(song.id)})));
+          setLoading(false);
+        }
+        const deezerId = await (earlyDeezer && artistName === routeName ? earlyDeezer : getDeezerArtistId(artistName).catch(() => null));
         if (cancelled) return;
         setOnlineArtist(deezerId);
         if (deezerId) getDeezerRelatedArtists(deezerId, 10).then(list => { if (!cancelled) setSimilar(list); }).catch(() => {});
         // The real ranking (as on streaming services), each song played from the library copy
         // when there is one; the library alone when the online one does not answer.
+        if (top?.ranked) return;
         const ranking = deezerId ? await getDeezerArtistTopTracks(deezerId, RANKING).catch(() => [] as DeezerTrack[]) : [];
         if (cancelled) return;
         const songs = librarySongs.length ? librarySongs : await artistSongs(artistAlbums);
@@ -171,7 +188,7 @@ export default function ArtistDetailScreen() {
       }
     })();
     return () => { cancelled = true; };
-  }, [routeId, routeName, attempt]);
+  }, [routeId, routeName, attempt, musonic]);
 
   const tracks = useMemo(() => popular.map(p => toTrack(p.song)), [popular]);
   const source = useMemo(() => ({type: 'artist' as const, id: serverId ?? name, name}), [serverId, name]);

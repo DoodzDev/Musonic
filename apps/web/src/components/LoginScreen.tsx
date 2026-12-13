@@ -31,6 +31,8 @@ interface Props {
   onLogin: (session: SubsonicSession, remember: boolean) => void;
   /** The account the server refused, and why. */
   refused?: { reason: AuthProblemReason; username: string } | null;
+  /** "Add an account": back to the account already signed in. */
+  onCancel?: () => void;
 }
 
 const t = tr.login;
@@ -43,7 +45,7 @@ function deviceName(): string {
   return `Musonic Web · ${browser}${os ? ` (${os})` : ''}`;
 }
 
-export function LoginScreen({ onLogin, refused }: Props) {
+export function LoginScreen({ onLogin, refused, onCancel }: Props) {
   const [server, setServer] = useState(loadLastServer);
   const [username, setUsername] = useState(refused?.username ?? '');
   const [password, setPassword] = useState('');
@@ -97,6 +99,11 @@ export function LoginScreen({ onLogin, refused }: Props) {
           <h1>Musonic</h1>
           <p>{t.tagline}</p>
         </div>
+        {onCancel && (
+          <button type="button" className="btn-quiet login-cancel" onClick={onCancel}>
+            {tr.common.cancel}
+          </button>
+        )}
 
         <form className="login-form" onSubmit={submit}>
           <label className="field-label">

@@ -240,6 +240,7 @@ export const t = {
 
   // ─── Library ───────────────────────────────────────────────────────────────
   library: {
+    byGenre: 'Jouer par genre',
     title: 'Bibliothèque',
     sortTitle: 'Trier par',
     emptyState: 'Aucun élément',
@@ -434,6 +435,8 @@ export const t = {
     downloadRemoved: 'Téléchargement supprimé',
     addToPlaylist: 'Ajouter à la playlist',
     removeFromPlaylist: 'Supprimer de cette playlist',
+    playNext: 'Lire ensuite',
+    willPlayNext: 'Sera lu ensuite',
     addToQueue: "Ajouter à la file d'attente",
     goToAlbum: "Accéder à l'album",
     goToArtist: "Accéder à l'artiste",
