@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **The player opens over plain HTTP again**: on a server reached by its IP address without HTTPS (a LAN or Tailscale address, for example), the player crashed right after login with "Something went wrong while displaying this" ([#15](https://github.com/DoodzDev/Musonic/issues/15)).
+
 ### Changed
 - **The Search page suggests new artists, as the app**: "For you", two "In the same style as …" and "Artists to discover", artists like the ones you listen to, never them, a new pick on every visit ("Another pick"). Magic Mixes stay on the Home page; the Browse tiles left the Search page. With Musonic Server 1.8 or later.
 

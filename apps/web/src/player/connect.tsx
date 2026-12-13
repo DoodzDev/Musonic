@@ -7,7 +7,7 @@
  *   devices, what plays elsewhere, remote control and transfer (« Listen on »).
  *   Its name and « plays alone » are kept in this browser.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.0.1
  * @license CC-BY-NC-4.0
  */
 
@@ -15,6 +15,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import {
   ConnectClient,
   activeElsewhere,
+  createSalt,
   positionOf,
   shouldYield,
   type Command,
@@ -64,7 +65,9 @@ function deviceId(): string {
     // A new id for this visit.
   }
   if (!id) {
-    id = `web-${crypto.randomUUID().slice(0, 12)}`;
+    // Not crypto.randomUUID(): browsers only offer it on HTTPS or localhost, and a
+    // server opened over plain HTTP on its IP address made the whole player crash (#15).
+    id = `web-${createSalt(6)}`;
     try {
       sessionStorage.setItem(ID_KEY, id);
     } catch {
