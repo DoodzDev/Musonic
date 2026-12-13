@@ -4,7 +4,7 @@
  *   authentication). An account the server refuses (key revoked, suspended,
  *   password changed) is reported through `onAuthProblem`.
  * @author DoodzProg
- * @version 0.9.0
+ * @version 0.10.0
  * @license CC-BY-NC-4.0
  */
 
@@ -436,6 +436,14 @@ export class SubsonicClient {
   /** `maxBitRate` (kbit/s): the server transcodes down to it; 0 or none: the file as it is. */
   streamUrl(id: string, maxBitRate?: number): string {
     return this.buildUrl('stream', maxBitRate ? { id, maxBitRate } : { id });
+  }
+
+  /**
+   * Musonic Server: opens an online song ahead of its turn (`getMusonicPrepare`), so `stream`
+   * with the same `maxBitRate` starts it at once.
+   */
+  async prepareStream(id: string, maxBitRate?: number): Promise<void> {
+    await this.request('getMusonicPrepare', maxBitRate ? { id, maxBitRate } : { id });
   }
 
   /** Cover image URL. Contains the token: keep it in memory only. */

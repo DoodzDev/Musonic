@@ -22,7 +22,8 @@ pub fn open_subsonic_extensions() -> Reply {
             // version 6: radios (`getMusonicRadio`).
             // version 7: discovery shelves (`getMusonicDiscover`).
             // version 8: an artist's top songs, ranked online by the server (`getMusonicTopSongs`).
-            { "name": "musonicServer", "versions": [1, 2, 3, 4, 5, 6, 7, 8] },
+            // version 9: an online song opened ahead of its turn (`getMusonicPrepare`).
+            { "name": "musonicServer", "versions": [1, 2, 3, 4, 5, 6, 7, 8, 9] },
         ]),
     ))
 }

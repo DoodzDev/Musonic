@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **"Next" starts an online song at once.** With Musonic Server 1.10 or later, the next song of the queue is prepared on the server as soon as a song starts, so skipping to it no longer waits for the online catalog.
 - **"⋯" on the song playing**, in the full player (top right on a phone, next to ♥ and + on a computer) and in the player bar: its whole menu, as in the app — start a radio, play next, add to the queue, add to a playlist, like, go to the album or the artist, and the sleep timer. Going to the album or the artist closes the full player, as in the app.
 - **The queue works as the app's**: Shuffle, Repeat and Autoplay tiles under the current track; "Edit" (beside "Up next") selects tracks to play them next or remove them, or clears the queue, with "Undo" in the toast.
 - **"⋯" on a playlist page, as the app's playlist sheet**: edit the playlist, change its cover (an image from the computer or phone, kept in this browser as the app keeps it on the phone, shown everywhere the playlist appears; "Reset the cover" puts the server's back), add it to the queue or to another playlist, delete it. Edit and Delete left the row of buttons for it.

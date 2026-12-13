@@ -24,7 +24,7 @@
  *   - After a stream network error the engine asks the server itself until
  *     it answers again: the app's ping loop does not run without a screen.
  * @author DoodzProg
- * @version 1.4.0
+ * @version 1.5.0
  * @license CC-BY-NC-4.0
  */
 import TrackPlayer, {RepeatMode as NativeRepeat} from '../player';
@@ -33,7 +33,7 @@ import {useSettingsStore} from '../../store/settingsStore';
 import {useDownloadStore} from '../../store/downloadStore';
 import {describePlay, useRecentPlaysStore} from '../../store/recentPlaysStore';
 import {AppState} from 'react-native';
-import {configureClient, getActiveServer, getCoverArtUrl, getStreamUrl} from '../../api/client';
+import {configureClient, getActiveServer, getCoverArtUrl, getStreamUrl, prepareStream} from '../../api/client';
 import {getT} from '../../i18n';
 import {toast} from '../../components/ui/Toast';
 import {isServerReachable} from '../connectivityService';
@@ -375,6 +375,25 @@ function afterChange(magicNeeded = false): void {
   if (magicNeeded && modes().shuffle === 'magic' && !Q.radioSeed(state)) scheduleMagic();
   scheduleRadio();
   scheduleAutoplay();
+  prepareUpcoming();
+}
+
+/** The last song asked to be prepared: each one once. */
+let prepared: string | null = null;
+
+/**
+ * Musonic Server opens the next song ahead (an online one is found and its first audio put on
+ * disk), so "next" starts it at once. Not for a downloaded song, offline, or another server.
+ */
+function prepareUpcoming(): void {
+  const next = nativeOrder()[0];
+  if (!next || isOffline()) return;
+  const id = String(next.id);
+  if (id === prepared || useDownloadStore.getState().getLocalPath(id)) return;
+  const s = useSettingsStore.getState();
+  if (!s.servers.find(server => server.id === s.activeServerId)?.apiKey) return;
+  prepared = id;
+  prepareStream(id);
 }
 
 function nativeRepeat(mode: RepeatModeUI): NativeRepeat {
@@ -666,6 +685,7 @@ export const playbackEngine = {
       for (const t of [...tracks].reverse()) state = Q.playNextTrack(state, entry(t));
       await syncAfterAdd();
       publish();
+      prepareUpcoming();
     });
   },
 
@@ -716,6 +736,7 @@ export const playbackEngine = {
         await native(TrackPlayer.remove([1 + from]));
         await native(TrackPlayer.add([toRNTPTrack(after[to])], 1 + to));
       }
+      prepareUpcoming();
     });
   },
 

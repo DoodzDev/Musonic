@@ -7,7 +7,7 @@
  *   Requests carry the account's device key on Musonic Server, else its fixed
  *   token (ADR-021); an account the server refuses is sent back to sign in.
  * @author DoodzProg
- * @version 1.7.0
+ * @version 1.8.0
  * @license CC-BY-NC-4.0
  */
 import {coverSize} from './coverSize';
@@ -91,6 +91,18 @@ export function getStreamUrl(songId: string, options?: {original?: boolean}): st
   // Navidrome transcodes down to this bitrate; files already below it are sent as is.
   if (quality > 0) p.set('maxBitRate', String(quality));
   return `${base}/rest/stream.view?${p.toString()}`;
+}
+
+/**
+ * Musonic Server opens an online song ahead of its turn (`getMusonicPrepare`), so it starts at
+ * once when played. Same quality as {@link getStreamUrl}, so the play finds it. A hint: errors
+ * are ignored.
+ */
+export function prepareStream(songId: string): void {
+  const quality = streamQuality();
+  const params: Record<string, string> = {id: songId};
+  if (quality > 0) params.maxBitRate = String(quality);
+  subsonicGet('getMusonicPrepare.view', params).catch(() => {});
 }
 
 /**

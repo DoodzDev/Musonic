@@ -15,7 +15,7 @@
  *   position, or paused. Components read the controls with `useTransport`
  *   (transport.ts).
  * @author DoodzProg
- * @version 0.6.0
+ * @version 0.7.0
  * @license CC-BY-NC-4.0
  */
 
@@ -25,6 +25,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Synt
 import { crossfadeLength } from '@musonic/core';
 import { entryKey, peekNext } from '@musonic/core/playback';
 import { useApp } from '../context/AppContext.tsx';
+import { useMusonicServer } from '../lib/musonicApi.ts';
 import { equalPowerCurve, getCrossfade } from './crossfade.ts';
 import { usePlayer, type WebTrack } from './PlayerContext.tsx';
 import { onSeekRequest, publishPosition, takeStartAt, takeStartPaused } from './position.ts';
@@ -66,7 +67,8 @@ function readVolume(): number {
 }
 
 export function AudioEngine({ children }: { children: ReactNode }) {
-  const { client } = useApp();
+  const { client, session } = useApp();
+  const musonic = useMusonicServer(session);
   const player = usePlayer();
   const { current: song, setPlaying } = player;
   const deckA = useRef<HTMLAudioElement>(null);
@@ -336,6 +338,13 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     if (f && (!next || entryKey(next) !== f.next)) cancelFade();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player.queue, player.modes]);
+
+  // Musonic Server opens the next song ahead (an online one is found and its first audio put on disk), so "next" starts it at once.
+  const upcoming = peekNext(player.queue, player.modes);
+  const upcomingId = upcoming && !isEpisode(upcoming.id) && !offlineAudioUrl(upcoming.id) ? upcoming.id : null;
+  useEffect(() => {
+    if (musonic && upcomingId) client.prepareStream(upcomingId, streamQuality.get()).catch(() => {});
+  }, [musonic, upcomingId, client]);
 
   useEffect(() => onSeekRequest((s) => latest.current.transport.seek(s)), []);
 

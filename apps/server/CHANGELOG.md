@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **`getMusonicTopSongs?artist=&count=`** (`musonicServer` extension version 8): an artist's top songs as `getTopSongs` gives them (the online ranking, each song the library holds played from its copy) and `ranked`, whether the online ranking answered. The app's search and artist page take an artist's hits from it in one request instead of asking the online catalog themselves from the phone (ADR-036 B).
+- **`getMusonicPrepare?id=&maxBitRate=`** (`musonicServer` extension version 9): a client names the song it will most likely play next; for an online one the server finds it with its providers (any of them: an extension, OctoFiesta, a relay) and puts its first audio on disk in the background, so "next" starts it at once instead of waiting for the provider (measured on the production server: 180-580 ms → about the network round trip). Only the first 128 KiB, so a song prepared and never played costs little. Nothing for a song with a file. The app and Musonic Web call it for the next song of the queue.
 
 ## [1.8.0] - 2026-12-12
 

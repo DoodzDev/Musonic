@@ -18,7 +18,7 @@ use axum::{
 };
 use lofty::{file::TaggedFileExt, picture::PictureType, probe::Probe};
 use rusqlite::OptionalExtension;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use tokio_util::io::ReaderStream;
@@ -438,6 +438,44 @@ pub async fn stream(ctx: &Ctx, download: bool) -> Result<Response, ApiError> {
 }
 
 // Tracks without a file -------------------------------------------------------------------
+
+/// Online songs being prepared at once, server-wide; more are skipped (a prepare is a hint).
+static PREPARE_SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+
+/// `getMusonicPrepare?id=&maxBitRate=`: a client says which song it will most likely ask next
+/// (the next one in its queue). For an online song, the server finds it with its providers and
+/// puts its first audio on disk in the background, so `stream` with the same `maxBitRate`
+/// starts it at once. Answers at once. Nothing for a song with a file, an episode or a user
+/// without the online catalog.
+pub async fn musonic_prepare(ctx: &Ctx) -> Reply {
+    let id = ctx.params.require("id")?.to_owned();
+    if id.starts_with(crate::ids::EPISODE_PREFIX) || !ctx.limits().await.can_online {
+        return Ok(Map::new());
+    }
+    let id = online::resolve_tracks(ctx, vec![id]).await?.remove(0);
+    match audio_file(ctx, &id).await {
+        Err(e) if e.code == Code::NotFound => {}
+        _ => return Ok(Map::new()),
+    }
+    let Ok(permit) = PREPARE_SLOTS.try_acquire() else {
+        return Ok(Map::new());
+    };
+    let remote = ctx.state.remote();
+    let wanted = crate::remote::wanted_quality(ctx.max_bit_rate().await);
+    tokio::spawn(async move {
+        let _permit = permit;
+        match crate::remote::open(&remote, &id, wanted, false).await {
+            Ok(Some((session, _))) => {
+                if let Err(e) = session.warm().await {
+                    tracing::debug!(track = %id, "prepare: {e:#}");
+                }
+            }
+            Ok(None) => {}
+            Err(e) => tracing::debug!(track = %id, "prepare: {e:#}"),
+        }
+    });
+    Ok(Map::new())
+}
 
 /// Serves a provider's stream, with HTTP ranges like a file.
 async fn remote_stream(ctx: &Ctx, id: &str, download: bool) -> Result<Response, ApiError> {

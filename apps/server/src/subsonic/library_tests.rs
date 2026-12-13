@@ -3577,3 +3577,64 @@ async fn musonic_top_songs_say_whether_the_online_ranking_answered() {
             .all(|s| !s["id"].as_str().unwrap().starts_with("dz-"))
     );
 }
+
+/// Counts the songs it opens; serves a WAV file for any Deezer track.
+struct CountingFiles(Arc<std::sync::atomic::AtomicUsize>);
+
+#[async_trait::async_trait]
+impl crate::providers::AudioProvider for CountingFiles {
+    fn id(&self) -> &'static str {
+        "counting-files"
+    }
+
+    fn namespace(&self) -> Option<&'static str> {
+        Some("deezer")
+    }
+
+    async fn open(
+        &self,
+        track: &crate::providers::TrackQuery,
+        wanted: crate::providers::Quality,
+    ) -> anyhow::Result<Option<crate::providers::RemoteAudio>> {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        DeezerFiles { fail: None }.open(track, wanted).await
+    }
+}
+
+#[tokio::test]
+async fn a_prepared_online_song_is_opened_once_and_streamed_from_there() {
+    let (dz, _) = fake_deezer().await;
+    let mut lib = library_with("musonic-prepare", Some(dz)).await;
+    let opens = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    lib.st.providers = chain(vec![Arc::new(CountingFiles(opens.clone()))]);
+    lib.app = router(lib.st.clone());
+
+    let answer = lib.get("getMusonicPrepare?id=dz-track-1002").await;
+    assert_eq!(answer["status"], "ok");
+    for _ in 0..100 {
+        if opens.load(std::sync::atomic::Ordering::SeqCst) == 1 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(
+        opens.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "opened ahead"
+    );
+
+    let (status, _, body) = get_range(&lib, "dz-track-1002", Some("bytes=0-9")).await;
+    assert_eq!(status, StatusCode::PARTIAL_CONTENT);
+    assert_eq!(body, crate::testing::wav()[..10]);
+    assert_eq!(
+        opens.load(std::sync::atomic::Ordering::SeqCst),
+        1,
+        "the play takes the prepared song, without asking the provider again"
+    );
+
+    // A podcast episode or a missing id: nothing to prepare, still an answer.
+    assert_eq!(
+        lib.get("getMusonicPrepare?id=ep-unknown").await["status"],
+        "ok"
+    );
+}
