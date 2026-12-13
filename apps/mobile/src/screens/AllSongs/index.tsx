@@ -53,6 +53,7 @@ import {colors, radii, spacing} from '../../theme';
 import {useT} from '../../i18n';
 import type {SubsonicSong} from '../../api/types';
 import {buildRows, headerIndex, sortSongs, INDEX_LETTERS, type Row} from './allSongsModel';
+import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 
 const FULL_LIBRARY_PAGE_SIZE = 500;
 const FULL_LIBRARY_MAX_PAGES = 10;
@@ -183,7 +184,7 @@ export default function AllSongsScreen() {
   const sort = useSettingsStore(s => s.allSongsSortMode);
   const setSort = useSettingsStore(s => s.setAllSongsSortMode);
   const downloads = useDownloadStore(s => s.downloads);
-  const activeDownloads = useDownloadStore(s => s.activeDownloads);
+  const activeDownloads = useDownloadStatuses();
   const active = useActiveTrack();
   const {state} = usePlaybackState();
 

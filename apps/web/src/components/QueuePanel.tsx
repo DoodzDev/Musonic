@@ -6,8 +6,11 @@
  *   place (ADR-009 D5, as the app); each track to come can be removed or
  *   dragged to another place (a track dropped among "added by you" becomes one
  *   of them, like on mobile). On a phone, dragged by its handle with a finger.
+ *   As in the app: three mode tiles (Shuffle, Repeat, Autoplay) under the
+ *   current track, and "Edit" to select tracks (play them next, remove them)
+ *   or clear everything, with Undo in a toast.
  * @author DoodzProg
- * @version 0.3.0
+ * @version 0.4.0
  * @license CC-BY-NC-4.0
  */
 
@@ -21,6 +24,10 @@ import { CloseIcon } from './icons/CloseIcon.tsx';
 import { DragHandleIcon } from './icons/DragHandleIcon.tsx';
 import { useIsPhone } from '../hooks/useIsPhone.ts';
 import { SparkleIcon } from './icons/SparkleIcon.tsx';
+import { ShuffleIcon } from './icons/ShuffleIcon.tsx';
+import { RepeatIcon } from './icons/RepeatIcon.tsx';
+import { InfinityIcon } from './icons/InfinityIcon.tsx';
+import { toast } from '../lib/toast.ts';
 
 const t = tr.queue;
 
@@ -126,7 +133,29 @@ function useTouchDrag(move: (key: string, over: string, after: boolean) => void,
   return { start, offset };
 }
 
-function Row({ track, current, drag, setDrag, touch }: { track: WebTrack; current?: boolean } & Partial<DragProps>) {
+/** The app's selection circle: hollow, or filled with the accent and a check. */
+function SelectCircle({ selected }: { selected: boolean }) {
+  return (
+    <svg className="queue-select" width={22} height={22} viewBox="0 0 24 24" aria-hidden="true">
+      {selected ? (
+        <>
+          <circle cx={12} cy={12} r={12} fill="var(--accent)" />
+          <path d="M7 12.5l3.5 3.5L17.5 8.5" stroke="#000" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </>
+      ) : (
+        <circle cx={12} cy={12} r={11.25} stroke="rgba(255,255,255,0.45)" strokeWidth={1.5} fill="none" />
+      )}
+    </svg>
+  );
+}
+
+/** "Edit" mode: a click selects the track instead of playing it. */
+interface Selection {
+  selected: Set<string>;
+  toggle: (key: string) => void;
+}
+
+function Row({ track, current, drag, setDrag, touch, selection }: { track: WebTrack; current?: boolean; selection?: Selection } & Partial<DragProps>) {
   const { jumpTo, remove, move, playing } = usePlayer();
   const key = entryKey(track);
   const draggable = !current && !!setDrag && !touch;
@@ -160,7 +189,18 @@ function Row({ track, current, drag, setDrag, touch }: { track: WebTrack; curren
         setDrag?.(null);
       }}
       onDragEnd={() => setDrag?.(null)}>
-      <button type="button" className="queue-play" onClick={() => !current && jumpTo(key)} disabled={current} aria-label={`${t.play} ${track.title}`}>
+      <button
+        type="button"
+        className="queue-play"
+        onClick={() => {
+          if (current) return;
+          if (selection) selection.toggle(key);
+          else jumpTo(key);
+        }}
+        disabled={current}
+        aria-pressed={selection && !current ? selection.selected.has(key) : undefined}
+        aria-label={selection && !current ? t.select(track.title) : `${t.play} ${track.title}`}>
+        {selection && !current && <SelectCircle selected={selection.selected.has(key)} />}
         <Cover coverArt={track.coverArt} size={40} className="cover-40" />
         <span className="item-text">
           <span className={'item-title' + (current ? ' is-playing' : '')}>{track.title}</span>
@@ -173,7 +213,7 @@ function Row({ track, current, drag, setDrag, touch }: { track: WebTrack; curren
         </span>
         {current && <Equalizer playing={playing} label={tr.table.nowPlaying} />}
       </button>
-      {!current && (
+      {!current && !selection && (
         <button type="button" className="icon-btn queue-remove" onClick={() => remove(key)} aria-label={`${t.remove} ${track.title}`} title={t.remove}>
           <CloseIcon size={16} />
         </button>
@@ -193,7 +233,7 @@ function Row({ track, current, drag, setDrag, touch }: { track: WebTrack; curren
   );
 }
 
-function Section({ title, tracks, action, drag, setDrag, touch }: { title: string; tracks: WebTrack[]; action?: React.ReactNode } & DragProps) {
+function Section({ title, tracks, action, drag, setDrag, touch, selection }: { title: string; tracks: WebTrack[]; action?: React.ReactNode; selection?: Selection } & DragProps) {
   if (tracks.length === 0) return null;
   return (
     <section className="queue-section">
@@ -202,20 +242,75 @@ function Section({ title, tracks, action, drag, setDrag, touch }: { title: strin
         {action}
       </div>
       <ul className="queue-list">
-        {tracks.map((track) => <Row key={entryKey(track)} track={track} drag={drag} setDrag={setDrag} touch={touch} />)}
+        {tracks.map((track) => <Row key={entryKey(track)} track={track} drag={drag} setDrag={setDrag} touch={touch} selection={selection} />)}
       </ul>
     </section>
   );
 }
 
+/** Shuffle, Repeat and Autoplay, as the app's tiles under the current track. */
+function ModeTiles() {
+  const { modes, cycleShuffle, cycleRepeat, autoplay, setAutoplay } = usePlayer();
+  const tile = (label: string, active: boolean, onClick: () => void, icon: React.ReactNode, state: string) => (
+    <button type="button" className={'queue-tile' + (active ? ' is-active' : '')} onClick={onClick} aria-pressed={active} title={state}>
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+  return (
+    <div className="queue-tiles">
+      {tile(t.shuffleTile, modes.shuffle !== 'off', cycleShuffle, <ShuffleIcon mode={modes.shuffle} size={18} />, tr.player.shuffle[modes.shuffle])}
+      {tile(t.repeatTile, modes.repeat !== 'none', cycleRepeat, <RepeatIcon mode={modes.repeat} size={18} />, tr.player.repeat[modes.repeat])}
+      {tile(t.autoplayTile, autoplay, () => setAutoplay(!autoplay), <InfinityIcon size={18} />, t.autoplayTile)}
+    </div>
+  );
+}
+
 export function QueuePanel() {
-  const { queue, current, clearQueue, setPanel, move } = usePlayer();
+  const { queue, current, clearQueue, undoClear, removeMany, moveToTop, setPanel, move } = usePlayer();
   const phone = useIsPhone();
   const empty = !current && queue.userQueue.length + queue.upcoming.length + queue.autoplay.length === 0;
   const hasUpcoming = queue.userQueue.length + queue.upcoming.length + queue.autoplay.length > 0;
   const [drag, setDrag] = useState<Drag | null>(null);
   const touchDrag = useTouchDrag(move, setDrag);
   const dnd = { drag, setDrag, touch: phone ? touchDrag : undefined };
+  const [editingAsked, setEditing] = useState(false);
+  // Nothing left to edit: the mode ends by itself.
+  const editing = editingAsked && hasUpcoming;
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const selection: Selection | undefined = editing
+    ? {
+        selected,
+        toggle: (key) =>
+          setSelected((prev) => {
+            const next = new Set(prev);
+            if (next.has(key)) next.delete(key);
+            else next.add(key);
+            return next;
+          }),
+      }
+    : undefined;
+  const stopEditing = () => {
+    setEditing(false);
+    setSelected(new Set());
+  };
+  // A selected track that played or left the queue is no longer selected.
+  const keys = new Set([...queue.userQueue, ...queue.upcoming, ...queue.autoplay].map(entryKey));
+  const chosen = [...selected].filter((k) => keys.has(k));
+
+  // "Edit" sits by the first list to come, as in the app (beside "Up next").
+  const editButton = (
+    <button type="button" className={'queue-edit' + (editing ? ' is-on' : '')} onClick={() => (editing ? stopEditing() : setEditing(true))}>
+      {editing ? t.done : t.modify}
+    </button>
+  );
+  const firstZone = queue.userQueue.length > 0 ? 'user' : queue.upcoming.length > 0 ? 'next' : 'auto';
+
+  function clearAll() {
+    clearQueue();
+    stopEditing();
+    toast(t.cleared, { label: t.undo, run: undoClear });
+  }
 
   return (
     <div className="queue" aria-label={t.title}>
@@ -234,16 +329,28 @@ export function QueuePanel() {
             <section className="queue-section">
               <h3 className="section-label">{t.nowPlaying}</h3>
               <ul className="queue-list"><Row track={current} current /></ul>
+              <ModeTiles />
             </section>
           )}
-          <Section
-            title={t.addedByYou}
-            tracks={queue.userQueue}
-            {...dnd}
-            action={hasUpcoming ? <button type="button" className="queue-clear" onClick={clearQueue}>{t.clear}</button> : undefined}
-          />
-          <Section title={t.next} tracks={queue.upcoming} {...dnd} action={queue.userQueue.length === 0 && hasUpcoming ? <button type="button" className="queue-clear" onClick={clearQueue}>{t.clear}</button> : undefined} />
-          <Section title={t.autoplay} tracks={queue.autoplay} {...dnd} />
+          <Section title={t.addedByYou} tracks={queue.userQueue} {...dnd} selection={selection} action={firstZone === 'user' ? editButton : undefined} />
+          <Section title={t.next} tracks={queue.upcoming} {...dnd} selection={selection} action={firstZone === 'next' ? editButton : undefined} />
+          <Section title={t.autoplay} tracks={queue.autoplay} {...dnd} selection={selection} action={firstZone === 'auto' ? editButton : undefined} />
+          {editing && (
+            <div className="queue-actions">
+              {chosen.length > 0 ? (
+                <>
+                  <button type="button" className="queue-action" onClick={() => { moveToTop(chosen); stopEditing(); }}>
+                    {t.playNext}
+                  </button>
+                  <button type="button" className="queue-action is-danger" onClick={() => { removeMany(chosen); stopEditing(); }}>
+                    {t.removeCount(chosen.length)}
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="queue-action is-danger" onClick={clearAll}>{t.clear}</button>
+              )}
+            </div>
+          )}
         </>
       )}
     </div>

@@ -27,6 +27,7 @@ import { usePlayer } from '../player/PlayerContext.tsx';
 import { usePosition } from '../player/position.ts';
 import { useTransport } from '../player/transport.ts';
 import { Slider } from './Slider.tsx';
+import { alwaysPrevious, magicShuffle, startTab, streamQuality, waveform, type StartTab, type StreamQuality } from '../player/prefs.ts';
 
 const t = tr.settings;
 // Each language is named in itself, so it can be found whatever the current one.
@@ -215,6 +216,90 @@ function TimeChoice() {
   );
 }
 
+/** An on/off setting, its explanation behind the circled "i" (as the app's rows). */
+function Toggle({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="setting-switch">
+      <span className="label-with-info">{label} <InfoTip text={hint} label={label} /></span>
+      <input type="checkbox" role="switch" aria-checked={on} checked={on} onChange={(e) => onChange(e.target.checked)} />
+    </label>
+  );
+}
+
+/** A choice among a few, as chips. */
+function Choice<T extends string | number>({ id, label, hint, value, options, onChange }: {
+  id: string;
+  label: string;
+  hint?: string;
+  value: T;
+  options: { value: T; name: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <>
+      <span className="label-with-info"><span id={id}>{label}</span>{hint && <> <InfoTip text={hint} label={label} /></>}</span>
+      <div className="chips" role="radiogroup" aria-labelledby={id}>
+        {options.map((o) => (
+          <button key={String(o.value)} type="button" role="radio" aria-checked={value === o.value} className={'chip' + (value === o.value ? ' is-on' : '')} onClick={() => onChange(o.value)}>
+            {o.name}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** The app's playback settings: autoplay, Magic shuffle, previous, progress style, quality, start tab. */
+function MoreSettings() {
+  const { autoplay, setAutoplay } = usePlayer();
+  const magic = magicShuffle.use();
+  const previous = alwaysPrevious.use();
+  const wave = waveform.use();
+  const quality = streamQuality.use();
+  const tab = startTab.use();
+  const q = t.qualities;
+  return (
+    <>
+      <Toggle label={t.autoplay} hint={t.autoplayHint} on={autoplay} onChange={setAutoplay} />
+      <Toggle label={t.magicShuffle} hint={t.magicShuffleHint} on={magic} onChange={magicShuffle.set} />
+      <Toggle label={t.alwaysPrevious} hint={t.alwaysPreviousHint} on={previous} onChange={alwaysPrevious.set} />
+      <Choice<'classic' | 'wave'>
+        id="setting-progress"
+        label={t.progress}
+        hint={t.progressHint}
+        value={wave ? 'wave' : 'classic'}
+        options={[{ value: 'classic', name: t.progressClassic }, { value: 'wave', name: t.progressWave }]}
+        onChange={(v) => waveform.set(v === 'wave')}
+      />
+      <Choice<StreamQuality>
+        id="setting-quality"
+        label={t.quality}
+        hint={[t.qualityHint, q.original, q.high, q.medium, q.low].join(' ')}
+        value={quality}
+        options={[
+          { value: 0, name: t.qualityOriginal },
+          { value: 320, name: '320 kbit/s' },
+          { value: 192, name: '192 kbit/s' },
+          { value: 128, name: '128 kbit/s' },
+        ]}
+        onChange={streamQuality.set}
+      />
+      <Choice<StartTab>
+        id="setting-start"
+        label={t.startTab}
+        hint={t.startTabHint}
+        value={tab}
+        options={[
+          { value: 'home', name: tr.nav.home },
+          { value: 'search', name: tr.nav.search },
+          { value: 'library', name: tr.nav.library },
+        ]}
+        onChange={startTab.set}
+      />
+    </>
+  );
+}
+
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const crossfade = useCrossfade();
   const crossfadeText = crossfade > 0 ? t.crossfadeSeconds(crossfade) : t.crossfadeOff;
@@ -248,6 +333,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             <span className="setting-value" aria-hidden="true">{crossfadeText}</span>
           </div>
           <TimeChoice />
+          <MoreSettings />
         </div>
         <div className="setting">
           <span className="setting-label label-with-info"><span id="setting-language">{t.language}</span> <InfoTip text={t.languageHint} label={t.language} /></span>

@@ -42,6 +42,7 @@ import {usePlayButton} from '../../hooks/usePlayButton';
 import {colors, radii} from '../../theme';
 import {useT} from '../../i18n';
 import type {SubsonicSong} from '../../api/types';
+import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 
 /** `browse`: the genre page (all its songs) rather than a Magic Mix. */
 export type MixDetailParams = {genre: string; songs?: SongLike[]; covers?: string[]; browse?: boolean};
@@ -107,7 +108,7 @@ export default function MixDetailScreen() {
   const toggleShuffle = usePlayerStore(s => s.toggleShuffle);
   const shuffleMode = usePlayerStore(s => s.shuffleMode);
   const downloads = useDownloadStore(s => s.downloads);
-  const active_downloads = useDownloadStore(s => s.activeDownloads);
+  const active_downloads = useDownloadStatuses();
 
   const playAll = useCallback(() => { playFromList(source, tracks); }, [tracks]); // eslint-disable-line react-hooks/exhaustive-deps
   // Pauses / resumes when the current track belongs to this mix.

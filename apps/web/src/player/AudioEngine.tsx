@@ -19,6 +19,8 @@
  * @license CC-BY-NC-4.0
  */
 
+import { offlineAudioUrl } from '../lib/offline.ts';
+import { streamQuality } from './prefs.ts';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import { crossfadeLength } from '@musonic/core';
 import { entryKey, peekNext } from '@musonic/core/playback';
@@ -153,7 +155,7 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     const el = deck(other());
     if (!el) return;
     el.crossOrigin = 'anonymous';
-    el.src = client.streamUrl(next.id);
+    el.src = offlineAudioUrl(next.id) ?? client.streamUrl(next.id, streamQuality.get());
     el.playbackRate = 1;
     rampGain(other(), true, seconds);
     rampGain(active.current, false, seconds);
@@ -219,7 +221,7 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     savedAt.current = pendingSeek.current;
     // CORS only for Web Audio (crossfade): set before the address, as the request depends on it.
     el.crossOrigin = mixer.current || getCrossfade() > 0 ? 'anonymous' : null;
-    el.src = client.streamUrl(song.id);
+    el.src = offlineAudioUrl(song.id) ?? client.streamUrl(song.id, streamQuality.get());
     el.playbackRate = isEpisode(song.id) ? speed : 1;
     connectMixer();
     if (takeStartPaused()) {

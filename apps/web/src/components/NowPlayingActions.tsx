@@ -17,6 +17,8 @@ import { PlaylistPicker } from './PlaylistPicker.tsx';
 import { CheckCircleGreenIcon } from './icons/CheckCircleGreenIcon.tsx';
 import { HeartIcon } from './icons/HeartIcon.tsx';
 import { PlusCircleIcon } from './icons/PlusCircleIcon.tsx';
+import { DotsHorizontalIcon } from './icons/DotsHorizontalIcon.tsx';
+import { TrackMenu } from './TrackMenu.tsx';
 
 interface Props {
   song: Song | undefined;
@@ -49,6 +51,30 @@ export function NowPlayingActions({ song, size = 18, className = 'icon-btn' }: P
         {inPlaylist ? <CheckCircleGreenIcon size={size} /> : <PlusCircleIcon size={size} />}
       </button>
       {picker && song && <PlaylistPicker song={song} onClose={() => setPicker(false)} />}
+    </>
+  );
+}
+
+/** "⋯" of the song playing: its whole menu (radio, queue, album, artist, sleep timer…), as the
+ *  app's full player has it. Opens under the button (a sheet along the bottom on a phone). */
+export function NowPlayingMore({ song, size = 18, className = 'icon-btn' }: Props) {
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        className={className}
+        disabled={!song}
+        aria-haspopup="menu"
+        aria-label={tr.trackMenu.more}
+        title={tr.trackMenu.more}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setAt({ x: r.left, y: r.bottom + 4 });
+        }}>
+        <DotsHorizontalIcon size={size} />
+      </button>
+      {at && song && <TrackMenu target={{ song, nowPlaying: true, x: at.x, y: at.y }} onClose={() => setAt(null)} />}
     </>
   );
 }

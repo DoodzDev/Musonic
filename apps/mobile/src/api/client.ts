@@ -10,6 +10,7 @@
  * @version 1.7.0
  * @license CC-BY-NC-4.0
  */
+import {coverSize} from './coverSize';
 import {useSettingsStore, type AuthProblem, type Server} from '../store/settingsStore';
 import {isOnMobileData, phoneHasNetwork} from '../services/network';
 import {useNetworkStore} from '../store/networkStore';
@@ -104,7 +105,7 @@ export function getCoverArtUrl(id: string, size = 300): string {
 export function getRemoteCoverArtUrl(id: string, size = 300): string {
   if (!_server) throw new Error('No server configured');
   const base = _server.url.replace(/\/$/, '');
-  const p = new URLSearchParams({id, size: String(size), ...authParams(_server), v: '1.16.1', c: 'Musonic'});
+  const p = new URLSearchParams({id, size: String(coverSize(size)), ...authParams(_server), v: '1.16.1', c: 'Musonic'});
   return `${base}/rest/getCoverArt.view?${p.toString()}`;
 }
 

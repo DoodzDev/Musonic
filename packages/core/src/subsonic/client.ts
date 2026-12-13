@@ -433,8 +433,9 @@ export class SubsonicClient {
     await this.request('savePodcastPosition', { id, position: Math.max(0, Math.round(positionMs)) }, signal);
   }
 
-  streamUrl(id: string): string {
-    return this.buildUrl('stream', { id });
+  /** `maxBitRate` (kbit/s): the server transcodes down to it; 0 or none: the file as it is. */
+  streamUrl(id: string, maxBitRate?: number): string {
+    return this.buildUrl('stream', maxBitRate ? { id, maxBitRate } : { id });
   }
 
   /** Cover image URL. Contains the token: keep it in memory only. */

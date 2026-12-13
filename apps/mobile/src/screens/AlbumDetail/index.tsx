@@ -42,6 +42,7 @@ import {colors, radii, spacing} from '../../theme';
 import {useT, getT} from '../../i18n';
 import type {SubsonicSong} from '../../api/types';
 import type {LibraryStackParams} from '../../navigation/types';
+import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 
 const COVER = 264;
 const SIDE_COVER = 128;
@@ -80,7 +81,7 @@ export default function AlbumDetailScreen() {
   const overrides = usePlayerStore(s => s.localLikeOverrides);
   const toggleLike = usePlayerStore(s => s.toggleLike);
   const downloads = useDownloadStore(s => s.downloads);
-  const activeDownloads = useDownloadStore(s => s.activeDownloads);
+  const activeDownloads = useDownloadStatuses();
 
   const load = useCallback(() => {
     setLoading(true);

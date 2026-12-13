@@ -30,7 +30,8 @@ import { useIsPhone } from './hooks/useIsPhone.ts';
 import { usePanelWidth } from './hooks/usePanelWidth.ts';
 import { useScrollMemory } from './hooks/useScrollMemory.ts';
 import { tr } from './i18n/index.ts';
-import { clearSession, loadSession, saveSession, transportBaseUrl, transportSession } from './lib/session.ts';
+import { START_PATHS, startTab } from './player/prefs.ts';
+import { clearSession, loadSession, saveSession, transportBaseUrl, transportSession, forgetAccount, loadAccounts, sameAccount } from './lib/session.ts';
 import { AlbumPage } from './pages/AlbumPage.tsx';
 import { ArtistPage } from './pages/ArtistPage.tsx';
 import { PodcastPage } from './pages/PodcastPage.tsx';
@@ -41,6 +42,7 @@ import { LibraryPage } from './pages/LibraryPage.tsx';
 import { MixPage } from './pages/MixPage.tsx';
 import { MyMusicPage } from './pages/MyMusicPage.tsx';
 import { LikedPage } from './pages/LikedPage.tsx';
+import { RecommendationsPage } from './pages/RecommendationsPage.tsx';
 import { PlaylistPage } from './pages/PlaylistPage.tsx';
 import { SearchPage } from './pages/SearchPage.tsx';
 import { AudioEngine } from './player/AudioEngine.tsx';
@@ -89,7 +91,7 @@ function Shell() {
             </div>
             <main className="main-panel" ref={mainRef}>
               <Routes>
-                <Route path="/" element={<HomePage />} />
+                <Route path="/" element={<StartPage />} />
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="/library" element={<LibraryPage />} />
                 <Route path="/my-music" element={<MyMusicPage />} />
@@ -97,6 +99,7 @@ function Shell() {
                 <Route path="/browse/:kind" element={<BrowsePage />} />
                 <Route path="/mix/:genre" element={<MixPage />} />
                 <Route path="/liked" element={<LikedPage />} />
+                <Route path="/liked/recommendations" element={<RecommendationsPage />} />
                 <Route path="/playlist/:id" element={<PlaylistPage />} />
                 <Route path="/album/:id" element={<AlbumPage />} />
                 <Route path="/artist/:id" element={<ArtistPage />} />
@@ -129,10 +132,26 @@ function Shell() {
   );
 }
 
+/** Opened on "/" right after launch: the start tab chosen in the settings (as in the app); Home
+ *  every other time. */
+let launched = false;
+function StartPage() {
+  const first = !launched;
+  // After the render (twice in development): every render of this launch sees `first`.
+  useEffect(() => {
+    launched = true;
+  }, []);
+  const tab = startTab.get();
+  if (first && tab !== 'home') return <Navigate to={START_PATHS[tab]} replace />;
+  return <HomePage />;
+}
+
 export default function App() {
   const [session, setSession] = useState<SubsonicSession | null>(loadSession);
   // Why the last account was refused, for the login form.
   const [refused, setRefused] = useState<{ reason: AuthProblemReason; username: string } | null>(null);
+  /** "Add an account": the sign-in form over the current account. */
+  const [adding, setAdding] = useState(false);
 
   const app = useMemo<AppContextValue | null>(() => {
     if (!session) return null;
@@ -141,6 +160,7 @@ export default function App() {
       client: new SubsonicClient(transportSession(session), undefined, {
         onAuthProblem: (reason) => {
           clearSession();
+          forgetAccount(session);
           setRefused({ reason, username: session.username });
           setSession(null);
         },
@@ -149,8 +169,22 @@ export default function App() {
       logout: () => {
         void revokeDeviceKey(session, { transportUrl: transportBaseUrl(session.baseUrl) });
         clearSession();
-        setSession(null);
+        forgetAccount(session);
+        // Another account is still signed in: it takes over, as in the app.
+        const next = loadAccounts()[0];
+        if (next) saveSession(next.session, next.remember);
+        setSession(next?.session ?? null);
       },
+      accounts: loadAccounts()
+        .map((a) => a.session)
+        .filter((a) => !sameAccount(a, session)),
+      switchAccount: (account) => {
+        const saved = loadAccounts().find((a) => sameAccount(a.session, account));
+        if (!saved) return;
+        saveSession(saved.session, saved.remember);
+        setSession(saved.session);
+      },
+      addAccount: () => setAdding(true),
     };
   }, [session]);
 
@@ -160,13 +194,15 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => reset(), [session?.username, session?.baseUrl]);
 
-  if (!app) {
+  if (!app || adding) {
     return (
       <LoginScreen
-        refused={refused}
+        refused={adding ? null : refused}
+        onCancel={adding ? () => setAdding(false) : undefined}
         onLogin={(next, remember) => {
           saveSession(next, remember);
           setRefused(null);
+          setAdding(false);
           setSession(next);
         }}
       />

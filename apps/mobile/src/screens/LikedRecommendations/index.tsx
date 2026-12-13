@@ -36,6 +36,7 @@ import {songToTrack} from '../../utils/songToTrack';
 import {colors, spacing} from '../../theme';
 import {useT} from '../../i18n';
 import type {SubsonicSong} from '../../api/types';
+import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 
 const MAX_RECOMMENDATIONS = 50;
 const MAX_SEED_ARTISTS = 3;
@@ -84,7 +85,7 @@ export default function LikedRecommendationsScreen() {
   const overrides = usePlayerStore(s => s.localLikeOverrides);
   const toggleLike = usePlayerStore(s => s.toggleLike);
   const downloads = useDownloadStore(s => s.downloads);
-  const activeDownloads = useDownloadStore(s => s.activeDownloads);
+  const activeDownloads = useDownloadStatuses();
   const active = useActiveTrack();
   const {state} = usePlaybackState();
 

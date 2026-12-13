@@ -1,11 +1,15 @@
 /**
  * @file LikedPage.tsx
- * @description Liked songs, as a playlist-like page.
+ * @description Liked songs, as a playlist-like page, with the app's entry to
+ *   "Recommended for you" above the songs.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.2.0
  * @license CC-BY-NC-4.0
  */
 
+import { Link } from 'react-router';
+import { SparkleIcon } from '../components/icons/SparkleIcon.tsx';
+import { Icon } from '@musonic/icons';
 import { CollectionHeader, PageStatus } from '../components/CollectionHeader.tsx';
 import { LikedCover } from '../components/LikedCover.tsx';
 import { TrackTable } from '../components/TrackTable.tsx';
@@ -34,6 +38,16 @@ export function LikedPage() {
         onPlay={() => playSongs(songs, undefined, 'liked')}
         canPlay={songs.length > 0}
       />
+      {songs.length > 0 && (
+        <Link to="/liked/recommendations" className="reco-entry">
+          <span className="reco-entry-icon"><SparkleIcon size={18} /></span>
+          <span className="item-text">
+            <span className="item-title">{tr.recommendations.entry}</span>
+            <span className="item-sub">{tr.recommendations.entrySub}</span>
+          </span>
+          <Icon name="chevron-right" size={16} />
+        </Link>
+      )}
       {songs.length ? <TrackTable songs={songs} sourceId="liked" label={tr.page.likedSongs} /> : <p className="muted">{tr.page.empty}</p>}
     </div>
   );

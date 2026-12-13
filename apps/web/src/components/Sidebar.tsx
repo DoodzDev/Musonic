@@ -135,7 +135,7 @@ export function Sidebar() {
             key={p.id}
             to={`/playlist/${p.id}`}
             name={p.name}
-            art={<Cover coverArt={p.coverArt} size={40} className="cover-40" />}
+            art={<Cover coverArt={p.coverArt} playlistId={p.id} size={40} className="cover-40" />}
             sub={t.titles(p.songCount)}
             playing={sourceId === `playlist:${p.id}`}
             onPlay={() => play({ type: 'playlist', playlist: p })}

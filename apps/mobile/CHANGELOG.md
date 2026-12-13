@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **"Play next" in a song's menu**, as on the web: the song plays right after the current one (the web's action, now in the app too), with its own icon.
+
 ### Changed
 - **The Search tab suggests new artists instead of the ones you already play.** "For you", two "In the same style as …" and "Artists to discover", artists like the ones you listen to, never them, a new pick on every visit; pull down for another one. The genre tiles are gone (genres stay in the Library). With Musonic Server 1.8 or later.
 - **A more compact bar at the bottom** (portrait): the mini player and the tabs take 20 dp less height (126 dp instead of 146), the tab capsule and the search circle kept, the round cover centred in the mini player; what scrolls beneath fades out sooner.
@@ -17,6 +20,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Landscape, phone turned with the navigation bar on the left**: the side bar (tabs, search, mini player) no longer sits under the phone's navigation buttons; it moves beside them.
 - **Sign-in screen**: the page now scrolls up above the keyboard, so the password field stays in sight while typing (the full-screen keyboard of landscape mode is off too); an eye button shows or hides the password, as on the web.
+- **The like, add and download buttons of a song row answer a slightly wider touch** (48 dp, Android's minimum), same look (AUD-018b M06).
+
+### Performance
+- **Lists no longer redraw every 300 ms while something downloads**: they follow each download's status (queued, downloading, done, failed), not its progress (AUD-018 C2, first part).
+- **Covers come in a few standard sizes** (128, 300, 600, 1000 px, as on the web): a row, a card, the album hero and the player share the same files instead of one per size, in the server's cache and the phone's (AUD-018 C8).
 
 ## [2.6.0] - 2026-12-11
 

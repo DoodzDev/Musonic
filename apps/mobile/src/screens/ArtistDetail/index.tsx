@@ -49,6 +49,7 @@ import {useT, getT} from '../../i18n';
 import type {SubsonicAlbum, SubsonicSong} from '../../api/types';
 import type {LibraryStackParams} from '../../navigation/types';
 import {isSingle, mergePopular, releases, fold, type Popular, type Releases} from './artistModel';
+import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 
 const HERO_HEIGHT = 380;
 const SIDE_PHOTO = 160;
@@ -108,7 +109,7 @@ export default function ArtistDetailScreen() {
   const overrides = usePlayerStore(s => s.localLikeOverrides);
   const toggleLike = usePlayerStore(s => s.toggleLike);
   const downloads = useDownloadStore(s => s.downloads);
-  const activeDownloads = useDownloadStore(s => s.activeDownloads);
+  const activeDownloads = useDownloadStatuses();
 
   useEffect(() => {
     let cancelled = false;

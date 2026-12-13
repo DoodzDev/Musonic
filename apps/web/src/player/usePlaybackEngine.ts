@@ -8,6 +8,8 @@
  * @license CC-BY-NC-4.0
  */
 
+import { alwaysPrevious, magicShuffle } from './prefs.ts';
+import { notePlayed } from '../lib/library.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Song, SubsonicClient } from '@musonic/core';
 import {
@@ -81,6 +83,8 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
   const [panel, setPanel] = useState<SidePanel>(null);
   const modesRef = useRef(modes);
   const queueRef = useRef(queue);
+  /** What "Clear" took away, for its Undo. */
+  const cleared = useRef<Pick<QueueState<WebTrack>, 'userQueue' | 'upcoming' | 'autoplay'> | null>(null);
   useEffect(() => {
     modesRef.current = modes;
     queueRef.current = queue;
@@ -139,7 +143,8 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
       .then((songs) => {
         if (songs.length === 0) return;
         setQueue((q) => {
-          if (radioSeed(q) !== seed) return q;
+          // The queue filled up meanwhile (Undo after Clear): this pick is no longer needed.
+          if (radioSeed(q) !== seed || !needsRadio(q, modesRef.current)) return q;
           const added = appendRadio(q, songs.map(asEntry));
           return added === q ? q : clearAutoplay(added);
         });
@@ -152,6 +157,7 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
 
   const playSongs = useCallback<PlayerContextValue['playSongs']>(
     (songs, startIndex, source) => {
+      notePlayed(source);
       const tracks = songs.map(asEntry);
       const startTrackId = startIndex === undefined ? undefined : songs[startIndex]?.id;
       const started = startContext(queueRef.current, { source: toSource(source), tracks, startTrackId }, modesRef.current, Math.random);
@@ -199,7 +205,7 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
       startRadio,
       next: goNext,
       previous: (position) => {
-        const result = previous(queue, position, false);
+        const result = previous(queue, position, alwaysPrevious.get());
         if (!result.restart) setQueue(result.state);
         return result.restart;
       },
@@ -213,6 +219,19 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
       addToQueue: (song) => setQueue((q) => addToQueue(q, asEntry(song))),
       playNext: (song) => setQueue((q) => playNextTrack(q, asEntry(song))),
       remove: (key) => setQueue((q) => removeById(q, [key])),
+      removeMany: (keys) => setQueue((q) => removeById(q, keys)),
+      // "Play next" on a selection (the app's queue): those entries, in queue order, head the "added by you" zone.
+      moveToTop: (keys) =>
+        setQueue((q) => {
+          const picked = [...q.userQueue, ...q.upcoming, ...q.autoplay].filter((t) => keys.includes(entryKey(t)));
+          const rest = removeById(q, keys);
+          return picked.reduceRight((s, t) => {
+            const plain: WebTrack = { ...t };
+            delete plain.isMagic;
+            delete plain.isAutoplay;
+            return playNextTrack(s, plain);
+          }, rest);
+        }),
       // "After": moved before the target, then the target moved back before it,
       // so a track dropped below the last one of a zone stays in that zone.
       move: (key, targetKey, after) =>
@@ -221,9 +240,27 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
           const before = moveById(q, key, targetKey);
           return after ? moveById(before, targetKey, key) : before;
         }),
-      clearQueue: () => setQueue((q) => clearQueue(q)),
+      clearQueue: () => {
+        const { userQueue, upcoming, autoplay } = queueRef.current;
+        cleared.current = { userQueue, upcoming, autoplay };
+        setQueue((q) => clearQueue(q));
+      },
+      // Puts back what "Clear" took away, without the track that plays now.
+      undoClear: () => {
+        const back = cleared.current;
+        cleared.current = null;
+        if (!back) return;
+        setQueue((q) => {
+          const now = q.current ? entryKey(q.current) : null;
+          const keep = (t: WebTrack) => entryKey(t) !== now;
+          return { ...q, userQueue: back.userQueue.filter(keep), upcoming: back.upcoming.filter(keep), autoplay: back.autoplay.filter(keep) };
+        });
+      },
       cycleShuffle: () => {
-        const mode = SHUFFLE_CYCLE[(SHUFFLE_CYCLE.indexOf(modes.shuffle) + 1) % SHUFFLE_CYCLE.length];
+        // Magic shuffle off in the settings: the button has two positions (as in the app).
+        const cycle = magicShuffle.get() ? SHUFFLE_CYCLE : SHUFFLE_CYCLE.filter((m) => m !== 'magic');
+        const at = cycle.indexOf(modes.shuffle);
+        const mode = cycle[(at + 1) % cycle.length];
         setModes((m) => ({ ...m, shuffle: mode }));
         modesRef.current = { ...modesRef.current, shuffle: mode };
         setQueue((q) => setShuffle(q, mode, Math.random));
@@ -232,6 +269,12 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
           void loadMagic(current, new Set(contextTracks.map((t) => t.id)));
         }
       },
+      setAutoplay: (on) => {
+        setModes((m) => ({ ...m, autoplay: on }));
+        modesRef.current = { ...modesRef.current, autoplay: on };
+        if (!on) setQueue((q) => clearAutoplay(q));
+      },
+      autoplay: modes.autoplay,
       cycleRepeat: () => {
         const mode = REPEAT_CYCLE[(REPEAT_CYCLE.indexOf(modes.repeat) + 1) % REPEAT_CYCLE.length];
         setModes((m) => ({ ...m, repeat: mode }));

@@ -497,6 +497,16 @@ h1, h2, p { margin: 0; }
 .track-menu .menu-row { height: 40px; border-radius: var(--radius-sm); font-size: 14px; justify-content: flex-start; box-shadow: none; }
 .menu-back { color: var(--text-2); font-weight: 600; }
 .menu-separator { height: 0.5px; margin: 4px 8px; background: var(--separator); }
+.track-menu .menu-row { gap: 14px; }
+.menu-icon { display: inline-flex; flex: none; width: 22px; height: 22px; color: var(--text-2); }
+.menu-icon svg { color: inherit; }
+.menu-row.is-accent .menu-icon { color: var(--accent); }
+.menu-row.is-destructive .menu-icon { color: inherit; }
+.menu-head { display: flex; align-items: center; gap: 12px; padding: 6px 8px 8px; min-width: 0; }
+.menu-head .cover { width: 48px; height: 48px; flex: none; border-radius: 4px; }
+.menu-head-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.menu-head-title { font-size: 15px; font-weight: 700; color: var(--text); }
+.menu-head-sub { font-size: 13px; color: var(--text-2); }
 .menu-ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Toast */
@@ -908,3 +918,63 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
   }
   .toast-host { position: fixed; bottom: calc(var(--dock-space) - 24px); }
 }
+
+/* Waveform progress (full player, setting "Progress style"): the app's bars. */
+.progress.is-wave { flex-wrap: wrap; row-gap: 6px; }
+.progress.is-wave .waveform { flex: 1 1 100%; order: 0; }
+.progress.is-wave .time { order: 1; }
+.progress.is-wave .time-left { margin-right: auto; }
+.waveform { position: relative; flex: 1; height: 60px; min-width: 0; }
+.waveform svg { display: block; width: 100%; height: 60px; }
+.waveform-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.track-menu .menu-head .cover img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Queue, as the app: Edit (select, play next, remove, clear with Undo) and the mode tiles. */
+.queue-edit { padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text); background: var(--hover); }
+.queue-edit.is-on { background: var(--accent); color: #000; }
+.queue-select { flex: none; margin-right: 6px; }
+.queue-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.queue-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border-radius: var(--radius-md); background: var(--hover); color: var(--text-2); font-size: 12px; font-weight: 600; }
+.queue-tile .icon-mode { display: inline-flex; }
+.queue-tile.is-active { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.queue-actions { position: sticky; bottom: 12px; display: flex; gap: 8px; justify-content: center; padding: 8px; margin: 0 8px; border-radius: 28px; background: color-mix(in srgb, var(--surface-1) 88%, transparent); backdrop-filter: blur(16px); box-shadow: var(--shadow-lg); z-index: 2; }
+.queue-action { flex: 1; padding: 10px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; background: var(--hover); color: var(--text); }
+.queue-action.is-danger { color: #ff6b6b; background: rgba(255, 80, 80, 0.14); }
+.toast.has-action { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
+.toast-action { font-weight: 700; color: #000; text-decoration: underline; text-underline-offset: 3px; }
+.queue-panel .queue-actions { bottom: 100px; }
+.page-more { width: 44px; height: 44px; color: var(--text-2); }
+.page-more:hover { color: var(--text); }
+
+/* Library tools, as the app's: search, sort, grid or list; list rows; pinned mark. */
+.lib-tools { display: flex; align-items: center; gap: 10px; margin: 4px 0 18px; }
+.lib-search { flex: 1; max-width: 360px; display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 38px; border-radius: 999px; background: var(--hover); color: var(--text-2); }
+.lib-search input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--text); font: inherit; font-size: 14px; }
+.lib-sort { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.lib-sort:hover { color: var(--text); background: var(--hover); }
+.lib-tools .icon-btn { margin-left: auto; }
+.is-accent-text { color: var(--accent); }
+.lib-list { list-style: none; margin: 0 0 24px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.lib-row { display: flex; align-items: center; gap: 14px; padding: 6px 8px; border-radius: var(--radius-md); color: inherit; text-decoration: none; }
+.lib-row:hover { background: var(--hover); }
+.lib-row .cover { width: 56px; height: 56px; border-radius: 6px; }
+.lib-row.is-round .cover { border-radius: 50%; }
+.lib-pin { display: inline-flex; vertical-align: -1px; margin-right: 6px; color: var(--accent); }
+
+/* "Recommended for you": entry on Liked Songs and the page's art, as the app. */
+.reco-entry { display: flex; align-items: center; gap: 14px; max-width: 520px; margin: 0 0 18px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--hover); color: inherit; text-decoration: none; }
+.reco-entry:hover { background: var(--selected); }
+.reco-entry .item-text { flex: 1; }
+.reco-entry-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.reco-art { display: flex; align-items: center; justify-content: center; width: 208px; height: 208px; background: #5a2a16; color: var(--accent); }
+
+/* Accounts in the profile menu, as the app's. */
+.menu-group-title { display: block; padding: 6px 12px 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--text-3, var(--text-2)); }
+.account-row { justify-content: flex-start; gap: 10px; }
+.account-text { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.account-text .profile-server { font-size: 12px; }
+.login-cancel { align-self: center; margin: -8px 0 12px; }
+
+/* Downloads tab and offline note. */
+.downloads-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.offline-note { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--hover); color: var(--text-2); font-size: 14px; }

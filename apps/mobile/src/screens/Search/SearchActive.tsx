@@ -54,6 +54,7 @@ import {useT, getT} from '../../i18n';
 import {useIsMusonicServer} from '../../hooks/useIsMusonicServer';
 import type {SubsonicSong} from '../../api/types';
 import {appendSongs, bestResult, isOnline, withoutBest, TOP_SONGS, type BestResult, type SearchFilter, type SearchResults} from './searchModel';
+import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 
 const EMPTY: SearchResults = {artists: [], albums: [], songs: []};
 /** Songs a "the essentials" card plays: the artist's online ranking. */
@@ -95,7 +96,7 @@ export default function SearchActive() {
   const overrides = usePlayerStore(s => s.localLikeOverrides);
   const toggleLike = usePlayerStore(s => s.toggleLike);
   const downloads = useDownloadStore(s => s.downloads);
-  const activeDownloads = useDownloadStore(s => s.activeDownloads);
+  const activeDownloads = useDownloadStatuses();
   const active = useActiveTrack();
   const {state} = usePlaybackState();
 

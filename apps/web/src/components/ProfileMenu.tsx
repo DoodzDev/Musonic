@@ -79,7 +79,7 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
 }
 
 export function ProfileMenu() {
-  const { session, logout } = useApp();
+  const { session, logout, accounts, switchAccount, addAccount } = useApp();
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState(false);
   const [about, setAbout] = useState(false);
@@ -133,6 +133,39 @@ export function ProfileMenu() {
           </div>
 
           <div className="menu-group">
+            <span className="menu-group-title">{t.accounts}</span>
+            {accounts.map((a) => (
+              <button
+                key={`${a.baseUrl}|${a.username}`}
+                type="button"
+                className="menu-row account-row"
+                role="menuitem"
+                aria-label={t.switchTo(a.username, serverName(a.baseUrl))}
+                onClick={() => {
+                  setOpen(false);
+                  switchAccount(a);
+                }}>
+                <Avatar name={a.username} size={28} />
+                <span className="account-text">
+                  <span>{a.username}</span>
+                  <span className="profile-server">{serverName(a.baseUrl)}</span>
+                </span>
+              </button>
+            ))}
+            <button
+              type="button"
+              className="menu-row"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                addAccount();
+              }}>
+              <span>{t.addAccount}</span>
+              <Chevron />
+            </button>
+          </div>
+
+          <div className="menu-group">
             <button
               type="button"
               className="menu-row"
@@ -174,7 +207,11 @@ export function ProfileMenu() {
       {settings && <SettingsDialog onClose={() => setSettings(false)} />}
       {about && <AboutDialog onClose={() => setAbout(false)} />}
       {leaving && (
-        <ConfirmDialog title={t.logoutTitle} confirm={t.logout} warning onConfirm={logout} onClose={() => setLeaving(false)}>
+        <ConfirmDialog title={t.logoutTitle} confirm={t.logout} warning onConfirm={() => {
+            // Another account may take over: this dialog must not stay open on it.
+            setLeaving(false);
+            logout();
+          }} onClose={() => setLeaving(false)}>
           {t.logoutMessage(session.username, serverName(session.baseUrl))}
         </ConfirmDialog>
       )}

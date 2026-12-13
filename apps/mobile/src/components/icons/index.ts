@@ -59,6 +59,7 @@ export {default as PlusIcon} from './PlusIcon';
 export {default as PrevIcon} from './PrevIcon';
 export {default as ProfileIcon} from './ProfileIcon';
 export {default as QueueAddIcon} from './QueueAddIcon';
+export {default as PlayNextIcon} from './PlayNextIcon';
 export {default as QueueIcon} from './QueueIcon';
 export {default as RadioIcon} from './RadioIcon';
 export {default as RefreshIcon} from './RefreshIcon';

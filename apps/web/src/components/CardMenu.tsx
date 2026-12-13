@@ -18,6 +18,9 @@ import { claimContextMenu } from '../player/contextMenu.ts';
 import { usePlayer } from '../player/PlayerContext.tsx';
 import { useItemSongs, usePlayItem } from '../player/usePlayItem.ts';
 import { describe } from './cardModel.ts';
+import { entryOf, pinnedEntries, togglePinned } from '../lib/library.ts';
+import { downloadSongs, offlineSupported } from '../lib/offline.ts';
+import { useApp } from '../context/AppContext.tsx';
 import { MenuRow, MenuShell } from './MenuShell.tsx';
 import { SongsPlaylistPicker } from './SongsPlaylistPicker.tsx';
 import { TrackMenu } from './TrackMenu.tsx';
@@ -34,9 +37,12 @@ export function CardMenu({ target, onClose }: { target: CardMenuTarget; onClose:
   const { item, list } = target;
   const navigate = useNavigate();
   const { playNext, addToQueue } = usePlayer();
+  const { client } = useApp();
   const play = usePlayItem();
   const songsOf = useItemSongs();
   const d = describe(item);
+  const entry = entryOf(item);
+  const pinned = pinnedEntries.use();
   // Songs of the card, once "Add to a playlist" is chosen: the picker replaces the menu.
   const [picking, setPicking] = useState<Song[] | null>(null);
 
@@ -71,6 +77,16 @@ export function CardMenu({ target, onClose }: { target: CardMenuTarget; onClose:
       <MenuRow onClick={withSongs((songs) => songs.slice().reverse().forEach(playNext), t.willPlayNext)}>{tr.trackMenu.playNext}</MenuRow>
       <MenuRow onClick={withSongs((songs) => songs.forEach(addToQueue), t.added)}>{tr.trackMenu.addToQueue}</MenuRow>
       <MenuRow onClick={() => void pickPlaylist()}>{tr.trackMenu.addToPlaylist}…</MenuRow>
+      {offlineSupported && item.type !== 'artist' && (
+        <MenuRow onClick={withSongs((songs) => void downloadSongs(client, songs).then((n) => toast(tr.offline.done(n))), tr.offline.started)}>
+          {tr.offline.download}
+        </MenuRow>
+      )}
+      {entry && (
+        <MenuRow onClick={() => { onClose(); toast(togglePinned(entry) ? tr.library.pinnedToast : tr.library.unpinnedToast); }}>
+          {pinned.includes(entry) ? tr.library.unpin : tr.library.pin}
+        </MenuRow>
+      )}
       {(d.to || artistId) && <div className="menu-separator" />}
       {d.to && <MenuRow onClick={() => { onClose(); navigate(d.to!); }}>{t.open}</MenuRow>}
       {artistId && <MenuRow onClick={() => { onClose(); navigate(`/artist/${artistId}`); }}>{tr.trackMenu.goToArtist}</MenuRow>}
