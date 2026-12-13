@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-13
+
+### Changed
+- **Radios pick the closest songs, like a streaming service's radio.** A radio (`getMusonicRadio`) no longer takes a library song and an online song in turn: it draws from the artist's online radio, the radios of a few artists like them and the library's songs of the artist and of artists like them (liked songs a bit ahead), each weighed by how close it is. Library and new songs come in whatever proportion that gives, never a fixed share, and every refill is a new draw. One artist no longer takes the whole radio. The library's songs of the same genre (too broad: a country song in an electro radio) only answer when the online radio is out of reach, as before.
+
 ## [1.8.0] - 2026-12-12
 
 ### Added
