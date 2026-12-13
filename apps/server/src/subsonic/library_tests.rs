@@ -3543,3 +3543,37 @@ async fn top_songs_follow_the_online_ranking_with_the_library_copies() {
     let r = lib.get("getTopSongs?artist=Daft%20Punk&count=2").await;
     assert_eq!(r["topSongs"]["song"].as_array().unwrap().len(), 2);
 }
+
+#[tokio::test]
+async fn musonic_top_songs_say_whether_the_online_ranking_answered() {
+    let (dz, _) = fake_deezer().await;
+    let lib = library_with("musonic-top-online", Some(dz)).await;
+    let r = lib
+        .get("getMusonicTopSongs?artist=Daft%20Punk&count=10")
+        .await;
+    let top = &r["musonicTopSongs"];
+    assert_eq!(top["ranked"], true);
+    let songs = top["song"].as_array().unwrap();
+    assert_eq!(songs[0]["title"], "Get Lucky");
+    assert!(
+        !songs[0]["id"].as_str().unwrap().starts_with("dz-"),
+        "the library copy"
+    );
+    assert_eq!(songs[1]["id"], "dz-track-1001");
+
+    // Without the online catalog: the library alone, not ranked.
+    let lib = library_with("musonic-top-offline", None).await;
+    let r = lib
+        .get("getMusonicTopSongs?artist=Daft%20Punk&count=10")
+        .await;
+    let top = &r["musonicTopSongs"];
+    assert_eq!(top["ranked"], false);
+    assert!(!top["song"].as_array().unwrap().is_empty());
+    assert!(
+        top["song"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|s| !s["id"].as_str().unwrap().starts_with("dz-"))
+    );
+}

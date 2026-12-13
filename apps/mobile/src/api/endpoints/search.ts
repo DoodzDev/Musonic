@@ -4,7 +4,7 @@
  *   enriches artist rows asynchronously with Deezer images (session-cached).
  *   The two operations are intentionally decoupled to keep search feel instant.
  * @author DoodzProg
- * @version 1.2.0
+ * @version 1.3.0
  * @license CC-BY-NC-4.0
  */
 import {subsonicGet, getCoverArtUrl} from '../client';
@@ -80,4 +80,20 @@ export async function searchMoreSongs(query: string, offset: number, count = 40)
   const res = await subsonicGet<any>('search3.view', {query, artistCount: 0, albumCount: 0, songCount: count, songOffset: offset});
   const data = res.searchResult3 || res.searchResult2 || res.searchResult || {};
   return (data.song || []) as SubsonicSong[];
+}
+
+/**
+ * An artist's top songs as Musonic Server ranks them (`getMusonicTopSongs`, ADR-036 B): the
+ * online ranking, each song the library holds played from its copy; the library's most played
+ * when the ranking did not answer (`ranked` false). `null` from a server without it.
+ */
+export async function getServerTopSongs(artist: string, count: number): Promise<{songs: SubsonicSong[]; ranked: boolean} | null> {
+  try {
+    const res = await subsonicGet<any>('getMusonicTopSongs.view', {artist, count});
+    const top = res.musonicTopSongs;
+    if (!top) return null;
+    return {songs: top.song ?? [], ranked: !!top.ranked};
+  } catch {
+    return null;
+  }
 }

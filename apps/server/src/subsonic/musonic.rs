@@ -9,6 +9,7 @@
 //! | `getMusonicHomeMore?artist=&song=&genre=…` | `musonicHomeMore`: its second wave, chained here (`similarArtistAlbums`: the latest album of up to 4 artists like `artist`, `similarSongs`, `genreMixes`) |
 //! | `getMusonicRadio?id=&count=&exclude=…` | `musonicRadio`: a new pick of songs for a radio from a song, an artist or an album (see [`super::radio`]) |
 //! | `getMusonicDiscover` | `musonicDiscover`: the shelves under the search field, a new pick on every visit: `forYou` (songs), `sameStyle` (`artist` and `song`, twice), `artist` (artists to discover) (see [`super::discover`]) |
+//! | `getMusonicTopSongs?artist=&count=` | `musonicTopSongs`: `ranked` (whether the online ranking answered) and `song`, the artist's top songs as `getTopSongs` gives them, so clients need not ask the online catalog themselves (ADR-036 B) |
 
 use futures_util::future::join_all;
 use serde_json::{Map, Value, json};

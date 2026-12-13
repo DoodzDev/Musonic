@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`getMusonicTopSongs?artist=&count=`** (`musonicServer` extension version 8): an artist's top songs as `getTopSongs` gives them (the online ranking, each song the library holds played from its copy) and `ranked`, whether the online ranking answered. The app's search and artist page take an artist's hits from it in one request instead of asking the online catalog themselves from the phone (ADR-036 B).
+
 ## [1.8.0] - 2026-12-12
 
 ### Added

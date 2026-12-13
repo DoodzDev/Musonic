@@ -10,7 +10,7 @@
  *   counter to prevent race conditions. Tapped results play alone, then
  *   autoplay (playback engine, ADR-009 A8).
  * @author DoodzProg
- * @version 2.4.0
+ * @version 2.5.0
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -35,7 +35,7 @@ import SongOptionsSheet from '../../components/SongOptionsSheet';
 import AddToPlaylistSheet from '../../components/AddToPlaylistSheet';
 import {showToast} from '../../components/Toast';
 import {ClockIcon} from '../../components/icons';
-import {search, searchMoreSongs, getDeezerArtistImageCached} from '../../api/endpoints/search';
+import {search, searchMoreSongs, getDeezerArtistImageCached, getServerTopSongs} from '../../api/endpoints/search';
 import {getDeezerArtistId, getDeezerArtistTopTracks, type DeezerTrack} from '../../api/deezer';
 import {startRadio} from '../../services/playback/startRadio';
 import {mergePopular} from '../ArtistDetail/artistModel';
@@ -178,7 +178,9 @@ export default function SearchActive() {
   // The best artist's online ranking: its first songs come right under it (as streaming
   // services show an artist's hits), played from the library copies the search found.
   const bestArtist = best?.type === 'artist' ? best.artist : null;
-  const [ranking, setRanking] = useState<{artist: string; tracks: DeezerTrack[]} | null>(null);
+  // `songs`: the hits as Musonic Server ranked them; else `tracks`, the online ranking asked from
+  // the phone, matched here with the songs found.
+  const [ranking, setRanking] = useState<{artist: string; tracks: DeezerTrack[]; songs?: SubsonicSong[]} | null>(null);
   useEffect(() => {
     if (!bestArtist || isOfflineMode) return;
     let cancelled = false;
@@ -190,6 +192,15 @@ export default function SearchActive() {
       setRanking({artist: bestArtist.id, tracks: []});
     }, RANKING_WAIT_MS);
     (async () => {
+      // Musonic Server ranks them itself (one request, the phone never asks the online catalog).
+      const fromServer = musonic ? await getServerTopSongs(bestArtist.name, ESSENTIALS) : null;
+      if (fromServer) {
+        if (cancelled) return;
+        cancelled = true;
+        clearTimeout(giveUp);
+        setRanking({artist: bestArtist.id, tracks: [], songs: fromServer.songs});
+        return;
+      }
       const deezerId = await getDeezerArtistId(bestArtist.name).catch(() => null);
       const top = deezerId ? await getDeezerArtistTopTracks(deezerId, ESSENTIALS).catch(() => []) : [];
       if (cancelled) return;
@@ -198,11 +209,11 @@ export default function SearchActive() {
       setRanking({artist: bestArtist.id, tracks: top});
     })();
     return () => { cancelled = true; clearTimeout(giveUp); };
-  }, [bestArtist, isOfflineMode]);
+  }, [bestArtist, isOfflineMode, musonic]);
   // Online, the best artist's ranking is asked for: until it answers (or fails), its rows wait.
   const rankingPending = filter === 'all' && !!bestArtist && !isOfflineMode && ranking?.artist !== bestArtist.id;
   const hits = useMemo(
-    () => (filter === 'all' && bestArtist && ranking?.artist === bestArtist.id ? mergePopular(ranking.tracks, results.songs).map(p => p.song) : []),
+    () => (filter === 'all' && bestArtist && ranking?.artist === bestArtist.id ? (ranking.songs ?? mergePopular(ranking.tracks, results.songs).map(p => p.song)) : []),
     [filter, bestArtist, ranking, results.songs],
   );
   // In "All": the artist's hits (else the first songs found), then the other songs.
