@@ -53,7 +53,7 @@ import {colors, radii, spacing} from '../../theme';
 import {useT, getT} from '../../i18n';
 import {useIsMusonicServer} from '../../hooks/useIsMusonicServer';
 import type {SubsonicSong} from '../../api/types';
-import {appendSongs, bestResult, isOnline, withoutBest, TOP_SONGS, type BestResult, type SearchFilter, type SearchResults} from './searchModel';
+import {appendSongs, bestResult, isOnline, sameName, withoutBest, TOP_SONGS, type BestResult, type SearchFilter, type SearchResults} from './searchModel';
 import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 
 const EMPTY: SearchResults = {artists: [], albums: [], songs: []};
@@ -61,6 +61,10 @@ const EMPTY: SearchResults = {artists: [], albums: [], songs: []};
 const ESSENTIALS = 100;
 /** Longest wait for the best artist's online ranking before showing the songs found. */
 const RANKING_WAIT_MS = 1500;
+/** Hits asked with the search: enough for the rows under the best result. */
+const EARLY_TOP = 10;
+/** How much longer than the search the results wait for those hits. */
+const EARLY_WAIT_MS = 200;
 const BEST_IMAGE = 88;
 
 export default function SearchActive() {
@@ -117,6 +121,10 @@ export default function SearchActive() {
   const [menuSong, setMenuSong] = useState<SubsonicSong | null>(null);
   const [addTo, setAddTo] = useState<SubsonicSong | null>(null);
   const genRef = useRef(0);
+  // The hits of the artist named as typed, asked at the same time as the search (Musonic
+  // Server, ADR-036 B): the best result is that artist most of the time, and its rows are then
+  // drawn with the results (one render of the page instead of two, a second apart on an A05s).
+  const [earlyTop, setEarlyTop] = useState<{query: string; songs: SubsonicSong[]} | null>(null);
   // Search request failed (not the same as no results); `attempt` re-runs it.
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -145,9 +153,13 @@ export default function SearchActive() {
     const debounce = setTimeout(async () => {
       try {
         // Podcasts beside the music (the « All » results); their failure hides only them.
+        const early = musonic && !isOfflineMode ? getServerTopSongs(query.trim(), EARLY_TOP) : null;
         const data = await search(query);
+        // A little longer for them: usually there already (both are asked at once).
+        const top = early ? await Promise.race([early, new Promise<null>(done => setTimeout(() => done(null), EARLY_WAIT_MS))]) : null;
         if (genRef.current !== myGen) return;
         setResults({artists: data.artists, albums: data.albums, songs: data.songs});
+        setEarlyTop(top?.songs.length ? {query, songs: top.songs} : null);
         setMoreSongs(data.songs.length > 0);
         setArtistImages(new Map());
         setLoading(false);
@@ -169,7 +181,7 @@ export default function SearchActive() {
       }
     }, 250);
     return () => clearTimeout(debounce);
-  }, [query, attempt, musonic]);
+  }, [query, attempt, musonic, isOfflineMode]);
 
   const best = useMemo(() => bestResult(results, query), [results, query]);
   // "Songs" lists them all; "All" shows the best result on its own above the rest.
@@ -181,9 +193,17 @@ export default function SearchActive() {
   // `songs`: the hits as Musonic Server ranked them; else `tracks`, the online ranking asked from
   // the phone, matched here with the songs found.
   const [ranking, setRanking] = useState<{artist: string; tracks: DeezerTrack[]; songs?: SubsonicSong[]} | null>(null);
+  const early = bestArtist && !isOfflineMode && earlyTop && sameName(earlyTop.query, bestArtist.name) ? earlyTop.songs : null;
   useEffect(() => {
     if (!bestArtist || isOfflineMode) return;
     let cancelled = false;
+    if (early) {
+      // Shown already; the essentials (« Play ») are the same ranking further: rows do not move.
+      getServerTopSongs(bestArtist.name, ESSENTIALS).then(full => {
+        if (!cancelled && full?.songs.length) setRanking({artist: bestArtist.id, tracks: [], songs: full.songs});
+      });
+      return () => { cancelled = true; };
+    }
     // A slow answer must not hold the songs back: past RANKING_WAIT_MS the songs found show,
     // and a later ranking is dropped (it would move them under the finger).
     const giveUp = setTimeout(() => {
@@ -209,12 +229,16 @@ export default function SearchActive() {
       setRanking({artist: bestArtist.id, tracks: top});
     })();
     return () => { cancelled = true; clearTimeout(giveUp); };
-  }, [bestArtist, isOfflineMode, musonic]);
+  }, [bestArtist, isOfflineMode, musonic, early]);
   // Online, the best artist's ranking is asked for: until it answers (or fails), its rows wait.
-  const rankingPending = filter === 'all' && !!bestArtist && !isOfflineMode && ranking?.artist !== bestArtist.id;
+  const rankingPending = filter === 'all' && !!bestArtist && !isOfflineMode && ranking?.artist !== bestArtist.id && !early;
   const hits = useMemo(
-    () => (filter === 'all' && bestArtist && ranking?.artist === bestArtist.id ? (ranking.songs ?? mergePopular(ranking.tracks, results.songs).map(p => p.song)) : []),
-    [filter, bestArtist, ranking, results.songs],
+    () => {
+      if (filter !== 'all' || !bestArtist) return [];
+      if (ranking?.artist === bestArtist.id) return ranking.songs ?? mergePopular(ranking.tracks, results.songs).map(p => p.song);
+      return early ?? [];
+    },
+    [filter, bestArtist, ranking, results.songs, early],
   );
   // In "All": the artist's hits (else the first songs found), then the other songs.
   const head = filter === 'all' ? Math.min(TOP_SONGS, hits.length || rest.songs.length) : 0;

@@ -136,8 +136,11 @@ export function SearchPage() {
 
   // The artist named exactly as typed: shown first, with its hits and its radio.
   const best = filter === 'all' ? lists?.artists.find((a) => fold(a.name) === fold(query)) ?? null : null;
-  const hits = useCachedQuery(best ? keys.topSongs(best.name) : null, TTL_LONG, () => client.getTopSongs(best?.name ?? '', ARTIST_TOP));
-  const bestSongs = hits.status === 'ready' ? hits.data.slice(0, HITS) : [];
+  // Its hits: Musonic Server ranks them while it searches, so they are asked with the search
+  // (ADR-036 B); other servers only once the artist is found.
+  const hitsOf = musonic && query ? query : best?.name;
+  const hits = useCachedQuery(hitsOf ? keys.topSongs(hitsOf) : null, TTL_LONG, () => client.getTopSongs(hitsOf ?? '', ARTIST_TOP));
+  const bestSongs = best && hits.status === 'ready' ? hits.data.slice(0, HITS) : [];
 
   const albums: CardItem[] = lists?.albums.map((album) => ({ type: 'album', album })) ?? [];
   const artists: CardItem[] = lists?.artists.map((artist) => ({ type: 'artist', artist })) ?? [];
