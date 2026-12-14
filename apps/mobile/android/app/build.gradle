@@ -123,6 +123,15 @@ android {
             shrinkResources enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
+        // A release build (bundled JS, Hermes bytecode) beside the released app, signed with the
+        // debug key: to measure the speed of the app as users get it, from any machine.
+        bench {
+            initWith release
+            applicationIdSuffix ".bench"
+            versionNameSuffix "-bench"
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ["release"]
+        }
     }
 }
 
@@ -132,6 +141,7 @@ android {
 androidComponents {
     finalizeDsl { ext ->
         ext.buildTypes.getByName("release").manifestPlaceholders["usesCleartextTraffic"] = "true"
+        ext.buildTypes.getByName("bench").manifestPlaceholders["usesCleartextTraffic"] = "true"
     }
 }
 

@@ -71,6 +71,14 @@ import {getLyricsBySongId, type LyricsData} from '../api/endpoints/library';
 import {useIsLandscape} from '../hooks/useIsLandscape';
 import {useTrackQuality} from '../hooks/useTrackQuality';
 import {Gesture, GestureDetector, GestureHandlerRootView} from 'react-native-gesture-handler';
+import Reanimated, {
+  Easing as REasing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import {ToastHost} from './ui/Toast';
 import PressableScale from './ui/PressableScale';
 import {DISMISS, SWIPE, SwipeSurface} from './ui/gestures';
@@ -244,7 +252,9 @@ function FullScreenPlayerContent() {
     return () => { cancelled = true; };
   }, [currentTrack?.id, currentTrack?.artist, currentTrack?.title, currentTrack?.duration]);
 
-  const translateY = useRef(new Animated.Value(winH)).current;
+  // On the UI thread (Reanimated, AUD-022): the sheet follows the finger even while JS is busy.
+  const translateY = useSharedValue(winH);
+  const sheetStyle = useAnimatedStyle(() => ({transform: [{translateY: translateY.value}]}));
   const [visible, setVisible] = useState(false);
   const coverScale = useRef(new Animated.Value(COVER_PAUSED_SCALE)).current;
   const [playlistSheetOpen, setPlaylistSheetOpen] = useState(false);
@@ -318,17 +328,14 @@ function FullScreenPlayerContent() {
   const queueSlideY = useRef(new Animated.Value(winH)).current;
 
 
+  // The sheet rises once its window is up (`onShow`): started with the mount, its first frames
+  // were lost to building the player (a visible stutter on modest phones).
   useEffect(() => {
-    if (isFullScreenOpen) {
-      setVisible(true);
-      Animated.timing(translateY, {
-        toValue: 0,
-        duration: 350,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [isFullScreenOpen, translateY]);
+    if (isFullScreenOpen) setVisible(true);
+  }, [isFullScreenOpen]);
+  const rise = useCallback(() => {
+    translateY.value = withTiming(0, {duration: 350, easing: REasing.out(REasing.cubic)});
+  }, [translateY]);
 
   useEffect(() => {
     Animated.spring(coverScale, {
@@ -339,39 +346,34 @@ function FullScreenPlayerContent() {
     }).start();
   }, [isPlaying, coverScale]);
 
+  const finishClose = useCallback(() => {
+    setVisible(false);
+    closeFullScreen();
+  }, [closeFullScreen]);
+
   const handleClose = useCallback(() => {
     // Close queue if open
     setQueueVisible(false);
     queueSlideY.setValue(winH);
-    Animated.timing(translateY, {
-      toValue: winH,
-      duration: 300,
-      easing: Easing.in(Easing.cubic),
-      useNativeDriver: true,
-    }).start(() => {
-      setVisible(false);
-      closeFullScreen();
+    translateY.value = withTiming(winH, {duration: 300, easing: REasing.in(REasing.cubic)}, finished => {
+      if (finished) runOnJS(finishClose)();
     });
-  }, [translateY, queueSlideY, closeFullScreen, winH]);
+  }, [translateY, queueSlideY, finishClose, winH]);
 
   // Drag the sheet down (handle, header, cover, title) to close it (ADR-010 B6).
   // Horizontal moves fail the gesture, so the progress bar and buttons keep theirs.
+  // Followed on the UI thread; only the decision to close goes back to JS.
   const dragToClose = useMemo(() => Gesture.Pan()
-    .runOnJS(true)
     .activeOffsetY(SWIPE.activation)
     .failOffsetX([-SWIPE.activation, SWIPE.activation])
-    .onUpdate(e => translateY.setValue(Math.max(0, e.translationY)))
+    .onUpdate(e => {
+      translateY.value = Math.max(0, e.translationY);
+    })
     .onEnd(e => {
       if (e.translationY > DISMISS.distance || e.velocityY > DISMISS.velocity) {
-        handleClose();
+        runOnJS(handleClose)();
       } else {
-        Animated.spring(translateY, {
-          toValue: 0,
-          damping: springs.sheet.damping,
-          stiffness: springs.sheet.stiffness,
-          overshootClamping: true,
-          useNativeDriver: true,
-        }).start();
+        translateY.value = withSpring(0, springs.sheet);
       }
     }), [translateY, handleClose]);
 
@@ -601,14 +603,15 @@ function FullScreenPlayerContent() {
       transparent
       animationType="none"
       statusBarTranslucent
+      onShow={rise}
       // Back closes the top layer: the queue when it is open, else the player.
       onRequestClose={queueVisible ? closeQueue : handleClose}>
       {/* A Modal is a separate native root: gestures inside it (queue sheet swipe-down) need their own root view. */}
       <GestureHandlerRootView style={StyleSheet.absoluteFill}>
-      <Animated.View
+      <Reanimated.View
         ref={rootRef}
         collapsable={false}
-        style={[StyleSheet.absoluteFill, {transform: [{translateY}]}]}>
+        style={[StyleSheet.absoluteFill, sheetStyle]}>
 
         <PlayerBackground
           coverArtId={currentTrack.coverArt ? String(currentTrack.coverArt) : undefined}
@@ -710,7 +713,7 @@ function FullScreenPlayerContent() {
         <SleepTimerSheet visible={sleepTimerVisible} onClose={() => setSleepTimerVisible(false)} />
         <DevicesSheet visible={devicesVisible} onClose={() => setDevicesVisible(false)} />
 
-      </Animated.View>
+      </Reanimated.View>
 
       {/* A Modal covers the app's toast host: toasts need their own host here. */}
       <ToastHost bottom={PLAYER_TOAST_BOTTOM} />
