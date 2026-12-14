@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [1.7.1] - 2026-12-14
 
 ### Changed
 - Search: with Musonic Server, the hits of the artist typed are asked at the same time as the search, so they show with the best result (ADR-036 B).

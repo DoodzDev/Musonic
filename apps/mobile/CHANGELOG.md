@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [2.7.1] - 2026-12-14
 
 ### Changed
 - Search: with Musonic Server, the hits of the artist typed are asked at the same time as the search, so they show with the best result instead of about a second later (measured on an A05s: songs in place 3.2-3.7 s → about 2 s); the full list for « Play » follows in the background, rows do not move (ADR-036 B).
