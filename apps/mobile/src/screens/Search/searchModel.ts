@@ -48,6 +48,11 @@ function plain(text: string | undefined): string {
  * The best result: an exact name match (artist, then album, then song), else
  * a name that starts with the query, else the first artist, album or song.
  */
+/** Whether two names are the same artist's, accents and case aside. */
+export function sameName(a: string | undefined, b: string | undefined): boolean {
+  return plain(a) === plain(b);
+}
+
 export function bestResult(results: SearchResults, query: string): BestResult | null {
   const q = plain(query);
   const candidates: BestResult[] = [

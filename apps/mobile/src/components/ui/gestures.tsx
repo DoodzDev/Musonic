@@ -18,6 +18,7 @@ import React, {useCallback, useMemo, useRef} from 'react';
 import {StyleSheet, View, type StyleProp, type ViewStyle} from 'react-native';
 import {Gesture, GestureDetector} from 'react-native-gesture-handler';
 import Animated, {
+  Easing,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -55,6 +56,9 @@ function selectionHaptic() {
 }
 
 // ─── SwipeSurface ─────────────────────────────────────────────────────────────
+
+/** Return to place of a swiped surface: short, no slow tail. */
+const SETTLE = {duration: 200, easing: Easing.out(Easing.cubic)};
 
 type Direction = 'up' | 'left' | 'right';
 
@@ -114,8 +118,9 @@ export function SwipeSurface({onSwipeUp, onSwipeLeft, onSwipeRight, onPress, sty
         } else if (-e.translationY > SWIPE.distance || e.velocityY < -SWIPE.velocity) {
           dir = 'up';
         }
-        x.value = withSpring(0, springs.sheet);
-        y.value = withSpring(0, springs.sheet);
+        // Back in place in a short ease-out: the spring dragged on at the end (AUD-022).
+        x.value = withTiming(0, SETTLE);
+        y.value = withTiming(0, SETTLE);
         armed.value = false;
         if (dir) runOnJS(fire)(dir);
       });

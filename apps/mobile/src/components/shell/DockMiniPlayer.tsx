@@ -14,7 +14,7 @@
  */
 import React, {useEffect, useState} from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
-import {State, useActiveTrack, usePlaybackState, type Track} from '../../services/player';
+import {useActiveTrack, usePlaybackState, type Track, isPlayingState} from '../../services/player';
 import {useForegroundProgress} from '../../hooks/useForegroundProgress';
 import GlassSurface from '../ui/GlassSurface';
 import CoverWash from '../ui/CoverWash';
@@ -85,7 +85,7 @@ export default function DockMiniPlayer() {
 
   // Before the restore, the store does not know the queue yet: the saved track decides.
   if (!(remote || visible || (!restored && saved)) || !track?.id) return null;
-  const playing = remote ? remote.playing : state === State.Playing;
+  const playing = remote ? remote.playing : isPlayingState(state);
   const DeviceIcon = remote?.device.kind === 'phone' || remote?.device.kind === 'car' ? PhoneIcon : ComputerIcon;
   let washUri: string | undefined;
   try {

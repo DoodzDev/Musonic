@@ -11,7 +11,7 @@
  * @license CC-BY-NC-4.0
  */
 import {create} from 'zustand';
-import TrackPlayer, {State} from '../services/player';
+import TrackPlayer, {isPlayingState} from '../services/player';
 import {star, unstar} from '../api/endpoints/library';
 import {SubsonicError, getStreamUrl, subsonicGet} from '../api/client';
 import {getT} from '../i18n';
@@ -149,7 +149,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   togglePlay: () => {
     TrackPlayer.getPlaybackState()
       .then(({state: s}) => {
-        (s as State) === State.Playing ? TrackPlayer.pause() : TrackPlayer.play();
+        // Loading after Play shows Pause: pressing it pauses.
+        isPlayingState(s) ? TrackPlayer.pause() : TrackPlayer.play();
       })
       .catch(() => {});
   },

@@ -8,7 +8,7 @@
  * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
-import {State, usePlaybackState} from '../services/player';
+import {usePlaybackState, isPlayingState} from '../services/player';
 import {usePlayerStore} from '../store/playerStore';
 import {sourceKey} from '../services/playback/engine';
 
@@ -19,5 +19,5 @@ export function usePlayButton(
   const {state} = usePlaybackState();
   const togglePlay = usePlayerStore(s => s.togglePlay);
   const isThisList = usePlayerStore(s => s.currentSourceKey === sourceKey(source));
-  return {playing: isThisList && state === State.Playing, onPlay: isThisList ? togglePlay : play};
+  return {playing: isThisList && isPlayingState(state), onPlay: isThisList ? togglePlay : play};
 }

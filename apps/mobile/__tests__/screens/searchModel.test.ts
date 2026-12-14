@@ -6,7 +6,7 @@
  * @version 1.0.0
  * @license CC-BY-NC-4.0
  */
-import {appendSongs, bestResult, filterScope, isOnline, withoutBest, type SearchResults} from '../../src/screens/Search/searchModel';
+import {appendSongs, bestResult, filterScope, isOnline, sameName, withoutBest, type SearchResults} from '../../src/screens/Search/searchModel';
 import type {SubsonicAlbum, SubsonicArtist, SubsonicSong} from '../../src/api/types';
 
 const artist = (id: string, name: string) => ({id, name} as SubsonicArtist);
@@ -58,5 +58,13 @@ describe('appendSongs', () => {
     const s = (id: string) => ({id, title: id} as SubsonicSong);
     const out = appendSongs([s('a'), s('b')], [s('b'), s('c'), s('c'), s('d')]);
     expect(out.map(x => x.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+});
+
+describe('sameName', () => {
+  it('matches the hits that came with the search to the best artist, accents and case aside', () => {
+    expect(sameName('angele', 'Angèle')).toBe(true);
+    expect(sameName('DAFT PUNK', 'Daft Punk')).toBe(true);
+    expect(sameName('aya', 'Aya Nakamura')).toBe(false);
   });
 });

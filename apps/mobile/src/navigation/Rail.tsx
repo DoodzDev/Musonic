@@ -14,7 +14,7 @@
 import React from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {State, useActiveTrack, usePlaybackState} from '../services/player';
+import {useActiveTrack, usePlaybackState, isPlayingState} from '../services/player';
 import {useForegroundProgress} from '../hooks/useForegroundProgress';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import GlassSurface from '../components/ui/GlassSurface';
@@ -65,7 +65,7 @@ function RailMiniPlayer() {
   const visible = usePlayerStore(s => s.isMiniPlayerVisible);
 
   if (!visible || !track?.id) return null;
-  const playing = state === State.Playing;
+  const playing = isPlayingState(state);
 
   return (
     <GlassSurface radius={radii.tile + 6} style={styles.mini}>

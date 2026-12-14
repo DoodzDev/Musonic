@@ -13,20 +13,21 @@
  *   landscape).
  *   In landscape, a 40/60 split: the cover fills its own column (order set by
  *   fullPlayerCoverSide), the other column carries everything else.
- *   Being a Modal, it hosts its own Design v2 toast.
- *   The heavy player body only mounts while the player is open; a light shell
- *   stays mounted to preload adjacent cover art.
+ *   Drawn over the app in its own window no more (AUD-022): the body is built once, shortly after
+ *   launch, then waits below the screen, so a tap only starts the rise. While closed it polls
+ *   nothing and hides from accessibility; while open it hosts its own toast and handles Back.
  * @author DoodzProg
- * @version 2.5.3
+ * @version 2.6.0
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   ActivityIndicator,
   Animated,
+  BackHandler,
   Easing,
+  Image,
   LayoutAnimation,
-  Modal,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -35,6 +36,8 @@ import {
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import CoverArt from './CoverArt';
+import {BLURRED_COVER_SOURCE_SIZE} from './ui/BlurredCover';
+import {coverTone} from '../services/coverTone';
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -45,7 +48,7 @@ import {
   TrackMagicIcon,
 } from './icons';
 import {getCoverArtUrl} from '../api/client';
-import {useActiveTrack, usePlaybackState, State} from '../services/player';
+import {useActiveTrack, usePlaybackState, isPlayingState} from '../services/player';
 import {useForegroundProgress} from '../hooks/useForegroundProgress';
 import FastImage from '@d11/react-native-fast-image';
 import {usePlayerStore} from '../store/playerStore';
@@ -70,12 +73,21 @@ import type {SubsonicSong} from '../api/types';
 import {getLyricsBySongId, type LyricsData} from '../api/endpoints/library';
 import {useIsLandscape} from '../hooks/useIsLandscape';
 import {useTrackQuality} from '../hooks/useTrackQuality';
-import {Gesture, GestureDetector, GestureHandlerRootView} from 'react-native-gesture-handler';
+import {Gesture, GestureDetector} from 'react-native-gesture-handler';
+import Reanimated, {
+  Easing as REasing,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import {ToastHost} from './ui/Toast';
 import PressableScale from './ui/PressableScale';
 import {DISMISS, SWIPE, SwipeSurface} from './ui/gestures';
 import PlayerBackground, {type Point} from './player/PlayerBackground';
 import PlayerProgress from './player/PlayerProgress';
+import PlayerCover from './player/PlayerCover';
 import PlayerControls from './player/PlayerControls';
 import {isEpisode} from '../api/endpoints/podcasts';
 import {cycleSpeed, podcastSpeed, skipBy} from '../services/podcastPlayback';
@@ -122,48 +134,110 @@ function rememberLyrics(trackId: string, data: NonNullable<LyricsData>) {
   }
 }
 
+/** Delay after launch before the player body is built in advance, out of the start's way. */
+const PREBUILD_DELAY_MS = 2500;
+
 /**
- * Always-mounted shell. The player body (and its per-second useForegroundProgress
- * re-render) mounts only while `isFullScreenOpen` is true; the body calls
- * closeFullScreen() at the end of its close animation, which unmounts it.
+ * Always-mounted shell. The player body is built ahead (a few seconds after a track exists, or at
+ * the first open) and then stays mounted below the screen: opening it only slides it up.
  * Adjacent cover art is preloaded here so track changes stay instant even
  * while the player is closed. Audio is not prefetched: a JS fetch does not
  * warm ExoPlayer's cache and forces OctoFiesta to download ext- tracks.
  */
+/** Side of the big cover, in dp. Shared with the preloading, so both ask for the same image. */
+function playerCoverSize(winW: number, winH: number, landscape: boolean): number {
+  // Portrait: big cover above the track info. Landscape: cover filling its
+  // own 40% column, capped by both the column width and the available height.
+  return landscape
+    ? Math.min(winW * 0.4 - 32, winH - 64) * 0.85
+    : Math.min(winW - 48, winH * 0.4);
+}
+
 export default function FullScreenPlayer() {
   const isFullScreenOpen = usePlayerStore(s => s.isFullScreenOpen);
   const activeTrack = useActiveTrack();
   const activeTrackId = activeTrack?.id;
+  const {width: winW, height: winH} = useWindowDimensions();
+  const coverSize = playerCoverSize(winW, winH, useIsLandscape());
 
   // Neighbours come from the JS queue: asking the native player for its whole queue on every
   // track built thousands of objects on the main thread just to preload two covers.
   const previousTrack = usePlayerStore(s => s.history[s.history.length - 1]);
   const nextTrack = usePlayerStore(s => s.upcoming[0]);
+  // The very images the player shows (same size), and the blurred background's with its colours:
+  // asked at 600 while the player wanted 1000, the next cover was never ready and a grey square
+  // showed for half a second at each skip (AUD-022).
   useEffect(() => {
     if (!activeTrackId) return;
     const coverUris: Array<{uri: string; priority: 'low' | 'normal' | 'high'}> = [];
     for (const adj of [previousTrack, nextTrack]) {
       if (!adj) continue;
-      if (adj.coverArt) coverUris.push({uri: getCoverArtUrl(String(adj.coverArt), 600), priority: FastImage.priority.high});
+      if (adj.coverArt) {
+        let blurred: string;
+        try {
+          coverUris.push({uri: getCoverArtUrl(String(adj.coverArt), coverSize * 2), priority: FastImage.priority.high});
+          blurred = getCoverArtUrl(String(adj.coverArt), BLURRED_COVER_SOURCE_SIZE);
+        } catch {
+          continue; // no server yet
+        }
+        Image.prefetch(blurred).catch(() => {});
+        coverTone(blurred).catch(() => {});
+      }
       if (typeof adj.artwork === 'string' && adj.artwork) coverUris.push({uri: adj.artwork, priority: FastImage.priority.high});
     }
     if (coverUris.length > 0) FastImage.preload(coverUris);
-  }, [activeTrackId, previousTrack, nextTrack]);
+  }, [activeTrackId, previousTrack, nextTrack, coverSize]);
 
-  return isFullScreenOpen ? <FullScreenPlayerContent /> : null;
+  // Built ahead once there is something to play, or at once if asked to open first.
+  const [built, setBuilt] = useState(false);
+  useEffect(() => {
+    if (built) return;
+    if (isFullScreenOpen) { setBuilt(true); return; }
+    if (!activeTrackId) return;
+    const timer = setTimeout(() => setBuilt(true), PREBUILD_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [built, isFullScreenOpen, activeTrackId]);
+
+  return built ? <FullScreenPlayerContent /> : null;
 }
 
-function FullScreenPlayerContent() {
+/**
+ * Position and progress bar, polled here only: the player around them no longer redraws every
+ * second, and opening it (polling starts at once, for a fresh position) redraws just this.
+ */
+const ProgressSlot = React.memo(function ProgressSlot({remotePosition, trackId, trackDuration, quality, seek, waveform}: {
+  remotePosition?: number;
+  trackId: string;
+  trackDuration?: number;
+  quality?: string | null;
+  seek: (seconds: number) => void;
+  waveform: boolean;
+}) {
+  const open = usePlayerStore(s => s.isFullScreenOpen);
+  const local = useForegroundProgress(undefined, open && remotePosition == null);
+  const position = remotePosition ?? local.position;
+  // A podcast feed may give no duration: the player's own, once it knows it.
+  const dur = trackDuration || (remotePosition == null ? local.duration : 0) || 1;
+  return waveform ? (
+    <View>
+      <WaveformScrubber trackId={trackId} duration={dur} currentTime={position} onSeek={seek} />
+      {quality ? <View style={styles.waveformBadge}><Badge kind="quality" label={quality} size="small" /></View> : null}
+    </View>
+  ) : (
+    <PlayerProgress position={position} duration={dur} quality={quality ?? null} onSeek={seek} />
+  );
+});
+
+// Re-rendered by its own state and stores only: the shell's opening must not redraw it.
+const FullScreenPlayerContent = React.memo(FullScreenPlayerBody);
+
+function FullScreenPlayerBody() {
   const t = useT();
   const navigation = useNavigation<any>();
   const {width: winW, height: winH} = useWindowDimensions();
   const isLandscape = useIsLandscape();
   const fullPlayerCoverSide = useSettingsStore(s => s.fullPlayerCoverSide);
-  // Portrait: big cover above the track info. Landscape: cover filling its
-  // own 40% column, capped by both the column width and the available height.
-  const COVER_SIZE = isLandscape
-    ? Math.min(winW * 0.4 - 32, winH - 64) * 0.85
-    : Math.min(winW - 48, winH * 0.4);
+  const COVER_SIZE = playerCoverSize(winW, winH, isLandscape);
   // RNTP native hooks — react directly to native engine
   const localTrack = useActiveTrack();
   // Musonic Connect (ADR-019): another device plays, not the phone: its track and position,
@@ -174,17 +248,16 @@ function FullScreenPlayerContent() {
   const episode = isEpisode(currentTrack?.id);
   const [speed, setSpeed] = useState(podcastSpeed);
   const {state} = usePlaybackState();
-  const isPlaying = remote ? remote.playing : state === State.Playing;
-  const {position: localPosition, duration: localDuration} = useForegroundProgress();
-  const position = remote ? remote.position : localPosition;
-  const playerDuration = remote ? 0 : localDuration;
+  const isPlaying = remote ? remote.playing : isPlayingState(state);
+  // Awake once risen, asleep once down: what costs (lyrics, toasts, accessibility) follows it, so
+  // opening starts the rise without redrawing the whole player in the same frames (AUD-022).
+  const [awake, setAwake] = useState(() => usePlayerStore.getState().isFullScreenOpen);
   const seek = remote ? remote.seek : seekTo;
   const goNext = remote ? remote.next : skipNext;
   const goPrevious = remote ? remote.previous : skipPrev;
   const jumpBy = (seconds: number) => (remote ? remote.skipBy(seconds) : skipBy(seconds).catch(() => {}));
   const shuffleMode = usePlayerStore(s => s.shuffleMode);
   const repeatMode = usePlayerStore(s => s.repeatMode);
-  const isFullScreenOpen = usePlayerStore(s => s.isFullScreenOpen);
   const likedSongIds = usePlayerStore(s => s.likedSongIds);
   const localLikeOverrides = usePlayerStore(s => s.localLikeOverrides);
   const savedSet = usePlaylistCacheStore(s => s.savedSet);
@@ -226,6 +299,8 @@ function FullScreenPlayerContent() {
   // Lyrics are fetched while the player is open — undefined=loading, null=no lyrics, data=ready.
   useEffect(() => {
     if (!currentTrack?.id) { setLyricsData(null); return; }
+    // Closed, the player waits below the screen: no request for a track nobody looks at.
+    if (!awake) return;
     const trackId = String(currentTrack.id);
     if (lyricsCache.has(trackId)) { setLyricsData(lyricsCache.get(trackId)); return; }
     setLyricsData(undefined);
@@ -242,10 +317,11 @@ function FullScreenPlayerContent() {
     })
      .catch(() => { if (!cancelled) setLyricsData(null); });
     return () => { cancelled = true; };
-  }, [currentTrack?.id, currentTrack?.artist, currentTrack?.title, currentTrack?.duration]);
+  }, [currentTrack?.id, currentTrack?.artist, currentTrack?.title, currentTrack?.duration, awake]);
 
-  const translateY = useRef(new Animated.Value(winH)).current;
-  const [visible, setVisible] = useState(false);
+  // On the UI thread (Reanimated, AUD-022): the sheet follows the finger even while JS is busy.
+  const translateY = useSharedValue(winH);
+  const sheetStyle = useAnimatedStyle(() => ({transform: [{translateY: translateY.value}]}));
   const coverScale = useRef(new Animated.Value(COVER_PAUSED_SCALE)).current;
   const [playlistSheetOpen, setPlaylistSheetOpen] = useState(false);
   const [songOptionsVisible, setSongOptionsVisible] = useState(false);
@@ -281,7 +357,7 @@ function FullScreenPlayerContent() {
 
   // Reactively show ext- like toasts: store sets pendingLikeToast at each step
   // (sendingToServer → stillImporting → addedToLikedNamed / sendError / removedFromLiked).
-  // useEffect is the only reliable way to show these inside the Modal after a long async.
+  // useEffect is the only reliable way to show these inside the player after a long async.
   useEffect(() => {
     if (!storePendingLikeToast) return;
     showToast(storePendingLikeToast);
@@ -318,17 +394,59 @@ function FullScreenPlayerContent() {
   const queueSlideY = useRef(new Animated.Value(winH)).current;
 
 
+  // Down again: what was open inside is closed, as a fresh player would be.
+  const fallAsleep = useCallback(() => {
+    setAwake(false);
+    setShowLyrics(false);
+    setQueueVisible(false);
+    setSongOptionsVisible(false);
+    setPlaylistSheetOpen(false);
+  }, []);
+
+  // Back closes the top layer: the queue when it is open, else the player.
+  const backRef = useRef<() => void>(() => {});
+
+  // The sheet moves as soon as the store says so, without a React render: the body is already
+  // built, a tap only starts the rise (AUD-022). Back is taken from the first frame.
   useEffect(() => {
-    if (isFullScreenOpen) {
-      setVisible(true);
-      Animated.timing(translateY, {
-        toValue: 0,
-        duration: 350,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [isFullScreenOpen, translateY]);
+    let back: {remove: () => void} | null = null;
+    const unlisten = () => {
+      back?.remove();
+      back = null;
+    };
+    const rise = () => {
+      back ??= BackHandler.addEventListener('hardwareBackPress', () => {
+        backRef.current();
+        return true;
+      });
+      translateY.value = withTiming(0, {duration: 350, easing: REasing.out(REasing.cubic)}, finished => {
+        if (finished) runOnJS(setAwake)(true);
+      });
+    };
+    if (usePlayerStore.getState().isFullScreenOpen) rise(); // built by this very open
+    const unsubscribe = usePlayerStore.subscribe((next, prev) => {
+      if (next.isFullScreenOpen === prev.isFullScreenOpen) return;
+      if (next.isFullScreenOpen) {
+        rise();
+        return;
+      }
+      unlisten();
+      // Closed from elsewhere while up: go down too (handleClose is already down).
+      if (translateY.value < winH) {
+        translateY.value = withTiming(winH, {duration: 300, easing: REasing.in(REasing.cubic)}, finished => {
+          if (finished) runOnJS(fallAsleep)();
+        });
+      }
+    });
+    return () => {
+      unsubscribe();
+      unlisten();
+    };
+  }, [translateY, winH, fallAsleep]);
+  // Rotated while closed: stay just below the new bottom edge.
+  useEffect(() => {
+    if (!usePlayerStore.getState().isFullScreenOpen) translateY.value = winH;
+  }, [translateY, winH]);
 
   useEffect(() => {
     Animated.spring(coverScale, {
@@ -339,39 +457,34 @@ function FullScreenPlayerContent() {
     }).start();
   }, [isPlaying, coverScale]);
 
+  const finishClose = useCallback(() => {
+    fallAsleep();
+    closeFullScreen();
+  }, [fallAsleep, closeFullScreen]);
+
   const handleClose = useCallback(() => {
     // Close queue if open
     setQueueVisible(false);
     queueSlideY.setValue(winH);
-    Animated.timing(translateY, {
-      toValue: winH,
-      duration: 300,
-      easing: Easing.in(Easing.cubic),
-      useNativeDriver: true,
-    }).start(() => {
-      setVisible(false);
-      closeFullScreen();
+    translateY.value = withTiming(winH, {duration: 300, easing: REasing.in(REasing.cubic)}, finished => {
+      if (finished) runOnJS(finishClose)();
     });
-  }, [translateY, queueSlideY, closeFullScreen, winH]);
+  }, [translateY, queueSlideY, finishClose, winH]);
 
   // Drag the sheet down (handle, header, cover, title) to close it (ADR-010 B6).
   // Horizontal moves fail the gesture, so the progress bar and buttons keep theirs.
+  // Followed on the UI thread; only the decision to close goes back to JS.
   const dragToClose = useMemo(() => Gesture.Pan()
-    .runOnJS(true)
     .activeOffsetY(SWIPE.activation)
     .failOffsetX([-SWIPE.activation, SWIPE.activation])
-    .onUpdate(e => translateY.setValue(Math.max(0, e.translationY)))
+    .onUpdate(e => {
+      translateY.value = Math.max(0, e.translationY);
+    })
     .onEnd(e => {
       if (e.translationY > DISMISS.distance || e.velocityY > DISMISS.velocity) {
-        handleClose();
+        runOnJS(handleClose)();
       } else {
-        Animated.spring(translateY, {
-          toValue: 0,
-          damping: springs.sheet.damping,
-          stiffness: springs.sheet.stiffness,
-          overshootClamping: true,
-          useNativeDriver: true,
-        }).start();
+        translateY.value = withSpring(0, springs.sheet);
       }
     }), [translateY, handleClose]);
 
@@ -425,10 +538,12 @@ function FullScreenPlayerContent() {
     setShowLyrics(v => !v);
   }, []);
 
+  useEffect(() => {
+    backRef.current = queueVisible ? closeQueue : handleClose;
+  }, [queueVisible, closeQueue, handleClose]);
+
   if (!currentTrack) return null;
 
-  // A podcast feed may give no duration: the player's own, once it knows it.
-  const dur = currentTrack.duration || playerDuration || 1;
   const lyricsAvailable = !!lyricsData && lyricsData.lines.length > 0;
 
   // ── Shared pieces reused by both the portrait and landscape layouts below,
@@ -515,24 +630,21 @@ function FullScreenPlayerContent() {
     <View ref={coverRef} onLayout={measureCover} style={{width: COVER_SIZE, height: COVER_SIZE}}>
       <SwipeSurface onSwipeLeft={goNext} onSwipeRight={remote ? remote.previous : skipPrevForce}>
         <Animated.View style={[styles.coverWrapper, {transform: [{scale: coverScale}]}]}>
-          <CoverArt id={currentTrack.coverArt} size={COVER_SIZE} borderRadius={radii.tile} />
+          <PlayerCover id={currentTrack.coverArt ? String(currentTrack.coverArt) : undefined} size={COVER_SIZE} borderRadius={radii.tile} />
         </Animated.View>
       </SwipeSurface>
     </View>
   );
 
-  const progressNode = useWaveformScrubber ? (
-    <View>
-      <WaveformScrubber
-        trackId={currentTrack.id}
-        duration={dur}
-        currentTime={position}
-        onSeek={seek}
-      />
-      {quality ? <View style={styles.waveformBadge}><Badge kind="quality" label={quality} size="small" /></View> : null}
-    </View>
-  ) : (
-    <PlayerProgress position={position} duration={dur} quality={quality} onSeek={seek} />
+  const progressNode = (
+    <ProgressSlot
+      remotePosition={remote ? remote.position : undefined}
+      trackId={String(currentTrack.id)}
+      trackDuration={currentTrack.duration}
+      quality={quality}
+      seek={seek}
+      waveform={useWaveformScrubber}
+    />
   );
 
   const controlsNode = (
@@ -596,19 +708,17 @@ function FullScreenPlayerContent() {
   );
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      // Back closes the top layer: the queue when it is open, else the player.
-      onRequestClose={queueVisible ? closeQueue : handleClose}>
-      {/* A Modal is a separate native root: gestures inside it (queue sheet swipe-down) need their own root view. */}
-      <GestureHandlerRootView style={StyleSheet.absoluteFill}>
-      <Animated.View
+    // Closed, it waits below the screen, hidden from touches and accessibility. Moved off by the
+    // UI thread, it still caught the touches of the Dock: refused here, through React.
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents={awake ? 'box-none' : 'none'}
+      importantForAccessibility={awake ? 'auto' : 'no-hide-descendants'}
+      accessibilityElementsHidden={!awake}>
+      <Reanimated.View
         ref={rootRef}
         collapsable={false}
-        style={[StyleSheet.absoluteFill, {transform: [{translateY}]}]}>
+        style={[StyleSheet.absoluteFill, sheetStyle]}>
 
         <PlayerBackground
           coverArtId={currentTrack.coverArt ? String(currentTrack.coverArt) : undefined}
@@ -710,12 +820,11 @@ function FullScreenPlayerContent() {
         <SleepTimerSheet visible={sleepTimerVisible} onClose={() => setSleepTimerVisible(false)} />
         <DevicesSheet visible={devicesVisible} onClose={() => setDevicesVisible(false)} />
 
-      </Animated.View>
+      </Reanimated.View>
 
-      {/* A Modal covers the app's toast host: toasts need their own host here. */}
-      <ToastHost bottom={PLAYER_TOAST_BOTTOM} />
-      </GestureHandlerRootView>
-    </Modal>
+      {/* Over the app's toast host: toasts need their own host here, only while open. */}
+      {awake && <ToastHost bottom={PLAYER_TOAST_BOTTOM} />}
+    </View>
   );
 }
 

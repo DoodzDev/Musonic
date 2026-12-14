@@ -15,7 +15,7 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {deezerSongId} from '../../services/onlineIds';
 import {StyleSheet, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
-import {State, useActiveTrack, usePlaybackState} from '../../services/player';
+import {useActiveTrack, usePlaybackState, isPlayingState} from '../../services/player';
 import DetailScaffold from '../../components/detail/DetailScaffold';
 import {PlayShuffleRow, SquareButton} from '../../components/detail/DetailParts';
 import {usePlayButton} from '../../hooks/usePlayButton';
@@ -122,7 +122,7 @@ export default function LikedRecommendationsScreen() {
         subtitle={item.artist}
         coverId={item.coverArt}
         badges={id.startsWith('ext-') ? ['online'] : undefined}
-        playback={isCurrent ? (state === State.Playing ? 'playing' : 'current') : 'idle'}
+        playback={isCurrent ? (isPlayingState(state) ? 'playing' : 'current') : 'idle'}
         liked={overrides[id] ?? likedSongIds.has(id)}
         download={downloadStateOf(id, downloads, activeDownloads)}
         onPress={() => playFromList({type: 'recommendations'}, tracks, index)}

@@ -1,6 +1,6 @@
 {
   "name": "Musonic",
-  "version": "2.7.0",
+  "version": "2.7.1",
   "private": true,
   "scripts": {
     "android": "react-native run-android",
@@ -66,5 +66,10 @@
   },
   "engines": {
     "node": ">= 22.11.0"
+  },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS": true
+    }
   }
 }

@@ -10,7 +10,7 @@
 
 import React, {useEffect} from 'react';
 import {StatusBar, StyleSheet, View} from 'react-native';
-import {NavigationContainer} from '@react-navigation/native';
+import {DarkTheme, NavigationContainer, type Theme} from '@react-navigation/native';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import RootNavigator from './src/navigation/RootNavigator';
@@ -21,6 +21,14 @@ import ImportBanner from './src/components/ImportBanner';
 import LikeRetryManager from './src/components/LikeRetryManager';
 import PlaylistCacheManager from './src/components/PlaylistCacheManager';
 import {checkForUpdateSilent} from './src/services/updateChecker';
+
+// The navigators paint no background of their own (AUD-022): every screen paints its own, and
+// each extra full-screen layer was drawn again on every frame (4+ layers everywhere, measured
+// with the GPU overdraw view), a heavy cost for modest phones.
+const NAV_THEME: Theme = {
+  ...DarkTheme,
+  colors: {...DarkTheme.colors, background: 'transparent'},
+};
 
 export default function App() {
   useSetupPlayer();
@@ -37,7 +45,7 @@ export default function App() {
           backgroundColor={darkTheme.background}
         />
         <View style={styles.root}>
-          <NavigationContainer>
+          <NavigationContainer theme={NAV_THEME}>
             <RootNavigator />
           </NavigationContainer>
           <OfflineBanner />

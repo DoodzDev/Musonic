@@ -21,7 +21,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
-import {State, useActiveTrack, usePlaybackState} from '../../services/player';
+import {useActiveTrack, usePlaybackState, isPlayingState} from '../../services/player';
 import DetailScaffold from '../../components/detail/DetailScaffold';
 import {DETAIL_BAR_HEIGHT, PlayShuffleRow} from '../../components/detail/DetailParts';
 import {usePlayButton} from '../../hooks/usePlayButton';
@@ -292,7 +292,7 @@ export default function AllSongsScreen() {
       <SongRow
         song={song}
         index={item.index}
-        playback={isCurrent ? (state === State.Playing ? 'playing' : 'current') : 'idle'}
+        playback={isCurrent ? (isPlayingState(state) ? 'playing' : 'current') : 'idle'}
         liked={overrides[id] ?? likedSongIds.has(id)}
         download={downloadStateOf(id, downloads, activeDownloads)}
         actions={rowActions}

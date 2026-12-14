@@ -16,7 +16,7 @@ import {isOnlineId} from '../../services/onlineIds';
 import {Alert, StyleSheet, View} from 'react-native';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {State, useActiveTrack, usePlaybackState} from '../../services/player';
+import {useActiveTrack, usePlaybackState, isPlayingState} from '../../services/player';
 import DetailScaffold from '../../components/detail/DetailScaffold';
 import {GlassButton, PlayShuffleRow, RoundAction} from '../../components/detail/DetailParts';
 import {usePlayButton} from '../../hooks/usePlayButton';
@@ -269,7 +269,7 @@ export default function AlbumDetailScreen() {
         // Only when it differs (featurings, compilations).
         subtitle={item.artist && item.artist !== artistName ? item.artist : undefined}
         number={item.track || index + 1}
-        playback={isCurrent ? (state === State.Playing ? 'playing' : 'current') : 'idle'}
+        playback={isCurrent ? (isPlayingState(state) ? 'playing' : 'current') : 'idle'}
         liked={overrides[id] ?? likedSongIds.has(id)}
         download={downloadStateOf(id, downloads, activeDownloads)}
         onPress={() => playFromList(source, tracks, index)}
