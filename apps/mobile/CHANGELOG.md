@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Search: with Musonic Server, the hits of the artist typed are asked at the same time as the search, so they show with the best result instead of about a second later (measured on an A05s: songs in place 3.2-3.7 s → about 2 s); the full list for « Play » follows in the background, rows do not move (ADR-036 B).
 - Full-screen player: it rises once its window is up, so its first frames are no longer lost to building it; dragging it down is followed on the UI thread, and when let go it springs back or closes at once (a ~240 ms pause before measured on an A05s).
+- Full-screen player opens at once: built a few seconds after launch and kept ready below the screen instead of in a window of its own, it starts rising about 50 ms after the tap (about 300 ms before, measured on an A05s) and rises in one go; its position bar is the only part redrawn each second, and closed it polls nothing.
 - Navigation paints no background of its own under the screens: every pixel was drawn 4 times or more on each frame, now about once.
 
 ## [2.7.0] - 2026-12-13

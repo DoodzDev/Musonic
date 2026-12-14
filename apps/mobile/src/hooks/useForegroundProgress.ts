@@ -5,7 +5,7 @@
  *   re-rendering) with the screen off; Fabric queues those updates and replays
  *   them all on resume, which froze the UI (ANR) after a night of playback.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
 import {useEffect, useState} from 'react';
@@ -15,7 +15,8 @@ import type {Progress} from '../services/player';
 
 const INITIAL_STATE: Progress = {position: 0, duration: 0, buffered: 0};
 
-export function useForegroundProgress(updateInterval = 1000): Progress {
+/** `enabled` false stops the polling (a hidden full player keeps its last value). */
+export function useForegroundProgress(updateInterval = 1000, enabled = true): Progress {
   const [state, setState] = useState<Progress>(INITIAL_STATE);
   const [active, setActive] = useState(AppState.currentState === 'active');
 
@@ -29,7 +30,7 @@ export function useForegroundProgress(updateInterval = 1000): Progress {
   }, []);
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || !enabled) return;
     let mounted = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -53,7 +54,7 @@ export function useForegroundProgress(updateInterval = 1000): Progress {
       mounted = false;
       if (timer) clearTimeout(timer);
     };
-  }, [active, updateInterval]);
+  }, [active, enabled, updateInterval]);
 
   return state;
 }
