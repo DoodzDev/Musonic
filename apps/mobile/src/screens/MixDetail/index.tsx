@@ -17,7 +17,7 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {StyleSheet, View} from 'react-native';
 import {useRoute, type RouteProp} from '@react-navigation/native';
-import {State, useActiveTrack, usePlaybackState} from '../../services/player';
+import {useActiveTrack, usePlaybackState, isPlayingState} from '../../services/player';
 import {mixCovers} from '@musonic/core/home';
 import {homeSource} from '../../services/home/homeSource';
 import {getSongsByGenre} from '../../api/endpoints/library';
@@ -123,7 +123,7 @@ export default function MixDetailScreen() {
         subtitle={item.artist}
         coverId={item.coverArt}
         badges={id.startsWith('ext-') ? ['online'] : undefined}
-        playback={isCurrent ? (state === State.Playing ? 'playing' : 'current') : 'idle'}
+        playback={isCurrent ? (isPlayingState(state) ? 'playing' : 'current') : 'idle'}
         liked={overrides[id] ?? likedSongIds.has(id)}
         download={downloadStateOf(id, downloads, active_downloads)}
         onPress={() => playFromList(source, tracks, index)}

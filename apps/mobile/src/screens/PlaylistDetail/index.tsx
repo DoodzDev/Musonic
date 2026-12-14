@@ -17,7 +17,7 @@ import {ActivityIndicator, Alert, Pressable, StyleSheet, View} from 'react-nativ
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import TrackPlayer, {State, useActiveTrack, usePlaybackState} from '../../services/player';
+import TrackPlayer, {useActiveTrack, usePlaybackState, isPlayingState} from '../../services/player';
 import ReorderableList, {
   reorderItems,
   useIsActive,
@@ -193,7 +193,7 @@ export default function PlaylistDetailScreen() {
   const [addTo, setAddTo] = useState<SubsonicSong | null>(null);
 
   const {state} = usePlaybackState();
-  const isPlaying = state === State.Playing;
+  const isPlaying = isPlayingState(state);
   const currentPlaylistId = usePlayerStore(s => s.currentPlaylistId);
   const shuffleMode = usePlayerStore(s => s.shuffleMode);
   const toggleShuffle = usePlayerStore(s => s.toggleShuffle);

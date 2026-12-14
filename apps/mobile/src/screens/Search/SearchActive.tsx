@@ -17,7 +17,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {BackHandler, FlatList, Keyboard, Pressable, ScrollView, StatusBar, StyleSheet, TextInput, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {useNavigation} from '@react-navigation/native';
-import {State, useActiveTrack, usePlaybackState} from '../../services/player';
+import {useActiveTrack, usePlaybackState, isPlayingState} from '../../services/player';
 import Text from '../../components/ui/Text';
 import SearchField from '../../components/ui/SearchField';
 import Chip from '../../components/ui/Chip';
@@ -326,7 +326,7 @@ export default function SearchActive() {
         subtitle={item.artist}
         coverId={item.coverArt}
         badges={isOnline(id) ? ['online'] : undefined}
-        playback={isCurrent ? (state === State.Playing ? 'playing' : 'current') : 'idle'}
+        playback={isCurrent ? (isPlayingState(state) ? 'playing' : 'current') : 'idle'}
         liked={overrides[id] ?? likedSongIds.has(id)}
         download={downloadStateOf(id, downloads, activeDownloads)}
         onPress={() => {

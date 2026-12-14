@@ -26,6 +26,7 @@ import {
   Animated,
   BackHandler,
   Easing,
+  Image,
   LayoutAnimation,
   StyleSheet,
   Text,
@@ -35,6 +36,8 @@ import {
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import CoverArt from './CoverArt';
+import {BLURRED_COVER_SOURCE_SIZE} from './ui/BlurredCover';
+import {coverTone} from '../services/coverTone';
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -45,7 +48,7 @@ import {
   TrackMagicIcon,
 } from './icons';
 import {getCoverArtUrl} from '../api/client';
-import {useActiveTrack, usePlaybackState, State} from '../services/player';
+import {useActiveTrack, usePlaybackState, isPlayingState} from '../services/player';
 import {useForegroundProgress} from '../hooks/useForegroundProgress';
 import FastImage from '@d11/react-native-fast-image';
 import {usePlayerStore} from '../store/playerStore';
@@ -84,6 +87,7 @@ import PressableScale from './ui/PressableScale';
 import {DISMISS, SWIPE, SwipeSurface} from './ui/gestures';
 import PlayerBackground, {type Point} from './player/PlayerBackground';
 import PlayerProgress from './player/PlayerProgress';
+import PlayerCover from './player/PlayerCover';
 import PlayerControls from './player/PlayerControls';
 import {isEpisode} from '../api/endpoints/podcasts';
 import {cycleSpeed, podcastSpeed, skipBy} from '../services/podcastPlayback';
@@ -140,25 +144,49 @@ const PREBUILD_DELAY_MS = 2500;
  * while the player is closed. Audio is not prefetched: a JS fetch does not
  * warm ExoPlayer's cache and forces OctoFiesta to download ext- tracks.
  */
+/** Side of the big cover, in dp. Shared with the preloading, so both ask for the same image. */
+function playerCoverSize(winW: number, winH: number, landscape: boolean): number {
+  // Portrait: big cover above the track info. Landscape: cover filling its
+  // own 40% column, capped by both the column width and the available height.
+  return landscape
+    ? Math.min(winW * 0.4 - 32, winH - 64) * 0.85
+    : Math.min(winW - 48, winH * 0.4);
+}
+
 export default function FullScreenPlayer() {
   const isFullScreenOpen = usePlayerStore(s => s.isFullScreenOpen);
   const activeTrack = useActiveTrack();
   const activeTrackId = activeTrack?.id;
+  const {width: winW, height: winH} = useWindowDimensions();
+  const coverSize = playerCoverSize(winW, winH, useIsLandscape());
 
   // Neighbours come from the JS queue: asking the native player for its whole queue on every
   // track built thousands of objects on the main thread just to preload two covers.
   const previousTrack = usePlayerStore(s => s.history[s.history.length - 1]);
   const nextTrack = usePlayerStore(s => s.upcoming[0]);
+  // The very images the player shows (same size), and the blurred background's with its colours:
+  // asked at 600 while the player wanted 1000, the next cover was never ready and a grey square
+  // showed for half a second at each skip (AUD-022).
   useEffect(() => {
     if (!activeTrackId) return;
     const coverUris: Array<{uri: string; priority: 'low' | 'normal' | 'high'}> = [];
     for (const adj of [previousTrack, nextTrack]) {
       if (!adj) continue;
-      if (adj.coverArt) coverUris.push({uri: getCoverArtUrl(String(adj.coverArt), 600), priority: FastImage.priority.high});
+      if (adj.coverArt) {
+        let blurred: string;
+        try {
+          coverUris.push({uri: getCoverArtUrl(String(adj.coverArt), coverSize * 2), priority: FastImage.priority.high});
+          blurred = getCoverArtUrl(String(adj.coverArt), BLURRED_COVER_SOURCE_SIZE);
+        } catch {
+          continue; // no server yet
+        }
+        Image.prefetch(blurred).catch(() => {});
+        coverTone(blurred).catch(() => {});
+      }
       if (typeof adj.artwork === 'string' && adj.artwork) coverUris.push({uri: adj.artwork, priority: FastImage.priority.high});
     }
     if (coverUris.length > 0) FastImage.preload(coverUris);
-  }, [activeTrackId, previousTrack, nextTrack]);
+  }, [activeTrackId, previousTrack, nextTrack, coverSize]);
 
   // Built ahead once there is something to play, or at once if asked to open first.
   const [built, setBuilt] = useState(false);
@@ -209,11 +237,7 @@ function FullScreenPlayerBody() {
   const {width: winW, height: winH} = useWindowDimensions();
   const isLandscape = useIsLandscape();
   const fullPlayerCoverSide = useSettingsStore(s => s.fullPlayerCoverSide);
-  // Portrait: big cover above the track info. Landscape: cover filling its
-  // own 40% column, capped by both the column width and the available height.
-  const COVER_SIZE = isLandscape
-    ? Math.min(winW * 0.4 - 32, winH - 64) * 0.85
-    : Math.min(winW - 48, winH * 0.4);
+  const COVER_SIZE = playerCoverSize(winW, winH, isLandscape);
   // RNTP native hooks — react directly to native engine
   const localTrack = useActiveTrack();
   // Musonic Connect (ADR-019): another device plays, not the phone: its track and position,
@@ -224,7 +248,7 @@ function FullScreenPlayerBody() {
   const episode = isEpisode(currentTrack?.id);
   const [speed, setSpeed] = useState(podcastSpeed);
   const {state} = usePlaybackState();
-  const isPlaying = remote ? remote.playing : state === State.Playing;
+  const isPlaying = remote ? remote.playing : isPlayingState(state);
   // Awake once risen, asleep once down: what costs (lyrics, toasts, accessibility) follows it, so
   // opening starts the rise without redrawing the whole player in the same frames (AUD-022).
   const [awake, setAwake] = useState(() => usePlayerStore.getState().isFullScreenOpen);
@@ -606,7 +630,7 @@ function FullScreenPlayerBody() {
     <View ref={coverRef} onLayout={measureCover} style={{width: COVER_SIZE, height: COVER_SIZE}}>
       <SwipeSurface onSwipeLeft={goNext} onSwipeRight={remote ? remote.previous : skipPrevForce}>
         <Animated.View style={[styles.coverWrapper, {transform: [{scale: coverScale}]}]}>
-          <CoverArt id={currentTrack.coverArt} size={COVER_SIZE} borderRadius={radii.tile} />
+          <PlayerCover id={currentTrack.coverArt ? String(currentTrack.coverArt) : undefined} size={COVER_SIZE} borderRadius={radii.tile} />
         </Animated.View>
       </SwipeSurface>
     </View>

@@ -18,7 +18,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {State, useActiveTrack, usePlaybackState} from '../../services/player';
+import {useActiveTrack, usePlaybackState, isPlayingState} from '../../services/player';
 import DetailScaffold from '../../components/detail/DetailScaffold';
 import {PlayShuffleRow} from '../../components/detail/DetailParts';
 import {RadioIcon} from '../../components/icons';
@@ -212,7 +212,7 @@ export default function ArtistDetailScreen() {
         subtitle={fold(item.song.album ?? '') !== fold(item.song.title) ? item.song.album : item.song.artist !== name ? item.song.artist : undefined}
         coverId={item.song.coverArt}
         badges={item.online ? ['online'] : undefined}
-        playback={isCurrent ? (state === State.Playing ? 'playing' : 'current') : 'idle'}
+        playback={isCurrent ? (isPlayingState(state) ? 'playing' : 'current') : 'idle'}
         liked={overrides[id] ?? likedSongIds.has(id)}
         download={downloadStateOf(id, downloads, activeDownloads)}
         onPress={() => playFromList(source, tracks, index)}
