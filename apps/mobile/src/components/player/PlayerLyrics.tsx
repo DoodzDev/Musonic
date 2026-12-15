@@ -24,8 +24,8 @@ import {LRC_RED_PAGE} from '@musonic/core/lrcred';
 const PROGRESS_INTERVAL_MS = 250;
 /** The current line settles at this share of the visible height. */
 const ACTIVE_LINE_AT = 0.35;
-/** After a manual scroll, following resumes after this delay (ms). */
-const RESUME_FOLLOW_MS = 3000;
+/** After a manual scroll, following resumes this long after the list stops moving (ms). */
+const RESUME_FOLLOW_MS = 2000;
 
 /** Edge fade of the list: transparent → opaque over the first 10 %, back to transparent over the last 15 %. */
 const FADE_COLORS = ['transparent', '#000', '#000', 'transparent'];
@@ -119,6 +119,9 @@ export default function PlayerLyrics({lyrics, onSeek, compact}: Props) {
   const lineY = useRef<number[]>([]);
   const viewHeight = useRef(0);
   const following = useRef(true);
+  /** The finger is on the list (between drag start and drag end). */
+  const dragging = useRef(false);
+  const activeRef = useRef(-1);
   const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeIdx = useMemo(() => {
@@ -146,6 +149,7 @@ export default function PlayerLyrics({lyrics, onSeek, compact}: Props) {
   }, [lyrics]);
 
   useEffect(() => {
+    activeRef.current = activeIdx;
     if (activeIdx >= 0 && following.current) scrollToLine(activeIdx, true);
   }, [activeIdx, scrollToLine]);
 
@@ -157,18 +161,32 @@ export default function PlayerLyrics({lyrics, onSeek, compact}: Props) {
     if (index === activeIdx && following.current) scrollToLine(index, false);
   }, [activeIdx, scrollToLine]);
 
-  const pauseFollowing = useCallback(() => {
+  // Following stops while the user scrolls and resumes RESUME_FOLLOW_MS after the list last
+  // moved: every scroll event of a manual scroll (drag or its momentum) restarts the timer, so
+  // it works whatever order Android sends the drag and momentum events in.
+  const scheduleResume = useCallback(() => {
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    resumeTimer.current = setTimeout(() => {
+      if (dragging.current) return;
+      following.current = true;
+      if (activeRef.current >= 0) scrollToLine(activeRef.current, true);
+    }, RESUME_FOLLOW_MS);
+  }, [scrollToLine]);
+
+  const onDragBegin = useCallback(() => {
+    dragging.current = true;
     following.current = false;
     if (resumeTimer.current) clearTimeout(resumeTimer.current);
   }, []);
 
-  const scheduleResume = useCallback(() => {
-    if (resumeTimer.current) clearTimeout(resumeTimer.current);
-    resumeTimer.current = setTimeout(() => {
-      following.current = true;
-      if (activeIdx >= 0) scrollToLine(activeIdx, true);
-    }, RESUME_FOLLOW_MS);
-  }, [activeIdx, scrollToLine]);
+  const onDragEnd = useCallback(() => {
+    dragging.current = false;
+    scheduleResume();
+  }, [scheduleResume]);
+
+  const onScroll = useCallback(() => {
+    if (!following.current && !dragging.current) scheduleResume();
+  }, [scheduleResume]);
 
   const onLinePress = useCallback((index: number) => {
     const start = lines[index]?.start;
@@ -202,10 +220,11 @@ export default function PlayerLyrics({lyrics, onSeek, compact}: Props) {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         onLayout={e => { viewHeight.current = e.nativeEvent.layout.height; }}
-        onScrollBeginDrag={pauseFollowing}
-        onScrollEndDrag={scheduleResume}
-        onMomentumScrollBegin={pauseFollowing}
-        onMomentumScrollEnd={scheduleResume}>
+        onScrollBeginDrag={onDragBegin}
+        onScrollEndDrag={onDragEnd}
+        onScroll={onScroll}
+        scrollEventThrottle={100}
+        onMomentumScrollEnd={onDragEnd}>
         {lines.map((line, i) => (
           <LyricLineRow
             key={i}

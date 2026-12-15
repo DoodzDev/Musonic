@@ -16,6 +16,9 @@ import { tr } from '../i18n/index.ts';
 import { usePlayer } from '../player/PlayerContext.tsx';
 import { currentPosition, requestSeek, subscribePosition, usePosition } from '../player/position.ts';
 
+/** After a manual scroll, following resumes this long after the last wheel or touch move (ms). */
+const RESUME_FOLLOW_MS = 2000;
+
 interface Props {
   lyrics: StructuredLyrics;
   className?: string;
@@ -73,12 +76,33 @@ export function LyricsView({ lyrics, className }: Props) {
   if (synced) for (let i = 0; i < lines.length && (lines[i].start ?? 0) <= ms; i++) active = i;
   const words = lines.some((l) => l.words);
 
+  // Follows the line being sung, except while the user scrolls the lyrics by hand: it comes
+  // back to the sung line RESUME_FOLLOW_MS after the last wheel turn or finger move.
+  const following = useRef(true);
+  const resumeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    activeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (following.current) activeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [active]);
+  useEffect(
+    () => () => {
+      if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    },
+    [],
+  );
+  const onManualScroll = () => {
+    following.current = false;
+    if (resumeTimer.current) clearTimeout(resumeTimer.current);
+    resumeTimer.current = setTimeout(() => {
+      following.current = true;
+      activeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, RESUME_FOLLOW_MS);
+  };
 
   return (
-    <div className={'lyrics' + (synced ? ' is-synced' : '') + (words ? ' is-words' : '') + (className ? ` ${className}` : '')}>
+    <div
+      onWheel={synced ? onManualScroll : undefined}
+      onTouchMove={synced ? onManualScroll : undefined}
+      className={'lyrics' + (synced ? ' is-synced' : '') + (words ? ' is-words' : '') + (className ? ` ${className}` : '')}>
       {lines.map((line, i) =>
         synced ? (
           <button

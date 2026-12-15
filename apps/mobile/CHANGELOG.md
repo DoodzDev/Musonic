@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Lyrics word by word (karaoke).** When lrc.red (https://lrc.red) has the song, each word of the line being sung brightens as it is sung. "Synced lyrics: lrc.red" under the lyrics opens it, as lrc.red asks. Otherwise the lyrics come as before: the music server, then LRCLIB.
+- Lyrics: after you scroll them by hand, they come back to the line being sung 2 s after you stop (on the web they used to jump back at every line; in the app they sometimes never came back).
 
 ### Fixed
 - Home: « Artists to discover » showed artists already in the library (with Musonic Server, similar artists are library artists sharing a genre); it now shows the server's discover pick, artists like the ones you play that you do not have, as the web does. Another server's similar artists are still used, those it marks as not present.
