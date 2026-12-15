@@ -12,12 +12,13 @@
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef} from 'react';
-import {ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
+import {ActivityIndicator, Animated, Linking, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {useForegroundProgress} from '../../hooks/useForegroundProgress';
 import MaskedView from '@react-native-masked-view/masked-view';
 import LinearGradient from 'react-native-linear-gradient';
-import type {LyricLine, LyricsData} from '../../api/endpoints/library';
+import type {LyricLine, LyricWord, LyricsData} from '../../api/endpoints/library';
 import {useT} from '../../i18n';
+import {LRC_RED_PAGE} from '@musonic/core/lrcred';
 
 /** Progress polling while lyrics are visible (ms): smooth line changes. */
 const PROGRESS_INTERVAL_MS = 250;
@@ -33,6 +34,39 @@ const FADE_STOPS = [0, 0.1, 0.85, 1];
 const OPACITY = {active: 1, past: 0.32, upcoming: 0.45, plain: 0.85} as const;
 type LineState = keyof typeof OPACITY;
 
+/** Word by word: the line being sung redraws this often (ms), from the last position read. */
+const WORD_TICK_MS = 80;
+/** It runs on from that position at most this long (ms): paused, it stops by itself. */
+const WORD_RUN_ON_MS = 350;
+/** A word not sung yet; it brightens to white while it is sung. */
+const WORD_DIM = 0.45;
+
+/**
+ * The words of the line being sung. The player is asked for its position every 250 ms only:
+ * between two answers the line runs on with the clock, so each word brightens smoothly, and
+ * only this line redraws.
+ */
+function SungWords({words, position}: {words: LyricWord[]; position: number}) {
+  const anchor = useRef({ms: position * 1000, at: Date.now()});
+  const [, setTick] = React.useState(0);
+  useEffect(() => {
+    anchor.current = {ms: position * 1000, at: Date.now()};
+  }, [position]);
+  useEffect(() => {
+    const timer = setInterval(() => setTick(n => n + 1), WORD_TICK_MS);
+    return () => clearInterval(timer);
+  }, []);
+  const ms = anchor.current.ms + Math.min(Date.now() - anchor.current.at, WORD_RUN_ON_MS);
+  return (
+    <>
+      {words.map((w, i) => {
+        const p = ms <= w.start ? 0 : ms >= w.end ? 1 : (ms - w.start) / Math.max(1, w.end - w.start);
+        return <Text key={i} style={{color: `rgba(255,255,255,${(WORD_DIM + (1 - WORD_DIM) * p).toFixed(3)})`}}>{w.value}</Text>;
+      })}
+    </>
+  );
+}
+
 type LineProps = {
   line: LyricLine;
   index: number;
@@ -40,9 +74,11 @@ type LineProps = {
   big: boolean;
   onLayoutY: (index: number, y: number) => void;
   onPress?: (index: number) => void;
+  /** Only for the line being sung with word times (else 0, so other lines never redraw). */
+  position: number;
 };
 
-const LyricLineRow = React.memo(function LyricLineRow({line, index, state, big, onLayoutY, onPress}: LineProps) {
+const LyricLineRow = React.memo(function LyricLineRow({line, index, state, big, onLayoutY, onPress, position}: LineProps) {
   const opacity = useRef(new Animated.Value(OPACITY[state])).current;
 
   useEffect(() => {
@@ -55,9 +91,12 @@ const LyricLineRow = React.memo(function LyricLineRow({line, index, state, big, 
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : 'text'}
       onLayout={e => onLayoutY(index, e.nativeEvent.layout.y)}>
-      <Animated.Text style={[styles.line, big ? styles.lineBig : styles.lineCompact, {opacity}]}>
-        {line.value}
-      </Animated.Text>
+      {/* The fade sits on a view: changing the text inside an animated Text (words ↔ line) breaks the native animation. */}
+      <Animated.View style={{opacity}}>
+        <Text style={[styles.line, big ? styles.lineBig : styles.lineCompact]}>
+          {state === 'active' && line.words ? <SungWords words={line.words} position={position} /> : line.value}
+        </Text>
+      </Animated.View>
     </Pressable>
   );
 });
@@ -176,8 +215,15 @@ export default function PlayerLyrics({lyrics, onSeek, compact}: Props) {
             big={!compact}
             onLayoutY={onLayoutY}
             onPress={synced ? onLinePress : undefined}
+            position={i === activeIdx && line.words ? position : 0}
           />
         ))}
+        {lyrics?.source === 'lrc.red' ? (
+          // lrc.red asks for a link back wherever its lyrics are shown.
+          <Pressable onPress={() => Linking.openURL(LRC_RED_PAGE)} accessibilityRole="link" hitSlop={8} style={styles.creditRow}>
+            <Text style={styles.credit}>{t.lyricsScreen.credit('lrc.red')}</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </MaskedView>
   );
@@ -209,6 +255,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  creditRow: {alignSelf: 'flex-start', paddingVertical: 4},
+  credit: {color: 'rgba(255,255,255,0.5)', fontSize: 13, fontWeight: '500'},
   empty: {
     color: 'rgba(255,255,255,0.5)',
     fontSize: 17,

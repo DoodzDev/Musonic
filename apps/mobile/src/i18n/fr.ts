@@ -761,6 +761,7 @@ export const t = {
   // ─── Lyrics Screen ─────────────────────────────────────────────────────────
   lyricsScreen: {
     noLyrics: 'Paroles non disponibles',
+    credit: (site: string) => `Paroles synchronisées : ${site}`,
   },
 
   // ─── Artist Detail ─────────────────────────────────────────────────────────

@@ -259,6 +259,7 @@ export const fr = {
     close: 'Fermer les paroles',
     idle: 'Lancez un titre pour voir ses paroles.',
     none: 'Pas de paroles pour ce titre.',
+    credit: (site: string) => `Paroles synchronisées : ${site}`,
   },
   profile: {
     open: 'Profil et compte',

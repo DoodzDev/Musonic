@@ -753,6 +753,7 @@ export const en = {
   // ─── Lyrics Screen ─────────────────────────────────────────────────────────
   lyricsScreen: {
     noLyrics: 'No lyrics available',
+    credit: (site: string) => `Synced lyrics: ${site}`,
   },
 
   // ─── Artist Detail ─────────────────────────────────────────────────────────

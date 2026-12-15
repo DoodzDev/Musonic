@@ -2,35 +2,83 @@
  * @file LyricsView.tsx
  * @description Lyrics lines. Synced lyrics highlight the line being sung and
  *   scroll to it; clicking a line seeks there. Plain lyrics are shown as text.
- *   Used by the side panel and the full-screen player.
+ *   Word-synced lyrics (lrc.red) fill each word of the line as it is sung, then
+ *   credit lrc.red under the lines, as it asks. Used by the side panel and the
+ *   full-screen player.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.2.0
  * @license CC-BY-NC-4.0
  */
 
 import { useEffect, useRef } from 'react';
-import type { StructuredLyrics } from '@musonic/core';
-import { requestSeek, usePosition } from '../player/position.ts';
+import { LRC_RED_PAGE, type LyricWord, type StructuredLyrics } from '@musonic/core';
+import { tr } from '../i18n/index.ts';
+import { usePlayer } from '../player/PlayerContext.tsx';
+import { currentPosition, requestSeek, subscribePosition, usePosition } from '../player/position.ts';
 
 interface Props {
   lyrics: StructuredLyrics;
   className?: string;
 }
 
+/**
+ * The words of the line being sung. The position comes about four times a second: between two,
+ * it runs on with the clock, so each word fills smoothly (one style change per frame, no render).
+ */
+function SungWords({ words, playing }: { words: LyricWord[]; playing: boolean }) {
+  const spans = useRef<(HTMLSpanElement | null)[]>([]);
+  useEffect(() => {
+    let at = currentPosition();
+    let since = performance.now();
+    const unsubscribe = subscribePosition(() => {
+      at = currentPosition();
+      since = performance.now();
+    });
+    let frame = 0;
+    const paint = () => {
+      const ms = (at + (playing ? (performance.now() - since) / 1000 : 0)) * 1000;
+      words.forEach((w, i) => {
+        const el = spans.current[i];
+        if (!el) return;
+        const p = ms <= w.start ? 0 : ms >= w.end ? 1 : (ms - w.start) / Math.max(1, w.end - w.start);
+        // −6 % … 106 %: the 12 % soft edge is wholly before the word at 0, wholly after it at 1.
+        el.style.setProperty('--fill', `${Math.round((p * 112 - 6) * 10) / 10}%`);
+      });
+      if (playing) frame = requestAnimationFrame(paint);
+    };
+    paint();
+    return () => {
+      unsubscribe();
+      cancelAnimationFrame(frame);
+    };
+  }, [words, playing]);
+  return (
+    <>
+      {words.map((w, i) => (
+        <span key={i} ref={(el) => void (spans.current[i] = el)} className="lyrics-word">
+          {w.value}
+        </span>
+      ))}
+    </>
+  );
+}
+
 export function LyricsView({ lyrics, className }: Props) {
   const position = usePosition();
+  const { playing } = usePlayer();
   const activeRef = useRef<HTMLButtonElement>(null);
   const { line: lines, synced } = lyrics;
   const ms = position * 1000;
   let active = -1;
   if (synced) for (let i = 0; i < lines.length && (lines[i].start ?? 0) <= ms; i++) active = i;
+  const words = lines.some((l) => l.words);
 
   useEffect(() => {
     activeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [active]);
 
   return (
-    <div className={'lyrics' + (synced ? ' is-synced' : '') + (className ? ` ${className}` : '')}>
+    <div className={'lyrics' + (synced ? ' is-synced' : '') + (words ? ' is-words' : '') + (className ? ` ${className}` : '')}>
       {lines.map((line, i) =>
         synced ? (
           <button
@@ -39,11 +87,16 @@ export function LyricsView({ lyrics, className }: Props) {
             ref={i === active ? activeRef : undefined}
             className={'lyrics-line' + (i === active ? ' is-active' : i < active ? ' is-past' : '')}
             onClick={() => requestSeek((line.start ?? 0) / 1000)}>
-            {line.value || '♪'}
+            {i === active && line.words ? <SungWords words={line.words} playing={playing} /> : line.value || '♪'}
           </button>
         ) : (
           <p key={i} className="lyrics-line">{line.value || ' '}</p>
         ),
+      )}
+      {lyrics.source === 'lrc.red' && (
+        <a className="lyrics-credit" href={LRC_RED_PAGE} target="_blank" rel="noreferrer">
+          {tr.lyrics.credit('lrc.red')}
+        </a>
       )}
     </div>
   );

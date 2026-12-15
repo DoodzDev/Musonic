@@ -10,7 +10,8 @@
     "./releases": "./src/releases/releases.ts",
     "./playback": "./src/playback/buildQueue.ts",
     "./ids": "./src/ids/shortId.ts",
-    "./connect": "./src/connect/connect.ts"
+    "./connect": "./src/connect/connect.ts",
+    "./lrcred": "./src/lyrics/lrcred.ts"
   },
   "scripts": {
     "test": "vitest run",

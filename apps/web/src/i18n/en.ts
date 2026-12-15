@@ -259,6 +259,7 @@ export const en: typeof fr = {
     close: 'Close lyrics',
     idle: 'Play a song to see its lyrics.',
     none: 'No lyrics for this song.',
+    credit: (site: string) => `Synced lyrics: ${site}`,
   },
   profile: {
     open: 'Profile and account',

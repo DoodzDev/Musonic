@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Home: a white Play button on the covers of "Recently played".
 
 ### Added
+- **Lyrics word by word (karaoke).** When lrc.red (https://lrc.red) has the song, each word of the line being sung fills with white as it is sung, in the lyrics panel and the full-screen player, phone and computer. "Synced lyrics: lrc.red" under the lyrics links to it, as lrc.red asks. Otherwise the lyrics come as before: the music server, then LRCLIB.
 - **Home: "For you" and "Artists to discover"**, as in the app, right after "Recently played" (phone and computer): tall cards of albums found online from the artists you played lately (their top songs' albums you do not have, with the "Online" badge and a Play button), then artists like the ones you play that you do not have yet (Musonic Server's discover pick). Nothing without the network.
 
 ### Fixed

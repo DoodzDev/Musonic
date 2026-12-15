@@ -6,6 +6,7 @@
  * @version 1.2.0
  * @license CC-BY-NC-4.0
  */
+import {fetchLrcRedLyrics, LRC_RED_CLIENT} from '@musonic/core/lrcred';
 import {subsonicGet} from '../client';
 import type {SubsonicArtist, SubsonicAlbum, SubsonicSong, SubsonicSimilarArtist} from '../types';
 
@@ -136,8 +137,12 @@ export async function getSimilarArtists(artistId: string, count = 20): Promise<S
 
 // ─── Lyrics ───────────────────────────────────────────────────────────────────
 
-export type LyricLine = {start?: number; value: string};
-export type LyricsData = {synced: boolean; lines: LyricLine[]} | null;
+/** A word of a line, times in ms; `value` keeps the space after it. */
+export type LyricWord = {start: number; end: number; value: string};
+/** `end` and `words` (each word's times, ms) only from lrc.red, synced word by word. */
+export type LyricLine = {start?: number; end?: number; value: string; words?: LyricWord[]};
+/** `source`: shown with a link back (lrc.red asks for one). */
+export type LyricsData = {synced: boolean; lines: LyricLine[]; source?: 'lrc.red'} | null;
 
 // Parses LRC format "[mm:ss.xx] text" into timestamped lines.
 export function parseLrc(lrc: string): LyricLine[] {
@@ -194,12 +199,25 @@ async function searchLrclibSynced(
   return null;
 }
 
+/** lrc.red's lyrics when they are synced word by word, else null (the other sources follow). */
+async function lrcRedLyrics(artist: string, title: string, duration?: number): Promise<LyricsData> {
+  const found = await fetchLrcRedLyrics({title, artist, duration}, {'User-Agent': LRC_RED_CLIENT}).catch(() => null);
+  if (!found?.line.some(l => l.words)) return null;
+  return {synced: true, lines: found.line, source: 'lrc.red'};
+}
+
 export async function getLyricsBySongId(
   songId: string,
   artistName?: string,
   trackTitle?: string,
   duration?: number,
 ): Promise<LyricsData> {
+  // Word by word (karaoke) from lrc.red, asked at once: preferred to every other source.
+  // Never for a podcast episode (ADR-023).
+  const wordsAsked = !songId.startsWith('pe-') && artistName && trackTitle
+    ? lrcRedLyrics(artistName, trackTitle, duration)
+    : Promise.resolve(null);
+
   // 1. OpenSubsonic getLyricsBySongId (synced LRC when embedded in file)
   try {
     const res = await subsonicGet<any>('getLyricsBySongId.view', {id: songId});
@@ -209,12 +227,15 @@ export async function getLyricsBySongId(
       const lines: LyricLine[] = (best.line ?? [])
         .filter((l: any) => typeof l.value === 'string' && l.value.trim())
         .map((l: any) => ({start: l.start as number | undefined, value: String(l.value)}));
-      if (lines.length > 0) return {synced: !!best.synced, lines};
+      if (lines.length > 0) return (await wordsAsked) ?? {synced: !!best.synced, lines};
     }
   } catch { /* fall through */ }
 
   // A podcast episode: its transcript (above) or nothing, never song lyrics (ADR-023).
   if (songId.startsWith('pe-')) return null;
+
+  const words = await wordsAsked;
+  if (words) return words;
 
   // 2. Legacy Subsonic getLyrics (plain text fallback)
   if (artistName && trackTitle) {

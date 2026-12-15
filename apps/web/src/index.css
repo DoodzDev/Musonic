@@ -524,6 +524,15 @@ h1, h2, p { margin: 0; }
 .lyrics.is-synced .lyrics-line:hover { background: var(--hover); color: var(--text-3); }
 .lyrics.is-synced .lyrics-line.is-past { color: var(--text-3); }
 .lyrics.is-synced .lyrics-line.is-active { color: var(--text); }
+/* Word by word: the line being sung starts dim and each word fills with white as it is sung
+   (a soft edge moving left to right); the line before it stays white. */
+.lyrics.is-words .lyrics-line.is-active { color: var(--text-2); }
+.lyrics-word {
+  background-image: linear-gradient(90deg, var(--text) calc(var(--fill, 0%) - 6%), var(--text-2) calc(var(--fill, 0%) + 6%));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.lyrics-credit { align-self: flex-start; margin: 16px 8px 0; font-size: 13px; color: var(--text-3); text-decoration: none; }
+.lyrics-credit:hover { color: var(--text-2); text-decoration: underline; }
 p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0 8px; }
 
 /* Scrollbars: thin, orange, no arrows. In Chromium (Brave, Chrome) the thumb fades in
