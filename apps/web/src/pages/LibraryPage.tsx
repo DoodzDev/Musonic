@@ -32,6 +32,8 @@ import { MusicNoteIcon } from '../components/icons/MusicNoteIcon.tsx';
 import { PlayIcon } from '../components/icons/PlayIcon.tsx';
 import { PlusIcon } from '../components/icons/PlusIcon.tsx';
 import { DownloadArrowIcon } from '../components/icons/DownloadArrowIcon.tsx';
+import { HeartIcon } from '../components/icons/HeartIcon.tsx';
+import { useIsPhone } from '../hooks/useIsPhone.ts';
 import { useApp } from '../context/AppContext.tsx';
 import { TTL_LONG, TTL_SHORT, useCachedQuery } from '../hooks/useCachedQuery.ts';
 import { lang, tr } from '../i18n/index.ts';
@@ -65,6 +67,28 @@ function MyMusicCard() {
       <button type="button" className="card-play" onClick={() => void play()} aria-label={`${tr.page.play} ${t.myMusic}`}>
         <PlayIcon size={18} color="currentColor" />
       </button>
+    </div>
+  );
+}
+
+/** Phone: the app's two tiles on top of the playlists, Liked Songs and My Music. */
+function LibraryTiles({ likedCount }: { likedCount: number }) {
+  return (
+    <div className="lib-tiles">
+      <Link to="/liked" className="lib-tile is-liked">
+        <HeartIcon size={22} color="#fff" filled />
+        <span className="lib-tile-text">
+          <span className="lib-tile-name">{tr.nav.likedSongs}</span>
+          <span className="lib-tile-sub">{tr.page.titles(likedCount)}</span>
+        </span>
+      </Link>
+      <Link to="/my-music" className="lib-tile is-all">
+        <MusicNoteIcon size={22} />
+        <span className="lib-tile-text">
+          <span className="lib-tile-name">{t.myMusic}</span>
+          <span className="lib-tile-sub">{t.myMusicSub}</span>
+        </span>
+      </Link>
     </div>
   );
 }
@@ -117,51 +141,93 @@ function Entries({ title, entries, fixed, query, after }: { title: string; entri
 }
 
 /** Search field, sort menu and grid/list switch, as the app's library header. */
-function Toolbar({ query, setQuery }: { query: string; setQuery: (q: string) => void }) {
+function Toolbar({ query, setQuery, mode = 'all', onCloseSearch }: {
+  query: string;
+  setQuery: (q: string) => void;
+  /**
+   * `all` (computer): field, sort and grid/list. Phone, as the app: `search` is the field
+   * with Cancel, above the tabs, once the top bar's search button is tapped; `sort` the
+   * sort button alone (grid/list is in the top bar).
+   */
+  mode?: 'all' | 'search' | 'sort';
+  onCloseSearch?: () => void;
+}) {
   const sort = librarySort.use();
   const grid = libraryGrid.use();
   const [sortAt, setSortAt] = useState<{ x: number; y: number } | null>(null);
+  function sortAndGrid() {
+    return (
+      <>
+        <button
+          type="button"
+          className="lib-sort"
+          aria-haspopup="menu"
+          aria-label={`${t.sortTitle}, ${t.sort[sort]}`}
+          onClick={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            setSortAt(sortAt ? null : { x: box.left, y: box.bottom + 6 });
+          }}>
+          <Icon name="sort" size={16} /> {t.sort[sort]}
+        </button>
+        {mode === 'all' && (
+          <button type="button" className="icon-btn" onClick={() => libraryGrid.set(!grid)} aria-label={grid ? t.showList : t.showGrid} title={grid ? t.showList : t.showGrid}>
+            <Icon name={grid ? 'list' : 'grid'} size={20} />
+          </button>
+        )}
+        {sortAt && (
+          <MenuShell x={sortAt.x} y={sortAt.y} label={t.sortTitle} onClose={() => setSortAt(null)}>
+            {LIBRARY_SORTS.map((s) => (
+              <MenuRow key={s} onClick={() => { librarySort.set(s); setSortAt(null); }}>
+                <span className={s === sort ? 'is-accent-text' : undefined}>{t.sort[s]}</span>
+              </MenuRow>
+            ))}
+          </MenuShell>
+        )}
+      </>
+    );
+  }
   return (
     <div className="lib-tools">
-      <label className="lib-search">
-        <Icon name="search" size={18} />
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.search} aria-label={t.search} />
-      </label>
-      <button
-        type="button"
-        className="lib-sort"
-        aria-haspopup="menu"
-        aria-label={`${t.sortTitle}, ${t.sort[sort]}`}
-        onClick={(e) => {
-          const box = e.currentTarget.getBoundingClientRect();
-          setSortAt(sortAt ? null : { x: box.left, y: box.bottom + 6 });
-        }}>
-        <Icon name="sort" size={16} /> {t.sort[sort]}
-      </button>
-      <button type="button" className="icon-btn" onClick={() => libraryGrid.set(!grid)} aria-label={grid ? t.showList : t.showGrid} title={grid ? t.showList : t.showGrid}>
-        <Icon name={grid ? 'list' : 'grid'} size={20} />
-      </button>
-      {sortAt && (
-        <MenuShell x={sortAt.x} y={sortAt.y} label={t.sortTitle} onClose={() => setSortAt(null)}>
-          {LIBRARY_SORTS.map((s) => (
-            <MenuRow key={s} onClick={() => { librarySort.set(s); setSortAt(null); }}>
-              <span className={s === sort ? 'is-accent-text' : undefined}>{t.sort[s]}</span>
-            </MenuRow>
-          ))}
-        </MenuShell>
+      {mode !== 'sort' && (
+        <label className="lib-search">
+          <Icon name="search" size={18} />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.search} aria-label={t.search} autoFocus={mode === 'search'} />
+        </label>
       )}
+      {mode === 'search' && (
+        <button type="button" className="lib-cancel" onClick={onCloseSearch}>{tr.common.cancel}</button>
+      )}
+      {mode !== 'search' && sortAndGrid()}
     </div>
   );
 }
 
-function Playlists({ query }: { query: string }) {
+function Playlists({ query, phone, onCreate }: { query: string; phone?: boolean; onCreate?: () => void }) {
   const { client } = useApp();
   const playlists = useCachedQuery(keys.playlists, TTL_SHORT, () => client.getPlaylists());
   const starred = useCachedQuery(keys.starred, TTL_SHORT, () => client.getStarred());
   if (playlists.status !== 'ready') return <PageStatus status={playlists.status} />;
   const fixed: CardItem[] = [{ type: 'liked', count: starred.status === 'ready' ? starred.data.song.length : 0 }];
   const entries = playlists.data.map((playlist): Entry => ({ key: `playlist:${playlist.id}`, name: playlist.name, item: { type: 'playlist', playlist } }));
-  return <Entries title={t.tabs.playlists} entries={entries} fixed={fixed} query={query} after={<GenreGrid />} />;
+  if (!phone) return <Entries title={t.tabs.playlists} entries={entries} fixed={fixed} query={query} after={<GenreGrid />} />;
+  // Phone, as the app: Liked Songs and My Music are tiles above (LibraryPage); the playlists, or how to make one.
+  const searching = query.trim() !== '';
+  return (
+    <>
+      {entries.length > 0 || searching ? (
+        <Entries title={t.tabs.playlists} entries={entries} query={query} after={<GenreGrid />} />
+      ) : (
+        <>
+          <div className="lib-empty">
+            <span className="lib-empty-title">{t.noPlaylists}</span>
+            <span className="muted">{t.noPlaylistsHint}</span>
+            {onCreate && <button type="button" className="btn-tinted" onClick={onCreate}>{t.newPlaylist}</button>}
+          </div>
+          <GenreGrid />
+        </>
+      )}
+    </>
+  );
 }
 
 /**
@@ -240,10 +306,20 @@ export function LibraryPage() {
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [query, setQuery] = useState('');
-  const { session } = useApp();
+  const { session, client } = useApp();
   const musonic = useMusonicServer(session);
   const navigate = useNavigate();
   const { create } = usePlaylistActions();
+  const phone = useIsPhone();
+  const grid = libraryGrid.use();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [addAt, setAddAt] = useState<{ x: number; y: number } | null>(null);
+  const starred = useCachedQuery(keys.starred, TTL_SHORT, () => client.getStarred());
+  const likedCount = starred.status === 'ready' ? starred.data.song.length : 0;
+  const closeSearch = () => {
+    setSearchOpen(false);
+    setQuery('');
+  };
 
   async function newPlaylist(name: string) {
     setCreating(false);
@@ -256,6 +332,31 @@ export function LibraryPage() {
     <div className="page">
       <div className="page-title-row">
         <h1 className="page-title">{t.title}</h1>
+        {phone ? (
+          // As the app: search, grid or list, and new playlist, round buttons in the top bar.
+          <div className="phone-top-right">
+            <button type="button" className="glass-round-btn is-small" onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))} aria-label={t.search} title={t.search}>
+              <Icon name="search" size={18} />
+            </button>
+            <button type="button" className="glass-round-btn is-small" onClick={() => libraryGrid.set(!grid)} aria-label={grid ? t.showList : t.showGrid} title={grid ? t.showList : t.showGrid}>
+              <Icon name={grid ? 'list' : 'grid'} size={18} />
+            </button>
+            {online && (
+              <button
+                type="button"
+                className="glass-round-btn is-small is-accent"
+                aria-label={t.newPlaylist}
+                title={t.newPlaylist}
+                onClick={(e) => {
+                  if (!musonic) return setCreating(true);
+                  const box = e.currentTarget.getBoundingClientRect();
+                  setAddAt(addAt ? null : { x: box.right - 220, y: box.bottom + 6 });
+                }}>
+                <PlusIcon size={18} />
+              </button>
+            )}
+          </div>
+        ) : (
         <div className="page-title-actions">
           {musonic && (
             <button type="button" className="btn-tinted" onClick={() => setImporting(true)}>
@@ -266,7 +367,17 @@ export function LibraryPage() {
             <PlusIcon size={18} /> {t.newPlaylist}
           </button>
         </div>
+        )}
       </div>
+      {addAt && (
+        <MenuShell x={addAt.x} y={addAt.y} label={t.newPlaylist} onClose={() => setAddAt(null)}>
+          <MenuRow onClick={() => { setAddAt(null); setCreating(true); }}>{t.newPlaylist}</MenuRow>
+          <MenuRow onClick={() => { setAddAt(null); setImporting(true); }}>{tr.importPlaylist.open}</MenuRow>
+        </MenuShell>
+      )}
+      {phone && searchOpen && tab !== 'podcasts' && tab !== 'downloads' && (
+        <Toolbar query={query} setQuery={setQuery} mode="search" onCloseSearch={closeSearch} />
+      )}
       <nav aria-label={t.title} className="chips">
         {TABS.filter((tb) => tb !== 'podcasts' || musonic).map((tb) => (
           <button key={tb} type="button" className={'chip' + (tb === tab ? ' is-on' : '')} aria-pressed={tb === tab} onClick={() => setTab(tb)}>
@@ -276,8 +387,9 @@ export function LibraryPage() {
       </nav>
       {!online && <p className="offline-note">{tr.offline.offlineBanner}</p>}
       {tab === 'downloads' && <Downloads />}
-      {tab !== 'podcasts' && tab !== 'downloads' && <Toolbar query={query} setQuery={setQuery} />}
-      {tab === 'playlists' && <Playlists query={query} />}
+      {phone && tab === 'playlists' && !query.trim() && <LibraryTiles likedCount={likedCount} />}
+      {tab !== 'podcasts' && tab !== 'downloads' && <Toolbar query={query} setQuery={setQuery} mode={phone ? 'sort' : 'all'} />}
+      {tab === 'playlists' && <Playlists query={query} phone={phone} onCreate={() => setCreating(true)} />}
       {tab === 'albums' && <Albums query={query} />}
       {tab === 'artists' && <Artists query={query} />}
       {tab === 'podcasts' && <Podcasts />}

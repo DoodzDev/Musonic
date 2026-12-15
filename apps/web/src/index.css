@@ -274,6 +274,8 @@ h1, h2, p { margin: 0; }
 /* Mode icons (shuffle, repeat): accent dot under the active state, as on mobile */
 .icon-mode { position: relative; display: inline-flex; flex-direction: column; align-items: center; }
 .icon-dot { position: absolute; bottom: -7px; width: 4px; height: 4px; border-radius: 2px; background: var(--accent); }
+.tile-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tile-kind { font-size: 12px; font-weight: 500; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile-title { min-width: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Play buttons on cards and tiles */
@@ -780,16 +782,75 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 /* Touch screens show their own overlay scrollbar while scrolling: no orange bar at the edge. */
 .is-phone .main-panel { scrollbar-width: none; }
 .is-phone .main-panel::-webkit-scrollbar { display: none; }
-.is-phone .top-actions { top: calc(14px + env(safe-area-inset-top)); right: 16px; }
-.is-phone .page { padding: calc(20px + env(safe-area-inset-top)) 16px var(--dock-space); gap: 20px; }
-.is-phone .page > :first-child { padding-right: 52px; }
-/* Phone: page actions get their own row, clear of the avatar, side by side. */
-.is-phone .page-title-actions { flex-basis: calc(100% + 52px); flex-wrap: nowrap; margin-right: -52px; overflow-x: auto; scrollbar-width: none; }
+/* Phone: as in the app, a 48 px bar pinned at the top left: avatar and gear on the tab roots,
+   a round Back button elsewhere. It stays while scrolling, over a fade to the page's black. */
+.is-phone .top-actions {
+  top: 0; left: 0; right: 0; height: calc(48px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 20px 0;
+  pointer-events: none;
+}
+.is-phone .top-actions > * { pointer-events: auto; }
+.is-phone .top-actions.is-scrolled { opacity: 1; visibility: visible; }
+.is-phone .top-actions::before {
+  content: ''; position: absolute; inset: 0 0 -12px; z-index: -1; opacity: 0; transition: opacity 0.15s;
+  background: linear-gradient(var(--bg) 70%, rgba(0, 0, 0, 0));
+}
+.is-phone .top-actions.is-scrolled::before { opacity: 1; }
+.top-title { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; opacity: 0; transition: opacity 0.15s; }
+.is-phone .top-actions.is-scrolled .top-title { opacity: 1; }
+.is-phone .top-actions { gap: 16px; }
+.is-phone .profile { display: flex; align-items: center; gap: 16px; }
+.is-phone .top-actions .avatar-btn { padding: 0; }
+.settings-btn { display: flex; padding: 0; color: var(--text); }
+/* Phone: page buttons at the top right of the bar (the Library's search, grid/list, +). */
+.phone-top-right {
+  position: fixed; z-index: 6; top: calc(6px + env(safe-area-inset-top)); right: 20px; display: flex; gap: 8px;
+}
+.glass-round-btn.is-small { width: 36px; height: 36px; border-radius: 18px; }
+.glass-round-btn.is-accent { color: var(--accent); }
+.lib-cancel { flex: none; font-size: 17px; color: var(--accent); }
+/* The app's Liked Songs and My Music tiles. */
+.lib-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lib-tile {
+  height: 92px; padding: 14px; border-radius: 16px; display: flex; flex-direction: column; justify-content: space-between;
+  color: #fff; text-decoration: none; box-shadow: var(--rim);
+}
+.lib-tile.is-liked { background: linear-gradient(135deg, #6b2fa0, #1e3a8a); }
+.lib-tile.is-all { background: linear-gradient(135deg, #2c3e50, #12181f); }
+.lib-tile-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.lib-tile-name { font-size: 15px; line-height: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-tile-sub { font-size: 11px; line-height: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.8); }
+.lib-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 0 24px; text-align: center; }
+.lib-empty-title { font-size: 20px; font-weight: 700; }
+.lib-empty .btn-tinted { margin-top: 12px; height: 52px; padding: 0 28px; border-radius: 16px; background: var(--surface-1); font-size: 17px; }
+/* No playlist yet: no sort button above the empty state (as the app). */
+.lib-tools:has(+ .lib-empty) { display: none; }
+.glass-round-btn {
+  width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center;
+  background: rgba(28, 28, 30, 0.92); box-shadow: var(--rim); color: var(--text);
+}
+.is-phone .page { padding: calc(52px + env(safe-area-inset-top)) 20px var(--dock-space); gap: 20px; }
+/* Phone: page actions get their own row, side by side. */
+.is-phone .page-title-actions { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .is-phone .page-title-actions > * { flex: none; white-space: nowrap; }
 /* Phone: filters stay on one row that scrolls sideways. */
-.is-phone .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.is-phone .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
 .is-phone .chips::-webkit-scrollbar { display: none; }
 .is-phone .chip { flex: none; }
+/* Phone Search: the app's field (40 px, radius 12, grey fill, no edge) and no subtitle. */
+.is-phone .page-subtitle { display: none; }
+.is-phone .search-field { height: 40px; padding: 0 10px; gap: 8px; border-radius: 12px; background: var(--fill); box-shadow: none; max-width: none; }
+.is-phone .search-field input { font-size: 17px; }
+/* Phone Home: the app's 30 px between blocks. */
+.is-phone .page-home { gap: 30px; }
+.is-phone .page-home .home-header { margin-bottom: -8px; }
+/* Phone quick access: the app's 2 columns of 56 px tiles, name and kind. */
+.is-phone .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.is-phone .tile { border-radius: 12px; }
+.is-phone .tile-link { height: 56px; gap: 10px; padding-right: 10px; }
+.is-phone .tile .cover { width: 56px; height: 56px; }
+.is-phone .tile-icon { width: 56px; height: 56px; margin-left: 0; border-radius: 0; }
+.is-phone .tile-title { font-size: 13px; line-height: 18px; }
+.is-phone .tile-kind { font-size: 11px; line-height: 13px; }
 .phone-dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none;
   display: flex; flex-direction: column; gap: 8px; padding: 0 12px calc(8px + env(safe-area-inset-bottom));
@@ -874,29 +935,69 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 @media (max-width: 760px) {
   .shelf-head { padding: 0; }
   .shelf-row {
-    display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; margin: 0 -16px; padding: 0 16px;
-    scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; overscroll-behavior-x: contain;
+    display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; margin: 0 -20px; padding: 0 20px;
+    scroll-snap-type: x mandatory; scroll-padding: 0 20px; scrollbar-width: none; overscroll-behavior-x: contain;
   }
   .shelf-row::-webkit-scrollbar { display: none; }
   /* Two and a bit cards: the cut one shows the row goes on. */
-  .shelf-row > * { flex: 0 0 42%; scroll-snap-align: start; }
+  /* The app's card sizes: 150 px covers, 104 px artist bubbles (the cut card shows the row goes on). */
+  .shelf-row > * { flex: 0 0 150px; scroll-snap-align: start; }
+  .shelf-row > .card-round { flex-basis: 104px; }
   .shelf-row .card-link, .shelf-grid .card-link { padding: 0; }
   .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; row-gap: 16px; }
   .genre-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
+  /* The app's genre tiles: 64 px high at least, text centred vertically, radius 10. */
+  .genre-tile { height: auto; min-height: 64px; justify-content: center; padding: 10px 14px; border-radius: 10px; gap: 0; }
+  .genre-name { font-size: 17px; line-height: 22px; font-weight: 600; }
+  .genre-count { line-height: 18px; }
   .card-play, .tile-play { display: none; }
   /* No hover on touch: links read as plain text, like in the Android app. */
   .link { text-decoration: none !important; }
 
-  .collection-header { gap: 18px; }
-  .collection-header .cover-hero { width: min(220px, 60vw); height: min(220px, 60vw); margin: 0 auto; }
-  .collection-meta h1 { font-size: 30px; line-height: 36px; letter-spacing: -0.6px; }
+  /* The app's detail header: centred cover (screen width less 128 px), centred title,
+     the artist in orange, then a wide Play button with the shuffle switch beside it. */
+  /* Own stacking context: the backdrop (z-index -1) stays above the panel's black. */
+  .page { position: relative; isolation: isolate; }
+  .collection-backdrop {
+    position: absolute; top: 0; left: 0; right: 0; height: 520px; z-index: -1; pointer-events: none;
+    background-size: cover; background-position: center; transform: scale(1.4);
+    filter: blur(48px) saturate(1.3) brightness(0.55);
+    -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent);
+  }
+  .main-panel:has(.collection-backdrop) { overflow-x: hidden; }
+  .collection-header { gap: 20px; flex-direction: column; align-items: center; text-align: center; }
+  .collection-header .cover-hero { width: min(calc(100vw - 128px), 340px); height: min(calc(100vw - 128px), 340px); margin: 0 auto; }
+  .collection-header .cover-hero:not(.is-round) { border-radius: 12px; }
+  .collection-meta { flex: none; width: 100%; align-items: center; gap: 4px; }
+  .collection-meta .eyebrow { display: none; }
+  .collection-meta h1 { font-size: 24px; line-height: 30px; letter-spacing: -0.4px; }
+  .collection-byline { font-size: 20px; line-height: 25px; font-weight: 600; letter-spacing: -0.4px; color: var(--accent); }
+  .collection-byline .link { color: inherit; }
+  .collection-stats { font-size: 15px; margin-top: 4px; }
+  /* Play and shuffle fill the first row; other buttons (radio, ⋯) go on a centred row below. */
+  .collection-header + .actions { flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .collection-header + .actions .btn-play { flex: 1 0 calc(100% - 64px); height: 52px; border-radius: 14px; justify-content: center; font-size: 17px; }
+  .btn-shuffle {
+    flex: none; width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    background: var(--surface-2); color: var(--text-2);
+  }
+  .btn-shuffle.is-on { color: var(--accent); }
 
   .table-scroll { overflow: visible; margin: 0 -8px; }
   .track-table { min-width: 0; }
   .track-head { display: none; }
   .track-row, .track-table.cols-3 .track-row { grid-template-columns: minmax(0, 1fr) 32px 40px; gap: 6px; height: 60px; padding: 0 0 0 8px; cursor: pointer; }
-  .track-table.no-cover .track-row { grid-template-columns: 28px minmax(0, 1fr) 32px 40px; }
+  /* Album and other numbered lists: number, title, then heart and add always shown, as in the app. */
+  .track-table.no-cover .track-row { grid-template-columns: 28px minmax(0, 1fr) 36px 36px 40px; }
   .track-row .c-index, .track-row .c-album, .track-row .c-add, .track-row .c-duration { display: none; }
+  .track-table.no-cover .track-row .c-add { display: flex; }
+  .track-table.no-cover .row-like, .track-table.no-cover .row-add { opacity: 1; }
+  /* Heart first, then add, as the app's rows. */
+  .track-table.no-cover .c-like { order: 1; }
+  .track-table.no-cover .c-add { order: 2; }
+  .track-table.no-cover .c-more { order: 3; }
+  .item-sub-row.is-album-artist { display: none; }
+  .track-table.no-cover .item-title { font-size: 17px; }
   .track-table.no-cover .track-row .c-index { display: flex; }
   .row-play { display: none !important; }
   .track-row .num { display: inline-flex !important; }

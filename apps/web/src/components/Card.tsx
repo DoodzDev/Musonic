@@ -105,12 +105,18 @@ export function QuickTile({ item }: { item: CardItem }) {
       {d.to ? (
         <Link to={d.to} className="tile-link">
           <TileArt item={item} />
-          <span className="tile-title">{d.title}</span>
+          <span className="tile-text">
+            <span className="tile-title">{d.title}</span>
+            <span className="tile-kind">{d.kind}</span>
+          </span>
         </Link>
       ) : (
         <span className="tile-link">
           <TileArt item={item} />
-          <span className="tile-title">{d.title}</span>
+          <span className="tile-text">
+            <span className="tile-title">{d.title}</span>
+            <span className="tile-kind">{d.kind}</span>
+          </span>
         </span>
       )}
       <button type="button" className="tile-play" onClick={() => void play(item)} aria-label={t.play(d.title)}>

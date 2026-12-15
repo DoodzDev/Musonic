@@ -46,11 +46,14 @@ export function AlbumPage() {
             {tr.page.meta([album.year ? String(album.year) : undefined, tr.page.titles(album.song.length), formatTotal(total)])}
           </>
         }
+        byline={album.artistId ? <Link to={`/artist/${album.artistId}`} className="link">{album.artist}</Link> : album.artist}
+        phoneMeta={tr.page.meta([album.genre, album.year ? String(album.year) : undefined])}
+        backdrop={album.coverArt ? client.coverArtUrl(album.coverArt, 300) : undefined}
         onPlay={() => playSongs(album.song, undefined, source)}
         canPlay={album.song.length > 0}
         extra={<ItemMoreButton item={{ type: 'album', album }} list={album.song} />}
       />
-      <TrackTable songs={album.song} sourceId={source} label={album.name} showAlbum={false} showCover={false} numbering="track" />
+      <TrackTable songs={album.song} sourceId={source} label={album.name} showAlbum={false} showCover={false} numbering="track" albumArtist={album.artist} />
       {more.length > 0 && album.artist && (
         <Shelf title={tr.page.moreBy(album.artist)} items={more.map((a) => ({ type: 'album', album: a }))} />
       )}

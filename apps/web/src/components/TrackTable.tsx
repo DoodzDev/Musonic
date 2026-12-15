@@ -43,13 +43,15 @@ interface Props {
   numbering?: 'index' | 'track';
   /** Set on a playlist page: the menu can remove a track from it. */
   playlistId?: string;
+  /** Album pages: rows by the album's own artist show the title alone, as in the app. */
+  albumArtist?: string;
 }
 
 const t = tr.table;
 /** Height of a song row (`.track-row` in index.css). */
 const ROW_HEIGHT = 60;
 
-export function TrackTable({ songs, sourceId, label, showAlbum = true, showCover = true, numbering = 'index', playlistId }: Props) {
+export function TrackTable({ songs, sourceId, label, showAlbum = true, showCover = true, numbering = 'index', playlistId, albumArtist }: Props) {
   const [menu, setMenu] = useState<TrackMenuTarget | null>(null);
   const membership = usePlaylistMembership();
   const [picker, setPicker] = useState<Song | null>(null);
@@ -109,7 +111,7 @@ export function TrackTable({ songs, sourceId, label, showAlbum = true, showCover
                 {showCover && <Cover coverArt={song.coverArt} size={42} className="cover-42" />}
                 <span className="item-text">
                   <span className={'item-title' + (isCurrent ? ' is-playing' : '')}>{song.title}</span>
-                  <span className="item-sub-row">
+                  <span className={'item-sub-row' + (albumArtist && song.artist === albumArtist && !kept.has(song.id) ? ' is-album-artist' : '')}>
                     {kept.has(song.id) && <Icon name="download-status" size={14} className="dl-mark" aria-label={tr.offline.kept} />}
                     {song.artistId ? (
                       <Link to={`/artist/${song.artistId}`} className="item-sub link">{song.artist}</Link>

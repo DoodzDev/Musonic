@@ -8,6 +8,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **On a phone, the web looks like the app** (side-by-side screenshots with the Android app):
+  - top bar as the app's: avatar and settings gear at the top left of Home, Search and Library, the page's title joining them once the large title scrolls away, over a fade to black; a round Back button on every other page;
+  - 20 px side margins, as the app;
+  - Home: quick access on two columns of 56 px tiles with the kind (Song, Album, Playlist) under the name; 150 px cards and 104 px artist bubbles in the rows; the app's spacing between blocks;
+  - album, playlist, mix, artist and Liked Songs pages: blurred cover behind the header, centred cover and title, the album's artist in orange with its genre and year, a wide Play button with the shuffle switch beside it, other buttons on a row below;
+  - album tracks: number and title (the artist only when it is not the album's), heart and "add to playlist" always shown.
+  - Library: search, grid/list and "+" as round buttons at the top right ("+" offers New playlist or Import with Musonic Server); the search field opens above the tabs with Cancel; Liked Songs and My Music as the app's two gradient tiles; "No playlists" with a New playlist button when there is none; the app's genre tiles;
+  - Search: the app's field (grey, radius 12, no edge), no subtitle.
+
 ## [1.7.1] - 2026-12-14
 
 ### Changed

@@ -111,6 +111,8 @@ export const fr = {
     newPlaylist: 'Nouvelle playlist',
     myMusic: 'Ma Musique',
     myMusicSub: 'Toute votre bibliothèque',
+    noPlaylists: 'Aucune playlist',
+    noPlaylistsHint: 'Créez une playlist pour y ranger vos titres.',
     newPlaylistLabel: 'Nom de la playlist',
     newPlaylistDefault: 'Ma playlist',
     failed: 'L’action n’a pas abouti. Vérifiez la connexion au serveur.',

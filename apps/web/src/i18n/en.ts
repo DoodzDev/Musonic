@@ -111,6 +111,8 @@ export const en: typeof fr = {
     newPlaylist: 'New playlist',
     myMusic: 'My Music',
     myMusicSub: 'Your whole library',
+    noPlaylists: 'No playlists',
+    noPlaylistsHint: 'Create a playlist to keep your songs in.',
     newPlaylistLabel: 'Playlist name',
     newPlaylistDefault: 'My playlist',
     failed: 'That did not work. Check the connection to the server.',
