@@ -53,6 +53,7 @@ describe('latestRelease', () => {
       version: '1.0.10',
       tag: 'mobile-v1.0.10',
       url: 'https://github.com/DoodzDev/Musonic/releases/tag/mobile-v1.0.10',
+      notes: '',
     });
     expect(latestRelease(list, 'web')?.version).toBe('0.4.0');
   });
@@ -68,5 +69,23 @@ describe('latestRelease', () => {
 
   it('returns null for an empty list', () => {
     expect(latestRelease([], 'desktop')).toBeNull();
+  });
+
+  it('gives the APK of a mobile release and its notes', () => {
+    const best = latestRelease(
+      [
+        {
+          tag_name: 'mobile-v2.8.0',
+          html_url: 'https://example.org/r',
+          body: '  ### Added\n- Updates  ',
+          assets: [
+            { name: 'notes.txt', browser_download_url: 'https://example.org/n' },
+            { name: 'Musonic.apk', browser_download_url: 'https://example.org/Musonic.apk', size: 42 },
+          ],
+        },
+      ],
+      'mobile',
+    );
+    expect(best).toMatchObject({ version: '2.8.0', apkUrl: 'https://example.org/Musonic.apk', apkSize: 42, notes: '### Added\n- Updates' });
   });
 });

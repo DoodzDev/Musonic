@@ -248,3 +248,32 @@ img.cover{object-fit:cover}
 .or{display:flex;align-items:center;gap:10px;color:var(--text3);font-size:12px;margin:14px 0}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--fill)}
 .field .field-error{font-size:12px;color:var(--red)}
+
+/* Update bubble (UpdateBubble.tsx), like a macOS notification, the app's and the web's: it slides
+   in at the top right with a spring. */
+.update-bubble{position:fixed;top:16px;right:16px;z-index:60;width:380px;box-sizing:border-box;padding:14px 14px 12px;border-radius:22px;
+  background:rgba(44,44,46,.86);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);
+  border:.5px solid rgba(255,255,255,.12);box-shadow:0 18px 50px rgba(0,0,0,.5);animation:update-in .6s cubic-bezier(.2,1.25,.35,1) both}
+.update-bubble.is-leaving{animation:update-out .26s ease-in forwards}
+@keyframes update-in{from{transform:translateX(calc(100% + 32px));opacity:0}to{transform:none;opacity:1}}
+@keyframes update-out{to{transform:translateX(calc(100% + 32px));opacity:0}}
+.update-bubble-row{display:flex;gap:12px}
+.update-bubble-logo{flex:none;width:40px;height:40px;border-radius:10px;overflow:hidden;margin-top:2px}
+.update-bubble-logo svg{display:block}
+.update-bubble-texts{display:flex;flex-direction:column;min-width:0}
+.update-bubble-app{font-size:11px;font-weight:600;letter-spacing:.6px;color:var(--text2);margin-bottom:2px}
+.update-bubble-title{font-size:15px;line-height:20px;font-weight:700;color:var(--text)}
+.update-bubble-body{font-size:13px;line-height:18px;color:var(--text2);margin-top:2px}
+.update-bubble-command{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:8px 10px;border-radius:10px;border:0;
+  background:rgba(0,0,0,.35);color:var(--text);cursor:pointer;text-align:left;font:inherit}
+.update-bubble-command code{flex:1;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:12px;line-height:17px;overflow-wrap:anywhere}
+.update-bubble-command span{flex:none;font-size:12px;font-weight:600;color:var(--accent)}
+.update-bubble-command:hover{background:rgba(0,0,0,.5)}
+.update-bubble-actions{display:flex;gap:8px;margin-top:12px}
+.update-bubble-btn{flex:1;display:flex;align-items:center;justify-content:center;height:36px;border:0;border-radius:12px;font:inherit;font-size:14px;font-weight:600;
+  background:var(--fill);color:var(--text);cursor:pointer;text-decoration:none;transition:opacity .15s,background .15s}
+.update-bubble-btn:hover{background:rgba(118,118,128,.34)}
+.update-bubble-btn.is-primary{background:var(--accent);color:var(--on-accent);font-weight:700}
+.update-bubble-btn.is-primary:hover{background:var(--accent);opacity:.88}
+.update-bubble-btn:disabled{opacity:.6;cursor:default}
+@media (prefers-reduced-motion:reduce){.update-bubble,.update-bubble.is-leaving{animation-name:none}}

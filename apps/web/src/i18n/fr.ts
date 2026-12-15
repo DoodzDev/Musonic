@@ -261,6 +261,12 @@ export const fr = {
     none: 'Pas de paroles pour ce titre.',
     credit: (site: string) => `Paroles synchronisées : ${site}`,
   },
+  update: {
+    title: (v: string) => `Musonic Web ${v} est prête`,
+    body: 'Rechargez la page pour profiter des nouveautés.',
+    later: 'Plus tard',
+    reload: 'Recharger',
+  },
   profile: {
     open: 'Profil et compte',
     title: 'Profil',

@@ -16,6 +16,7 @@ import { alertText } from '../alerts.ts';
 import { t } from '../i18n/index.ts';
 import { StatusProvider } from '../status.tsx';
 import { useStatus } from '../useStatus.ts';
+import { UpdateBubble } from './UpdateBubble.tsx';
 
 const n = t.nav;
 /** Path, label, icon, and its filled form for the current place (when the artwork has one). */
@@ -41,6 +42,7 @@ function Frame({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
 
   return (
     <div className="app">
+      <UpdateBubble />
       <aside className="side">
         <div className="brand">
           <Icon name="logo" size={30} />

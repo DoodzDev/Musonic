@@ -25,6 +25,7 @@ import { BackArrowIcon } from './components/icons/BackArrowIcon.tsx';
 import { ResizeHandle } from './components/ResizeHandle.tsx';
 import { LyricsPanel } from './components/LyricsPanel.tsx';
 import { QueuePanel } from './components/QueuePanel.tsx';
+import { UpdateBubble } from './components/UpdateBubble.tsx';
 import { ToastHost } from './components/Toast.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { AppContext, type AppContextValue } from './context/AppContext.tsx';
@@ -148,6 +149,7 @@ function Shell() {
           )}
         </div>
         <ToastHost />
+        <UpdateBubble />
         <PageMenu />
         <RemoteControl>
           {phone ? (

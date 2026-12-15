@@ -3,9 +3,10 @@
  * @description Vite configuration for the Musonic web client, with a development relay.
  *   `MUSONIC_WEB_BASE` sets the path the client is served under (default `/`;
  *   `/app/` for the GitHub Pages build). The version of package.json
- *   is given to the app as `__MUSONIC_WEB_VERSION__`.
+ *   is given to the app as `__MUSONIC_WEB_VERSION__`, and written to `version.json` beside the
+ *   page: an open tab reads it to learn that a newer version was put online.
  * @author DoodzProg
- * @version 0.5.0
+ * @version 0.6.0
  * @license CC-BY-NC-4.0
  */
 
@@ -69,9 +70,20 @@ function subsonicRelay(): Plugin {
 
 const webVersion = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version
 
+/** `version.json` in the build: what an open tab compares with its own version. */
+function versionFile(): Plugin {
+  return {
+    name: 'musonic-version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: webVersion }) + '\n' })
+    },
+  }
+}
+
 export default defineConfig({
   base: process.env.MUSONIC_WEB_BASE || '/',
   // Shown in the profile menu ("Musonic Web 1.0.0").
   define: { __MUSONIC_WEB_VERSION__: JSON.stringify(webVersion) },
-  plugins: [react(), subsonicRelay()],
+  plugins: [react(), subsonicRelay(), versionFile()],
 })

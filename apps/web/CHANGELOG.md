@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Home: a white Play button on the covers of "Recently played".
 
 ### Added
+- **Update bubble.** When a newer Musonic Web is put online while a tab is open (each build writes `version.json`, read at start, every 30 minutes and when the tab comes back), a bubble slides in at the top right with a spring, like a macOS notification (from the top on a phone): "Reload" gets the new version, "Later" hides it for a day.
 - **Lyrics word by word (karaoke).** When lrc.red (https://lrc.red) has the song, each word of the line being sung fills with white as it is sung, in the lyrics panel and the full-screen player, phone and computer. "Synced lyrics: lrc.red" under the lyrics links to it, as lrc.red asks. Otherwise the lyrics come as before: the music server, then LRCLIB.
 - Lyrics: after you scroll them by hand, they come back to the line being sung 2 s after you stop (on the web they used to jump back at every line; in the app they sometimes never came back).
 - **Home: "For you" and "Artists to discover"**, as in the app, right after "Recently played" (phone and computer): tall cards of albums found online from the artists you played lately (their top songs' albums you do not have, with the "Online" badge and a Play button), then artists like the ones you play that you do not have yet (Musonic Server's discover pick). Nothing without the network.

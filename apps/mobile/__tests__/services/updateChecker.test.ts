@@ -1,67 +1,136 @@
 /**
  * @file updateChecker.test.ts
- * @description Unit tests for the update checker: only `mobile-v…` releases may
- *   trigger the mobile update prompt, web and desktop releases are ignored.
+ * @description Unit tests for the update checker: only `mobile-v…` releases may offer an
+ *   update (web and desktop releases are ignored), "Later" puts a version off, the first launch
+ *   of a newer version says it is installed, and "Update" downloads then installs the APK.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 2.0.0
  * @license CC-BY-NC-4.0
  */
-const mockAlert = jest.fn();
-
+const mockStore = new Map<string, string>();
+// Built inside the factory: it runs when the checker is imported, before this file's constants.
 jest.mock('react-native', () => ({
-  Alert: {alert: (...args: unknown[]) => mockAlert(...args)},
-  Linking: {openURL: jest.fn()},
-}));
-jest.mock('../../package.json', () => ({version: '1.0.6'}));
-jest.mock('../../src/i18n', () => ({
-  getT: () => ({
-    playlistOptions: {cancelButton: 'Cancel'},
-    settings: {
-      updates: {
-        newVersionTitle: 'new',
-        newVersionMessage: (v: string) => `new ${v}`,
-        upToDateTitle: 'up-to-date',
-        upToDateMessage: (local: string, remote: string) => `${local} ${remote}`,
-        viewRelease: 'View',
-        error: 'error',
-      },
+  AppState: {addEventListener: jest.fn(() => ({remove: jest.fn()}))},
+  Linking: {openURL: jest.fn(() => Promise.resolve())},
+  NativeModules: {
+    MusonicUpdater: {
+      version: '1.0.6',
+      canInstall: jest.fn(),
+      openInstallSettings: jest.fn(),
+      download: jest.fn(),
+      install: jest.fn(),
     },
-  }),
+  },
+  NativeEventEmitter: jest.fn(() => ({addListener: jest.fn()})),
+  PermissionsAndroid: {request: jest.fn(() => Promise.resolve('granted')), PERMISSIONS: {POST_NOTIFICATIONS: 'n'}},
+  Platform: {OS: 'android', Version: 35},
+}));
+jest.mock('../../src/store/storage', () => ({
+  storage: {
+    getString: (k: string) => mockStore.get(k),
+    set: (k: string, v: string) => mockStore.set(k, v),
+  },
 }));
 
-import {checkForUpdate, checkForUpdateSilent} from '../../src/services/updateChecker';
+import {
+  announceIfUpdated,
+  checkForUpdate,
+  checkForUpdateSilent,
+  dismissUpdate,
+  startUpdate,
+  useUpdateStore,
+} from '../../src/services/updateChecker';
 
-const release = (tag_name: string) => ({tag_name, html_url: `https://github.test/${tag_name}`});
+const mockUpdater = require('react-native').NativeModules.MusonicUpdater as Record<string, jest.Mock>;
+
+const release = (tag_name: string) => ({
+  tag_name,
+  html_url: `https://github.test/${tag_name}`,
+  assets: [{name: 'Musonic.apk', browser_download_url: `https://github.test/${tag_name}/Musonic.apk`, size: 10}],
+});
 
 function mockReleases(list: unknown[]) {
   globalThis.fetch = jest.fn().mockResolvedValue({ok: true, json: async () => list}) as jest.Mock;
 }
 
-describe('updateChecker', () => {
-  beforeEach(() => mockAlert.mockReset());
+const phase = () => useUpdateStore.getState().phase;
 
-  it('prompts for a newer mobile release', async () => {
+describe('updateChecker', () => {
+  beforeEach(() => {
+    mockStore.clear();
+    useUpdateStore.setState({phase: 'hidden'}, true);
+    jest.clearAllMocks();
+  });
+
+  it('offers a newer mobile release', async () => {
     mockReleases([release('web-v0.1.0'), release('mobile-v1.0.7'), release('mobile-v1.0.6')]);
     await checkForUpdateSilent();
-    expect(mockAlert).toHaveBeenCalledTimes(1);
-    expect(mockAlert.mock.calls[0][1]).toBe('new 1.0.7');
+    const s = useUpdateStore.getState();
+    expect(s.phase === 'available' && s.release.version).toBe('1.0.7');
   });
 
-  it('never prompts for a web or desktop release', async () => {
+  it('never offers a web or desktop release', async () => {
     mockReleases([release('web-v9.0.0'), release('desktop-v9.0.0'), release('mobile-v1.0.6')]);
     await checkForUpdateSilent();
-    expect(mockAlert).not.toHaveBeenCalled();
+    expect(phase()).toBe('hidden');
   });
 
-  it('reports the latest mobile version when up to date', async () => {
+  it('says it is up to date on a manual check', async () => {
     mockReleases([release('web-v9.0.0'), release('mobile-v1.0.6')]);
     await checkForUpdate();
-    expect(mockAlert).toHaveBeenCalledWith('up-to-date', '1.0.6 1.0.6');
+    expect(phase()).toBe('upToDate');
   });
 
-  it('stays silent on network errors in the silent check', async () => {
+  it('stays silent on network errors in the silent check, says so on a manual one', async () => {
     globalThis.fetch = jest.fn().mockRejectedValue(new Error('offline')) as jest.Mock;
     await checkForUpdateSilent();
-    expect(mockAlert).not.toHaveBeenCalled();
+    expect(phase()).toBe('hidden');
+    await checkForUpdate();
+    expect(phase()).toBe('checkFailed');
+  });
+
+  it('"Later" puts the version off at launch, not from the profile', async () => {
+    mockReleases([release('mobile-v1.0.7')]);
+    await checkForUpdateSilent();
+    dismissUpdate();
+    await checkForUpdateSilent();
+    expect(phase()).toBe('hidden');
+    await checkForUpdate();
+    expect(phase()).toBe('available');
+  });
+
+  it('says "installed" on the first launch of a newer version only', () => {
+    mockStore.set('update.lastVersion', '1.0.5');
+    expect(announceIfUpdated()).toBe(true);
+    expect(phase()).toBe('updated');
+    expect(announceIfUpdated()).toBe(false);
+  });
+
+  it('asks for the install permission first, then downloads and installs', async () => {
+    mockReleases([release('mobile-v1.0.7')]);
+    await checkForUpdateSilent();
+    mockUpdater.canInstall.mockResolvedValueOnce(false);
+    await startUpdate();
+    expect(phase()).toBe('permission');
+    expect(mockUpdater.download).not.toHaveBeenCalled();
+
+    mockUpdater.canInstall.mockResolvedValueOnce(true);
+    mockUpdater.download.mockResolvedValueOnce('/cache/Musonic.apk');
+    mockUpdater.install.mockResolvedValueOnce(true);
+    await startUpdate();
+    expect(mockUpdater.download).toHaveBeenCalledWith('https://github.test/mobile-v1.0.7/Musonic.apk');
+    expect(mockUpdater.install).toHaveBeenCalledWith('/cache/Musonic.apk');
+    expect(phase()).toBe('installing');
+  });
+
+  it('tells a package signed with another key apart from other failures', async () => {
+    mockReleases([release('mobile-v1.0.7')]);
+    await checkForUpdateSilent();
+    mockUpdater.canInstall.mockResolvedValue(true);
+    mockUpdater.download.mockResolvedValue('/cache/Musonic.apk');
+    mockUpdater.install.mockRejectedValueOnce(Object.assign(new Error('key'), {code: 'signature'}));
+    await startUpdate();
+    const s = useUpdateStore.getState();
+    expect(s.phase === 'failed' && s.reason).toBe('signature');
   });
 });

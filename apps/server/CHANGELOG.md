@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Console: update bubble.** A newer Musonic Server or Musonic Web slides in at the top right of the console, like a macOS notification: for the server, its version, the Docker command that updates it (one click copies it) and its release notes; for the web client hosted by the server, "Install", done by the server. "Later" hides a version for a day.
+
 ## [1.10.0] - 2026-12-13
 
 ### Added

@@ -1219,3 +1219,41 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 /* Downloaded mark before the artist of a track row (offline, as the app). */
 .item-sub-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .item-sub-row .dl-mark { flex: none; }
+
+/* Update bubble (UpdateBubble.tsx), like a macOS notification and the app's bubble: slides in at
+   the top right with a spring; on a phone it drops from the top, full width. */
+.update-bubble {
+  position: fixed; top: 16px; right: 16px; z-index: 60; width: 360px; box-sizing: border-box;
+  padding: 14px 14px 12px; border-radius: 22px;
+  background: rgba(44, 44, 46, 0.86); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  border: 0.5px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  animation: update-in 0.6s cubic-bezier(0.2, 1.25, 0.35, 1) both;
+}
+.update-bubble.is-leaving { animation: update-out 0.26s ease-in forwards; }
+@keyframes update-in { from { transform: translateX(calc(100% + 32px)); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes update-out { to { transform: translateX(calc(100% + 32px)); opacity: 0; } }
+.update-bubble-row { display: flex; gap: 12px; }
+.update-bubble-logo { flex: none; width: 40px; height: 40px; border-radius: 10px; overflow: hidden; margin-top: 2px; }
+.update-bubble-logo svg { display: block; }
+.update-bubble-texts { display: flex; flex-direction: column; min-width: 0; }
+.update-bubble-app { font-size: 11px; font-weight: 600; letter-spacing: 0.6px; color: var(--text-2); margin-bottom: 2px; }
+.update-bubble-title { font-size: 15px; line-height: 20px; font-weight: 700; color: var(--text); }
+.update-bubble-body { font-size: 13px; line-height: 18px; color: var(--text-2); margin-top: 2px; }
+.update-bubble-actions { display: flex; gap: 8px; margin-top: 12px; }
+.update-bubble-btn {
+  flex: 1; height: 36px; border-radius: 12px; font-size: 14px; font-weight: 600;
+  background: rgba(118, 118, 128, 0.24); color: var(--text); transition: opacity 0.15s, background 0.15s;
+}
+.update-bubble-btn:hover { background: rgba(118, 118, 128, 0.34); }
+.update-bubble-btn.is-primary { background: var(--accent); color: #1a0a04; font-weight: 700; }
+.update-bubble-btn.is-primary:hover { background: var(--accent); opacity: 0.88; }
+.update-bubble-btn:active { opacity: 0.7; }
+@media (max-width: 760px) {
+  .update-bubble { top: calc(env(safe-area-inset-top) + 8px); left: 10px; right: 10px; width: auto; border-radius: 24px; background: #2c2c2e; }
+  .update-bubble-btn { height: 40px; font-size: 15px; }
+  @keyframes update-in { from { transform: translateY(-140%) scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes update-out { to { transform: translateY(-140%) scale(0.94); opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-bubble, .update-bubble.is-leaving { animation-name: none; }
+}

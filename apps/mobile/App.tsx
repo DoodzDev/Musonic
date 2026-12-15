@@ -2,7 +2,7 @@
  * @file App.tsx
  * @description Root application component. Bootstraps the navigation container,
  *   global providers (SafeArea, GestureHandler), the audio player setup, and
- *   app-wide overlays (OfflineBanner, LikeRetryManager).
+ *   app-wide overlays (OfflineBanner, LikeRetryManager, UpdateBubble).
  * @author DoodzProg
  * @version 1.0.3
  * @license MIT
@@ -20,7 +20,8 @@ import OfflineBanner from './src/components/OfflineBanner';
 import ImportBanner from './src/components/ImportBanner';
 import LikeRetryManager from './src/components/LikeRetryManager';
 import PlaylistCacheManager from './src/components/PlaylistCacheManager';
-import {checkForUpdateSilent} from './src/services/updateChecker';
+import {announceIfUpdated, checkForUpdateSilent} from './src/services/updateChecker';
+import UpdateBubble from './src/components/UpdateBubble';
 
 // The navigators paint no background of their own (AUD-022): every screen paints its own, and
 // each extra full-screen layer was drawn again on every frame (4+ layers everywhere, measured
@@ -34,6 +35,8 @@ export default function App() {
   useSetupPlayer();
 
   useEffect(() => {
+    // Just updated: say so at once (and no need to look for another version now).
+    if (announceIfUpdated()) return;
     const timer = setTimeout(() => { checkForUpdateSilent(); }, 3000);
     return () => clearTimeout(timer);
   }, []);
@@ -52,6 +55,7 @@ export default function App() {
           <ImportBanner />
           <LikeRetryManager />
           <PlaylistCacheManager />
+          <UpdateBubble />
         </View>
       </SafeAreaProvider>
     </GestureHandlerRootView>

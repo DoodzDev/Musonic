@@ -261,6 +261,12 @@ export const en: typeof fr = {
     none: 'No lyrics for this song.',
     credit: (site: string) => `Synced lyrics: ${site}`,
   },
+  update: {
+    title: (v: string) => `Musonic Web ${v} is ready`,
+    body: 'Reload the page to get what is new.',
+    later: 'Later',
+    reload: 'Reload',
+  },
   profile: {
     open: 'Profile and account',
     title: 'Profile',
