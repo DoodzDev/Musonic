@@ -16,9 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 20 px side margins, as the app;
   - Home: quick access on two columns of 56 px tiles with the kind (Song, Album, Playlist) under the name; 150 px cards and 104 px artist bubbles in the rows; the app's spacing between blocks;
   - album, playlist, mix, artist and Liked Songs pages: blurred cover behind the header, centred cover and title, the album's artist in orange with its genre and year, a wide Play button with the shuffle switch beside it, other buttons on a row below;
-  - album tracks: number and title (the artist only when it is not the album's), heart and "add to playlist" always shown.
+  - album tracks: number and title (the artist only when it is not the album's), heart and "add to playlist" always shown;
   - Library: search, grid/list and "+" as round buttons at the top right ("+" offers New playlist or Import with Musonic Server); the search field opens above the tabs with Cancel; Liked Songs and My Music as the app's two gradient tiles; "No playlists" with a New playlist button when there is none; the app's genre tiles;
-  - Search: the app's field (grey, radius 12, no edge), no subtitle.
+  - Search: the app's field (grey, radius 12, no edge), no subtitle;
+  - album page: round Add (to the library), Download and More under Play, the "⋯" at the top right of the bar, the file format badge ("MP3 128", "FLAC") next to genre and year, a Download button on each track, and "5 songs · 17 min / Released in 2018" under the list;
+  - playlist page: a square Edit button next to Play and Shuffle, the "⋯" at the top right of the bar;
+  - artist page: the photo across the screen with the name on it, then Radio, Shuffle and a round Play on one line; popular songs show their album under the title and heart, add and download; "Releases" as one row of cards with their year, the filters under the title; no "Artist" under the similar artists;
+  - detail pages: the page's name comes into the top bar, centred, once its title has scrolled away.
+
+### Fixed
+- Three icons (pencil, pin, filled pin) carried a code comment inside their drawing.
 
 ## [1.7.1] - 2026-12-14
 

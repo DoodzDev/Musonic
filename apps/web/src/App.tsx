@@ -9,6 +9,7 @@
  * @license CC-BY-NC-4.0
  */
 
+import { usePageTitle } from './lib/pageTitle.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
@@ -84,11 +85,19 @@ function Shell() {
   useScrollMemory(mainRef);
   // Computer: the avatar floats over the page and steps aside once it scrolls, so it never hides a row.
   // Phone: the bar stays and gets its backdrop and title once the large title (~60 px) is gone.
+  const pageTitle = usePageTitle();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const el = mainRef.current;
     if (!el) return;
-    const onScroll = () => setScrolled(el.scrollTop > (phone ? 60 : 24));
+    // A detail page: once its large title (the h1 under the cover) is under the bar.
+    const limit = () => {
+      if (!phone) return 24;
+      if (ROOT_PATHS.has(pathname)) return 60;
+      const h1 = el.querySelector('.page h1');
+      return h1 ? h1.getBoundingClientRect().bottom - el.getBoundingClientRect().top + el.scrollTop - 48 : 60;
+    };
+    const onScroll = () => setScrolled(el.scrollTop > limit());
     onScroll();
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
@@ -111,6 +120,7 @@ function Shell() {
               {phone && !ROOT_PATHS.has(pathname) ? <PhoneBackButton /> : <ProfileMenu />}
               {/* Phone: the page's title comes into the bar once its large title has scrolled away. */}
               {phone && ROOT_PATHS.has(pathname) && <span className="top-title" aria-hidden="true">{ROOT_TITLES[pathname]}</span>}
+              {phone && !ROOT_PATHS.has(pathname) && pageTitle && <span className="top-title is-centered" aria-hidden="true">{pageTitle}</span>}
             </div>
             <main className="main-panel" ref={mainRef}>
               <Routes>

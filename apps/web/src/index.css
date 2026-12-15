@@ -797,6 +797,11 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 .is-phone .top-actions.is-scrolled::before { opacity: 1; }
 .top-title { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; opacity: 0; transition: opacity 0.15s; }
 .is-phone .top-actions.is-scrolled .top-title { opacity: 1; }
+/* Detail pages: the name centred between Back and "⋯", as the app's bar. */
+.top-title.is-centered {
+  position: absolute; left: 72px; right: 72px; text-align: center; font-size: 17px; font-weight: 600; letter-spacing: -0.2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
 .is-phone .top-actions { gap: 16px; }
 .is-phone .profile { display: flex; align-items: center; gap: 16px; }
 .is-phone .top-actions .avatar-btn { padding: 0; }
@@ -804,6 +809,17 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 /* Phone: page buttons at the top right of the bar (the Library's search, grid/list, +). */
 .phone-top-right {
   position: fixed; z-index: 6; top: calc(6px + env(safe-area-inset-top)); right: 20px; display: flex; gap: 8px;
+}
+.round-action { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; color: var(--text); }
+.round-action-disc { width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: var(--fill); }
+.round-action-label { font-size: 11px; line-height: 13px; font-weight: 500; color: var(--text-3); }
+.round-action.is-active .round-action-disc { color: var(--accent); }
+.round-action.is-active .round-action-label { color: var(--accent); }
+.round-action:disabled { cursor: default; }
+/* Format of the files ("MP3 128", "FLAC"), as the app's badge. */
+.quality-badge {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.12);
+  font-size: 10px; font-weight: 700; letter-spacing: 0.4px; color: var(--text);
 }
 .glass-round-btn.is-small { width: 36px; height: 36px; border-radius: 18px; }
 .glass-round-btn.is-accent { color: var(--accent); }
@@ -943,6 +959,8 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
   /* The app's card sizes: 150 px covers, 104 px artist bubbles (the cut card shows the row goes on). */
   .shelf-row > * { flex: 0 0 150px; scroll-snap-align: start; }
   .shelf-row > .card-round { flex-basis: 104px; }
+  /* The app writes the name alone under an artist's bubble. */
+  .card-round .card-sub { display: none; }
   .shelf-row .card-link, .shelf-grid .card-link { padding: 0; }
   .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; row-gap: 16px; }
   .genre-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
@@ -982,6 +1000,38 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
     background: var(--surface-2); color: var(--text-2);
   }
   .btn-shuffle.is-on { color: var(--accent); }
+  /* Artist page, as the app: the photo across the screen (380 px), the name on it at the
+     bottom left, fading into the page; then a compact row. */
+  .artist-hero {
+    position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+    height: calc(380px + env(safe-area-inset-top)); margin: calc(-52px - env(safe-area-inset-top)) -20px 0; overflow: hidden;
+  }
+  .artist-hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; box-shadow: none; background: var(--surface-1); }
+  .artist-hero-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .artist-hero::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.6) 80%, var(--bg) 100%);
+  }
+  .artist-hero-text { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 4px; padding: 0 20px 16px; }
+  .artist-hero-text h1 { margin: 0; font-size: 40px; line-height: 44px; font-weight: 800; letter-spacing: -1px; overflow-wrap: anywhere; }
+  .artist-hero-text p { margin: 0; font-size: 13px; line-height: 18px; color: rgba(255, 255, 255, 0.75); }
+  .artist-play-row { display: flex; align-items: center; gap: 12px; padding: 14px 0 22px; }
+  .artist-radio {
+    margin-right: auto; height: 40px; padding: 0 16px; border-radius: 20px; background: var(--fill);
+    display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text);
+  }
+  .artist-shuffle { min-width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+  .artist-shuffle.is-on { color: var(--accent); }
+  .artist-play { width: 56px; height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; }
+  .artist-play:disabled { opacity: 0.4; }
+  .see-all { color: var(--accent); }
+  /* Releases: chips on their own line under the title (the app's artist page). */
+  .shelf-head-row:has(> .chips) { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .btn-square { flex: none; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--surface-2); color: var(--text); }
+  /* The app's round actions under Play: 44 px discs, label under, 20 px apart. */
+  .round-actions { display: flex; justify-content: center; gap: 20px; margin-top: -6px; }
+  .collection-stats { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .detail-footer { font-size: 13px; line-height: 18px; color: var(--text-2); }
 
   .table-scroll { overflow: visible; margin: 0 -8px; }
   .track-table { min-width: 0; }
@@ -990,12 +1040,21 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
   /* Album and other numbered lists: number, title, then heart and add always shown, as in the app. */
   .track-table.no-cover .track-row { grid-template-columns: 28px minmax(0, 1fr) 36px 36px 40px; }
   .track-row .c-index, .track-row .c-album, .track-row .c-add, .track-row .c-duration { display: none; }
-  .track-table.no-cover .track-row .c-add { display: flex; }
-  .track-table.no-cover .row-like, .track-table.no-cover .row-add { opacity: 1; }
+  .track-table.no-cover .track-row .c-add, .track-table.has-actions .track-row .c-add { display: flex; }
+  .track-table.no-cover .row-like, .track-table.no-cover .row-add, .track-table.has-actions .row-like, .track-table.has-actions .row-add { opacity: 1; }
   /* Heart first, then add, as the app's rows. */
-  .track-table.no-cover .c-like { order: 1; }
-  .track-table.no-cover .c-add { order: 2; }
-  .track-table.no-cover .c-more { order: 3; }
+  .track-table.no-cover .c-like, .track-table.has-actions .c-like { order: 1; }
+  .track-table.no-cover .c-add, .track-table.has-actions .c-add { order: 2; }
+  .track-table.no-cover .c-more, .track-table.has-actions .c-more { order: 3; }
+  /* Artist page's popular songs: cover, title, then heart, add, download, as the app. */
+  .track-table.has-actions .track-row { grid-template-columns: minmax(0, 1fr) 36px 36px 40px; }
+  .track-table.has-actions.has-dl .track-row { grid-template-columns: minmax(0, 1fr) 36px 36px 36px 40px; }
+  .track-table.no-cover.has-dl .track-row { grid-template-columns: 28px minmax(0, 1fr) 36px 36px 36px 40px; }
+  .track-table.has-dl .c-dl { order: 3; display: flex; justify-content: center; }
+  .track-table.has-dl .c-more { order: 4; }
+  .row-dl { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: var(--text-3); }
+  .row-dl.is-kept { color: #30d158; }
+  .row-dl:disabled { opacity: 0.4; }
   .item-sub-row.is-album-artist { display: none; }
   .track-table.no-cover .item-title { font-size: 17px; }
   .track-table.no-cover .track-row .c-index { display: flex; }

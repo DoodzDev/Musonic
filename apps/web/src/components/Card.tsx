@@ -47,9 +47,11 @@ interface CardProps {
   item: CardItem;
   /** Songs of the shelf, so a song card plays the whole row from that song. */
   list?: Song[];
+  /** Line under the title in place of "kind · artist" (an artist's releases: the year, as the app). */
+  sub?: string;
 }
 
-export function Card({ item, list }: CardProps) {
+export function Card({ item, list, sub }: CardProps) {
   const play = usePlayItem();
   const d = describe(item);
   const { onContextMenu, menu } = useCardMenu(item, list);
@@ -66,7 +68,7 @@ export function Card({ item, list }: CardProps) {
       </span>
       <span className="card-text">
         <span className="card-title">{d.title}</span>
-        <span className="card-sub">{d.subtitle}</span>
+        <span className="card-sub">{sub ?? d.subtitle}</span>
       </span>
     </>
   );

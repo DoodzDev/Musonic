@@ -71,6 +71,8 @@ def render(body: str, flags: dict, defs: dict, cs: dict, no_fill: bool) -> str |
         cond, a, b = m.group(1), m.group(2), m.group(3) or ""
         return a if flags.get(cond) else b
     body = re.sub(r"\{\s*/\*.*?\*/\s*\}", "", body, flags=re.S)
+    # A `// …` comment line between JSX attributes is not SVG.
+    body = re.sub(r"^\s*//.*$\n?", "", body, flags=re.M)
     body = re.sub(r"\{\s*(\w+)\s*\?\s*\((.*?)\)\s*:\s*(?:\((.*?)\)|null)\s*\}", block, body, flags=re.S)
     body = re.sub(r"\{\s*(\w+)\s*&&\s*(<.*?/>)\s*\}", lambda m: m.group(2) if flags.get(m.group(1)) else "", body, flags=re.S)
     failed = False

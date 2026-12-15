@@ -9,6 +9,7 @@
  * @license CC-BY-NC-4.0
  */
 
+import { useSetPageTitle } from '../lib/pageTitle.ts';
 import type { ReactNode } from 'react';
 import { tr } from '../i18n/index.ts';
 import { PlayIcon } from './icons/PlayIcon.tsx';
@@ -28,6 +29,8 @@ interface Props {
   phoneMeta?: ReactNode;
   /** Phone: image blurred behind the header (the cover's URL). */
   backdrop?: string;
+  /** Phone: the app's round actions (Add, Download, More), centred under Play. */
+  phoneActions?: ReactNode;
   onPlay?: () => void;
   canPlay?: boolean;
   /** Extra buttons after Play (rename, delete…). */
@@ -43,10 +46,11 @@ interface Props {
   };
 }
 
-export function CollectionHeader({ art, eyebrow, title, description, meta, byline, phoneMeta, backdrop, onPlay, canPlay = true, extra, edit }: Props) {
+export function CollectionHeader({ art, eyebrow, title, description, meta, byline, phoneMeta, backdrop, phoneActions, onPlay, canPlay = true, extra, edit }: Props) {
   const phone = useIsPhone();
   const player = usePlayer();
   const shuffleLabel = tr.player.shuffle[player.modes.shuffle];
+  useSetPageTitle(phone ? title : null);
   return (
     <>
       {phone && backdrop && <div className="collection-backdrop" aria-hidden="true" style={{ backgroundImage: `url("${backdrop}")` }} />}
@@ -102,6 +106,7 @@ export function CollectionHeader({ art, eyebrow, title, description, meta, bylin
           {extra}
         </div>
       )}
+      {phone && phoneActions && <div className="round-actions">{phoneActions}</div>}
     </>
   );
 }

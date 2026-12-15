@@ -11,6 +11,7 @@
  * @license CC-BY-NC-4.0
  */
 
+import { PhoneTopRight } from '../components/DetailActions.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { PlaylistImport, PlaylistWithSongs } from '@musonic/core';
 import { useNavigate, useParams } from 'react-router';
@@ -22,6 +23,8 @@ import { toast } from '../lib/toast.ts';
 import { TrackTable } from '../components/TrackTable.tsx';
 import { PlaylistMenu } from '../components/PlaylistMenu.tsx';
 import { DotsHorizontalIcon } from '../components/icons/DotsHorizontalIcon.tsx';
+import { Icon } from '@musonic/icons';
+import { useIsPhone } from '../hooks/useIsPhone.ts';
 import { resetPlaylistCover, setPlaylistCover } from '../lib/playlistCover.ts';
 import { useApp } from '../context/AppContext.tsx';
 import { TTL_SHORT, useCachedQuery } from '../hooks/useCachedQuery.ts';
@@ -68,6 +71,7 @@ export function PlaylistPage() {
   const { playSongs } = usePlayer();
   const actions = usePlaylistActions();
   const navigate = useNavigate();
+  const phone = useIsPhone();
   const [edited, setDraft] = useState<Draft | null>(null);
   const draft = edited?.id === id ? edited : null;
   const [saving, setSaving] = useState(false);
@@ -144,6 +148,14 @@ export function PlaylistPage() {
           ) : (
             <>
               {mine && imported && <button type="button" className="btn-quiet" onClick={() => setReport(true)}>{tr.importPlaylist.report}</button>}
+              {phone ? (
+                // As the app: a square Edit next to Play and Shuffle, the "⋯" in the top bar.
+                mine && (
+                  <button type="button" className="btn-square" onClick={() => setDraft(draftOf(playlist))} aria-label={tr.playlist.edit} title={tr.playlist.edit}>
+                    <Icon name="pencil" size={18} />
+                  </button>
+                )
+              ) : (
               <button
                 type="button"
                 className="icon-btn page-more"
@@ -156,10 +168,27 @@ export function PlaylistPage() {
                 }}>
                 <DotsHorizontalIcon size={26} />
               </button>
+              )}
             </>
           )
         }
       />
+      {phone && !draft && (
+        <PhoneTopRight>
+          <button
+            type="button"
+            className="glass-round-btn"
+            aria-haspopup="menu"
+            aria-label={tr.playlistMenu.more}
+            title={tr.playlistMenu.more}
+            onClick={(event) => {
+              const box = event.currentTarget.getBoundingClientRect();
+              setMenuAt(menuAt ? null : { x: box.left, y: box.bottom + 6 });
+            }}>
+            <DotsHorizontalIcon size={20} />
+          </button>
+        </PhoneTopRight>
+      )}
       {menuAt && (
         <PlaylistMenu
           playlist={playlist}

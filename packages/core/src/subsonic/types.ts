@@ -56,6 +56,10 @@ export interface Song {
   artists?: ArtistRef[];
   /** A podcast episode played as a song: where to resume, in ms (ADR-023). */
   position?: number;
+  /** File format, e.g. `mp3`, `flac` (`remote` for an online track of the proxy). */
+  suffix?: string;
+  /** Bit rate in kbit/s. */
+  bitRate?: number;
 }
 
 /** One credited artist of a song or album (OpenSubsonic `artists`). */

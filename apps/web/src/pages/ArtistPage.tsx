@@ -19,7 +19,12 @@ import { tr } from '../i18n/index.ts';
 import { usePlayItem, keys, ARTIST_TOP } from '../player/usePlayItem.ts';
 import { usePlayer } from '../player/PlayerContext.tsx';
 import { RadioIcon } from '../components/icons/RadioIcon.tsx';
+import { PlayIcon } from '../components/icons/PlayIcon.tsx';
+import { ShuffleIcon } from '../components/icons/ShuffleIcon.tsx';
+import { useIsPhone } from '../hooks/useIsPhone.ts';
+import { useSetPageTitle } from '../lib/pageTitle.ts';
 import { toast } from '../lib/toast.ts';
+import { TopMoreButton } from '../components/DetailActions.tsx';
 import { ItemMoreButton } from '../components/ItemMoreButton.tsx';
 
 /** Popular songs shown at first, then after "Show more" (all of them after "See all"). */
@@ -55,7 +60,8 @@ export function ArtistPage() {
   const { id = '' } = useParams();
   const { client } = useApp();
   const play = usePlayItem();
-  const { startRadio } = usePlayer();
+  const { startRadio, modes, cycleShuffle } = usePlayer();
+  const phone = useIsPhone();
   const [radioBusy, setRadioBusy] = useState(false);
   const [shown, setShown] = useState(POPULAR_SHOWN);
   const [kind, setKind] = useState<Releases>('all');
@@ -63,6 +69,7 @@ export function ArtistPage() {
   const name = query.status === 'ready' ? query.data.name : null;
   const top = useCachedQuery(name ? keys.topSongs(name) : null, TTL_LONG, () => client.getTopSongs(name ?? '', ARTIST_TOP));
   const info = useCachedQuery(keys.artistInfo(id), TTL_LONG, () => client.getArtistInfo(id, 12));
+  useSetPageTitle(phone ? name : null);
 
   if (query.status !== 'ready') return <PageStatus status={query.status} />;
   const artist = query.data;
@@ -75,14 +82,54 @@ export function ArtistPage() {
     ? info.data.similarArtist.filter((a) => a.id).map((a) => ({ type: 'artist', artist: a }))
     : [];
 
+  const playArtist = () => void play({ type: 'artist', artist, fallbackCoverArt: albums[0]?.coverArt });
+  const radio = async () => {
+    setRadioBusy(true);
+    toast(tr.trackMenu.radioStarting);
+    const ok = await startRadio(artist.id);
+    setRadioBusy(false);
+    if (!ok) toast(tr.trackMenu.radioEmpty);
+  };
+  const subtitle = tr.page.albums(own || releases(artist.album, 'all').length);
+
   return (
     <div className="page">
+      {phone ? (
+        // As the app: the photo across the screen with the name on it, then a compact row
+        // (Radio at the left, Shuffle and a round Play at the right).
+        <>
+          <header className="artist-hero">
+            <Cover coverArt={artist.coverArt} fallbackCoverArt={albums[0]?.coverArt} size={600} className="artist-hero-photo" eager placeholder={artist.name.slice(0, 1)} />
+            <div className="artist-hero-text">
+              <h1>{artist.name}</h1>
+              <p>{subtitle}</p>
+            </div>
+          </header>
+          <div className="artist-play-row">
+            <button type="button" className="artist-radio" disabled={radioBusy} aria-busy={radioBusy} onClick={() => void radio()} aria-label={tr.trackMenu.startRadio}>
+              <RadioIcon size={18} color="currentColor" /> {tr.page.radio}
+            </button>
+            <button
+              type="button"
+              className={'artist-shuffle' + (modes.shuffle !== 'off' ? ' is-on' : '')}
+              onClick={cycleShuffle}
+              aria-label={tr.player.shuffle[modes.shuffle]}
+              title={tr.player.shuffle[modes.shuffle]}>
+              <ShuffleIcon mode={modes.shuffle} size={24} />
+            </button>
+            <button type="button" className="artist-play" disabled={artist.album.length === 0} onClick={playArtist} aria-label={tr.page.play}>
+              <PlayIcon size={22} color="currentColor" />
+            </button>
+          </div>
+          <TopMoreButton item={{ type: 'artist', artist, fallbackCoverArt: albums[0]?.coverArt }} />
+        </>
+      ) : (
       <CollectionHeader
         art={<Cover coverArt={artist.coverArt} fallbackCoverArt={albums[0]?.coverArt} size={208} round className="cover-hero" eager placeholder={artist.name.slice(0, 1)} />}
         eyebrow={tr.page.artist}
         title={artist.name}
-        meta={tr.page.albums(own || releases(artist.album, 'all').length)}
-        onPlay={() => void play({ type: 'artist', artist, fallbackCoverArt: albums[0]?.coverArt })}
+        meta={subtitle}
+        onPlay={playArtist}
         canPlay={artist.album.length > 0}
         extra={
           <>
@@ -91,13 +138,7 @@ export function ArtistPage() {
               className="btn-quiet btn-with-icon"
               disabled={radioBusy}
               aria-busy={radioBusy}
-              onClick={async () => {
-                setRadioBusy(true);
-                toast(tr.trackMenu.radioStarting);
-                const ok = await startRadio(artist.id);
-                setRadioBusy(false);
-                if (!ok) toast(tr.trackMenu.radioEmpty);
-              }}
+              onClick={() => void radio()}
             >
               <RadioIcon size={18} color="currentColor" /> {tr.trackMenu.startRadio}
             </button>
@@ -105,15 +146,16 @@ export function ArtistPage() {
           </>
         }
       />
+      )}
       {popular.length > 0 && (
         <section className="shelf">
           <header className="shelf-head shelf-head-row">
-            <span className="shelf-titles"><h2>{tr.page.popular}</h2></span>
+            <span className="shelf-titles"><h2>{phone ? tr.page.popularShort : tr.page.popular}</h2></span>
             {ranking.length > shown && (
-              <button type="button" className="see-all" onClick={() => setShown(ranking.length)}>{tr.search.seeAll}</button>
+              <button type="button" className="see-all" onClick={() => setShown(ranking.length)}>{phone ? tr.page.seeAllShort : tr.search.seeAll}</button>
             )}
           </header>
-          <TrackTable songs={popular} sourceId={`artist:${artist.id}`} label={tr.page.popular} />
+          <TrackTable songs={popular} sourceId={`artist:${artist.id}`} label={tr.page.popular} pageArtist={artist.name} />
           {ranking.length > POPULAR_SHOWN && (
             <button type="button" className="btn-quiet show-more" onClick={() => setShown((n) => (n > POPULAR_SHOWN ? POPULAR_SHOWN : POPULAR_MORE))}>
               {shown > POPULAR_SHOWN ? tr.page.showLess : tr.page.showMore}
@@ -123,9 +165,11 @@ export function ArtistPage() {
       )}
       {artist.album.length > 0 && (
         <Shelf
-          title={tr.page.discography}
+          // As the app on a phone: "Releases", the chips under the title, one row of cards with their year.
+          title={phone ? tr.page.releases : tr.page.discography}
           items={albums.map((a) => ({ type: 'album', album: a }))}
-          wrap
+          wrap={!phone}
+          subOf={phone ? (item) => (item.type === 'album' && item.album.year ? String(item.album.year) : '') : undefined}
           action={hasSingles && artist.album.length > 1 ? (
             <div className="chips" role="radiogroup" aria-label={tr.page.discography}>
               {(['all', 'albums', 'singles'] as const).map((k) => (

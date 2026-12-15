@@ -10,6 +10,7 @@
  * @license CC-BY-NC-4.0
  */
 
+import { PhoneTopRight } from '../components/DetailActions.tsx';
 import { useEffect, useState, type ReactNode } from 'react';
 import { TrackTable } from '../components/TrackTable.tsx';
 import { downloads, offlineSupported, removeDownloads, storageUse } from '../lib/offline.ts';
@@ -334,7 +335,7 @@ export function LibraryPage() {
         <h1 className="page-title">{t.title}</h1>
         {phone ? (
           // As the app: search, grid or list, and new playlist, round buttons in the top bar.
-          <div className="phone-top-right">
+          <PhoneTopRight>
             <button type="button" className="glass-round-btn is-small" onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))} aria-label={t.search} title={t.search}>
               <Icon name="search" size={18} />
             </button>
@@ -355,7 +356,7 @@ export function LibraryPage() {
                 <PlusIcon size={18} />
               </button>
             )}
-          </div>
+          </PhoneTopRight>
         ) : (
         <div className="page-title-actions">
           {musonic && (
