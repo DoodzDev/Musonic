@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- Home: « Artists to discover » showed artists already in the library (with Musonic Server, similar artists are library artists sharing a genre); it now shows the server's discover pick, artists like the ones you play that you do not have, as the web does. Another server's similar artists are still used, those it marks as not present.
+
 ## [2.7.1] - 2026-12-14
 
 ### Changed

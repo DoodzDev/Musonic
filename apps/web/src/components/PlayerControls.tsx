@@ -8,6 +8,7 @@
  * @license CC-BY-NC-4.0
  */
 
+import type { ReactNode } from 'react';
 import { Waveform } from './Waveform.tsx';
 import { tr } from '../i18n/index.ts';
 import { isEpisode } from '../lib/podcasts.ts';
@@ -28,7 +29,8 @@ import { useShowRemaining } from '../player/timeDisplay.ts';
 const t = tr.player;
 
 /** `size` scales the buttons: 1 = player bar, larger in the full-screen player. */
-export function TransportButtons({ size = 1, modes = true }: { size?: number; modes?: boolean }) {
+/** `bare`: the phone's full player, as the app: big icons without the round Play. */
+export function TransportButtons({ size = 1, modes = true, bare = false }: { size?: number; modes?: boolean; bare?: boolean }) {
   const player = usePlayer();
   const transport = useTransport();
   const { current: song, hasNext, playing } = player;
@@ -37,6 +39,8 @@ export function TransportButtons({ size = 1, modes = true }: { size?: number; mo
   const shuffleLabel = t.shuffle[player.modes.shuffle];
   const repeatLabel = t.repeat[player.modes.repeat];
   const px = (n: number) => Math.round(n * size);
+  const skipSize = bare ? 38 : px(24);
+  const playSize = bare ? 54 : px(20);
   // A podcast episode: speed and short jumps instead of shuffle and repeat.
   const episode = isEpisode(song?.id);
   const p = tr.podcasts;
@@ -57,20 +61,20 @@ export function TransportButtons({ size = 1, modes = true }: { size?: number; mo
         </button>
       )}
       <button type="button" className="ctrl" onClick={transport.previous} disabled={!song} aria-label={t.previous} title={`${t.previous} (Ctrl ←)`}>
-        <PrevIcon size={px(24)} />
+        <PrevIcon size={skipSize} />
       </button>
       <button
         type="button"
-        className="ctrl ctrl-main"
-        style={size !== 1 ? { width: px(40), height: px(40), borderRadius: px(20) } : undefined}
+        className={'ctrl ctrl-main' + (bare ? ' is-bare' : '')}
+        style={size !== 1 && !bare ? { width: px(40), height: px(40), borderRadius: px(20) } : undefined}
         onClick={transport.togglePlay}
         disabled={!song}
         aria-label={playing ? t.pause : t.play}
         title={`${playing ? t.pause : t.play} (${t.keySpace})`}>
-        {playing ? <PauseIcon size={px(20)} color="currentColor" /> : <PlayIcon size={px(20)} color="currentColor" />}
+        {playing ? <PauseIcon size={playSize} color="currentColor" /> : <PlayIcon size={playSize} color="currentColor" />}
       </button>
       <button type="button" className="ctrl" onClick={player.next} disabled={!hasNext} aria-label={t.next} title={`${t.next} (Ctrl →)`}>
-        <NextIcon size={px(24)} />
+        <NextIcon size={skipSize} />
       </button>
       {episode && (
         <button type="button" className="ctrl ctrl-text" onClick={() => transport.skipBy(30)} aria-label={p.forward30} title={p.forward30}>+30</button>
@@ -84,7 +88,8 @@ export function TransportButtons({ size = 1, modes = true }: { size?: number; mo
   );
 }
 
-export function ProgressBar({ times = true, wave = false }: { times?: boolean; wave?: boolean }) {
+/** `center`: shown between the two times (the phone's full player: the format badge). */
+export function ProgressBar({ times = true, wave = false, center }: { times?: boolean; wave?: boolean; center?: ReactNode }) {
   const { current: song } = usePlayer();
   const { duration, seek, position: remote } = useTransport();
   const local = usePosition();
@@ -114,6 +119,7 @@ export function ProgressBar({ times = true, wave = false }: { times?: boolean; w
         onChange={seek}
       />
       )}
+      {center && <span className="progress-center">{center}</span>}
       {times && <span className="time">{showRemaining ? `-${formatTime(Math.max(0, duration - position))}` : formatTime(duration)}</span>}
     </div>
   );

@@ -22,7 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - album page: round Add (to the library), Download and More under Play, the "⋯" at the top right of the bar, the file format badge ("MP3 128", "FLAC") next to genre and year, a Download button on each track, and "5 songs · 17 min / Released in 2018" under the list;
   - playlist page: a square Edit button next to Play and Shuffle, the "⋯" at the top right of the bar;
   - artist page: the photo across the screen with the name on it, then Radio, Shuffle and a round Play on one line; popular songs show their album under the title and heart, add and download; "Releases" as one row of cards with their year, the filters under the title; no "Artist" under the similar artists;
-  - detail pages: the page's name comes into the top bar, centred, once its title has scrolled away.
+  - detail pages: the page's name comes into the top bar, centred, once its title has scrolled away;
+  - full player: a handle and two-line header (where it plays from, then the album; the device when it plays elsewhere), the cover at the app's size, round add and like by the title, a thin bar with the times and the format badge under it, big Previous / Play / Next without the white disc, and devices, lyrics, shuffle, repeat (an episode: speed) and queue along the bottom; the sleep timer stays in the "⋯" menu, as in the app.
+  - Home: a white Play button on the covers of "Recently played".
+
+### Added
+- **Home: "For you" and "Artists to discover"**, as in the app, right after "Recently played" (phone and computer): tall cards of albums found online from the artists you played lately (their top songs' albums you do not have, with the "Online" badge and a Play button), then artists like the ones you play that you do not have yet (Musonic Server's discover pick). Nothing without the network.
 
 ### Fixed
 - Three icons (pencil, pin, filled pin) carried a code comment inside their drawing.

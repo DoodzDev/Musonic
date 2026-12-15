@@ -946,6 +946,68 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
   mask-image: linear-gradient(transparent, #000 32px, #000 calc(100% - 32px), transparent);
 }
 
+/* Home "For you": the app's tall online album cards (260 × 300) in a sideways row. */
+.foryou-row {
+  display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; padding-bottom: 4px;
+}
+.foryou-row::-webkit-scrollbar { display: none; }
+.foryou { position: relative; flex: 0 0 260px; height: 300px; border-radius: 20px; overflow: hidden; background: var(--surface-1); scroll-snap-align: start; box-shadow: var(--shadow-sm); }
+.foryou-link { position: absolute; inset: 0; display: block; color: #fff; text-decoration: none; }
+.foryou-cover { position: absolute; inset: 0; width: 100%; height: 100%; }
+.foryou-pill {
+  position: absolute; top: 14px; left: 14px; height: 24px; padding: 0 9px; border-radius: 12px; background: rgba(0, 0, 0, 0.55);
+  display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: #fff;
+}
+.foryou-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 64px 16px 16px; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.6)); }
+.foryou-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.foryou-title { font-size: 17px; line-height: 22px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foryou-sub { font-size: 13px; line-height: 18px; color: rgba(255, 255, 255, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foryou-play {
+  position: absolute; right: 16px; bottom: 16px; width: 36px; height: 36px; border-radius: 18px; background: rgba(255, 255, 255, 0.92);
+  display: flex; align-items: center; justify-content: center;
+}
+@media (max-width: 760px) { .foryou-row { margin: 0 -20px; padding: 0 20px 4px; scroll-padding: 0 20px; } }
+
+/* Phone full player, as the app's: handle, two-line header, cover (width − 48 px, at most
+   40 % of the height), title row with round add and like, a thin bar with the times and the
+   format under it, big bare transport, then devices, lyrics, shuffle, repeat and queue at the bottom. */
+.full.is-phone .full-top { padding: calc(13px + env(safe-area-inset-top)) 12px 0; height: calc(61px + env(safe-area-inset-top)); gap: 0; }
+.full-handle { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: rgba(255, 255, 255, 0.35); }
+.full-head { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 0 12px; }
+.full-head-sub, .full-head-title { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.full-head-sub { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: rgba(255, 255, 255, 0.65); }
+.full-head-sub.is-remote { color: var(--accent); }
+.full-head-title { margin-top: 1px; font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -0.2px; color: #fff; }
+.full.is-phone .full-body:has(> .full-art) { flex: none; padding: 16px 24px 0; }
+.full.is-phone .full-body > .full-art { height: auto; container-type: normal; }
+.full.is-phone .full-body > .full-art .full-cover { width: min(calc(100vw - 48px), 40vh); height: min(calc(100vw - 48px), 40vh); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+.full.is-phone:has(.full-body > .full-art) .full-bottom { flex: 1; padding-top: 28px; }
+.full.is-phone .full-bottom { gap: 0; }
+.full.is-phone .full-meta { gap: 12px; }
+.full.is-phone .full-artist { font-size: 20px; line-height: 25px; letter-spacing: -0.4px; color: rgba(255, 255, 255, 0.65); }
+.full.is-phone .full-actions { gap: 12px; }
+.full.is-phone .full-actions .full-icon { width: 36px; height: 36px; border-radius: 18px; background: rgba(255, 255, 255, 0.14); }
+.full.is-phone .full-actions > :first-child { order: 2; }
+.full.is-phone .progress {
+  margin-top: 18px; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: 'bar bar bar' 'left mid right'; row-gap: 2px;
+  font-size: 12px; color: rgba(255, 255, 255, 0.6);
+}
+.full.is-phone .progress > .track, .full.is-phone .progress > .waveform { grid-area: bar; height: 28px; }
+.full.is-phone .progress .time { width: auto; min-width: 48px; }
+.full.is-phone .progress .time-left { grid-area: left; text-align: left; }
+.full.is-phone .progress .time:not(.time-left) { grid-area: right; text-align: right; justify-self: end; }
+.full.is-phone .progress-center { grid-area: mid; display: flex; justify-content: center; }
+.full.is-phone .track-bg { height: 6px; border-radius: 3px; }
+.full.is-phone .track-fill { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.92); }
+.full.is-phone .track-knob { opacity: 0; }
+.full.is-phone .player-controls { margin-top: 10px; height: 76px; justify-content: space-around; gap: 0; }
+.full.is-phone .player-controls .ctrl { width: 64px; height: 64px; color: #fff; }
+.full.is-phone .ctrl-main.is-bare { width: 76px; height: 76px; background: none; box-shadow: none; color: #fff; }
+.full.is-phone .full-secondary { margin-top: auto; padding: 0; }
+.full.is-phone .full-secondary .full-icon { width: 44px; height: 44px; }
+.full-speed { font-size: 15px; font-weight: 600; color: var(--accent); }
+
 /* Phone pages: shelves scroll sideways, grids keep two columns, track rows are
    cover + titles + heart + "⋯", menus and dialogs rise from the bottom. */
 @media (max-width: 760px) {
@@ -969,6 +1031,12 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
   .genre-name { font-size: 17px; line-height: 22px; font-weight: 600; }
   .genre-count { line-height: 18px; }
   .card-play, .tile-play { display: none; }
+  /* "Recently played": the app's white Play disc at the bottom right of each cover. */
+  .shelf-plays .card:not(.card-round) .card-play {
+    display: flex; opacity: 1; transform: none; width: 36px; height: 36px; border-radius: 18px; right: 8px; top: calc(100cqw - 44px);
+    background: rgba(255, 255, 255, 0.92); color: #000; box-shadow: none;
+  }
+  .shelf-plays .card-play svg { width: 16px; height: 16px; }
   /* No hover on touch: links read as plain text, like in the Android app. */
   .link { text-decoration: none !important; }
 

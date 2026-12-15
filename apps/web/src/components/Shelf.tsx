@@ -23,12 +23,14 @@ interface Props {
   leading?: ReactNode;
   /** Line under each card's title, when not "kind · artist". */
   subOf?: (item: CardItem) => string | undefined;
+  /** Phone: a Play disc on each cover (the app's "Recently played"). */
+  plays?: boolean;
 }
 
-export function Shelf({ title, subtitle, items, wrap, action, leading, subOf }: Props) {
+export function Shelf({ title, subtitle, items, wrap, action, leading, subOf, plays }: Props) {
   const songs: Song[] = items.flatMap((i) => (i.type === 'song' ? [i.song] : []));
   return (
-    <section className="shelf">
+    <section className={'shelf' + (plays ? ' shelf-plays' : '')}>
       <header className={'shelf-head' + (action ? ' shelf-head-row' : '')}>
         <span className="shelf-titles">
           <h2>{title}</h2>
