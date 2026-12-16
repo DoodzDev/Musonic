@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **Downloads the browser cleared no longer look downloaded.** A browser that did not promise to keep the site's storage may clear it when the disk runs low; the songs then stayed in the Downloads tab and did not play without a network. At start, the songs whose file is gone are taken off the list and the Downloads tab says how many, to download again. It also says when this browser may clear them (installing the site as an app usually prevents it) (AUD-024).
+
 ## [1.7.1] - 2026-12-14
 
 ### Changed

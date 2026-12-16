@@ -207,6 +207,8 @@ export const fr = {
     unsupported: 'Ce navigateur ne permet pas d’écouter hors ligne.',
     space: (used: string, quota: string) => `${used} utilisés sur ${quota} disponibles pour ce site`,
     offlineBanner: 'Hors ligne : seuls les titres téléchargés sont disponibles.',
+    notKept: 'Ce navigateur peut effacer ces titres s’il manque de place. Installer le site comme une appli l’évite le plus souvent.',
+    cleared: (n: number) => (n === 1 ? 'Le navigateur a effacé 1 titre téléchargé pour libérer de la place : à télécharger à nouveau.' : `Le navigateur a effacé ${n} titres téléchargés pour libérer de la place : à télécharger à nouveau.`),
   },
   recommendations: {
     entry: 'Recommandations pour vous',

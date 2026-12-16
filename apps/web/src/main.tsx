@@ -13,9 +13,10 @@ import { BrowserRouter } from 'react-router';
 import './index.css';
 import App from './App.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
-import { registerServiceWorker } from './lib/offline.ts';
+import { forgetVanished, registerServiceWorker } from './lib/offline.ts';
 
 registerServiceWorker();
+void forgetVanished();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
