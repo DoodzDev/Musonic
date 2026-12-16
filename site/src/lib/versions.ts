@@ -9,7 +9,7 @@
  */
 export type App = 'mobile' | 'web' | 'server';
 
-const FALLBACK: Record<App, string> = { mobile: '2.4.0', web: '1.2.0', server: '1.2.1' };
+const FALLBACK: Record<App, string> = { mobile: '2.8.0', web: '1.8.0', server: '1.11.0' };
 
 let cache: Promise<Record<App, string>> | undefined;
 

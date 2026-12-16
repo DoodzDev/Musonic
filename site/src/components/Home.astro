@@ -14,7 +14,6 @@ import { localePath, type Lang } from '../i18n/ui';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const L = (p: string) => localePath(p, lang);
-const apk = 'https://github.com/DoodzDev/Musonic/releases/latest/download/Musonic.apk';
 
 const t = {
   en: {
@@ -22,8 +21,8 @@ const t = {
     description: 'A music app for Android, a web player for your computer and your iPhone, and a server that runs at home. No ads, no subscription.',
     h1: 'Your server, your data. And your music.',
     lead: 'An Android app, a player in the browser (on iPhone too) and a server that runs at home. No ads, no subscription, and you can add your own files, even songs no platform has.',
-    download: 'Download for Android',
-    ios: 'On iPhone? Use the web player',
+    download: 'Install on Android',
+    ios: 'On iPhone? Add Musonic to the Home Screen',
     tryWeb: 'Try it in the browser',
     installServer: 'Install the server',
     pathHave: 'Someone gave you access to a server?',
@@ -33,10 +32,10 @@ const t = {
     fine: 'Free · public code · non-commercial licence',
     shotAlt: 'The Musonic web player: home page with recently played albums and favourite artists.',
     noteTitle: 'Someone installed Musonic for you?',
-    note: 'There is nothing more to learn: they look after the server, and the app works like the other music apps. With Musonic Server, bring your Spotify, Deezer and YouTube Music playlists from the Library. One thing is different: updates do not come from the Play Store. The app tells you when one is out and gives you the link.',
+    note: 'There is nothing more to learn: they look after the server, and the app works like the other music apps. With Musonic Server, bring your Spotify, Deezer and YouTube Music playlists from the Library. One thing is different: updates do not come from the Play Store. The app tells you when one is out and installs it: you just confirm.',
     rows: [
       { img: '/assets/img/screenshots/landscape_home.jpg', alt: 'The Musonic app in landscape: home page.', h: 'The Android app', p: 'Synced lyrics, mixes built from what you listen to, crossfade, podcasts, downloads for places without signal, and Android Auto in the car.', link: ['About the app', '/mobile/'] },
-      { img: '/assets/img/screenshots/web/album-en.jpg', alt: 'Musonic in a browser: an album page.', h: 'In your browser', p: 'The same home, mixes, lyrics and playlists on a big screen, nothing to install. Import your Spotify, Deezer and YouTube Music playlists from a link.', link: ['Open the web player', '/app/'] },
+      { img: '/assets/img/screenshots/web/album-en.jpg', alt: 'Musonic in a browser: an album page.', h: 'In your browser', p: 'The same home, mixes, lyrics and playlists on a computer or a phone, nothing to install. Import your Spotify, Deezer and YouTube Music playlists from a link.', link: ['Open the web player', '/app/'] },
       { img: '/assets/img/screenshots/console/dashboard-en.jpg', alt: 'The administration console of Musonic Server: dashboard.', h: 'The server, at home', p: 'Your files stay on your disk. Accounts for your family and friends, podcasts, devices that pass the music to each other (Musonic Connect, beta), and a console to run it all.', link: ['About the server', '/server/'] },
     ],
     proof: ['10× faster', ' than Navidrome to scan a library: 1.8 s instead of 18.9 s on the same machine (Musonic Server 1.0.1 against Navidrome 0.64.2, October 2026). I measured 36 things, including the few where Navidrome is ahead.'],
@@ -47,8 +46,8 @@ const t = {
     description: 'Une appli de musique Android, un lecteur web pour votre ordinateur et votre iPhone, et un serveur qui tourne chez vous. Pas de pub, pas d\'abonnement.',
     h1: 'Votre serveur, vos données. Et votre musique.',
     lead: 'Une appli Android, un lecteur web (sur iPhone aussi) et un serveur qui tourne chez vous. Pas de pub, pas d\'abonnement, et vous pouvez ajouter vos propres fichiers, même les chansons qu\'aucune plateforme n\'a.',
-    download: 'Télécharger pour Android',
-    ios: 'Sur iPhone ? Utilisez le lecteur web',
+    download: 'Installer sur Android',
+    ios: 'Sur iPhone ? Ajoutez Musonic à l\'écran d\'accueil',
     tryWeb: 'Essayer dans le navigateur',
     installServer: 'Installer le serveur',
     pathHave: 'Un proche vous a donné accès à un serveur ?',
@@ -58,10 +57,10 @@ const t = {
     fine: 'Gratuit · code public · licence non commerciale',
     shotAlt: 'Le lecteur web de Musonic : l\'accueil avec les albums écoutés récemment et les artistes préférés.',
     noteTitle: 'Un proche vous a installé Musonic ?',
-    note: 'Vous n\'avez rien de plus à savoir : c\'est lui qui s\'occupe du serveur, et l\'appli s\'utilise comme les autres. Avec Musonic Server, importez vos playlists Spotify, Deezer et YouTube Music depuis la Bibliothèque. Une seule chose change : les mises à jour ne passent pas par le Play Store. L\'appli vous prévient et vous donne le lien.',
+    note: 'Vous n\'avez rien de plus à savoir : c\'est lui qui s\'occupe du serveur, et l\'appli s\'utilise comme les autres. Avec Musonic Server, importez vos playlists Spotify, Deezer et YouTube Music depuis la Bibliothèque. Une seule chose change : les mises à jour ne passent pas par le Play Store. L\'appli vous prévient et l\'installe : vous n\'avez qu\'à confirmer.',
     rows: [
       { img: '/assets/img/screenshots/landscape_home.jpg', alt: 'L\'appli Musonic en paysage : l\'accueil.', h: 'L\'appli Android', p: 'Paroles synchronisées, mix construits à partir de ce que vous écoutez, fondu entre les titres, podcasts, téléchargements pour les endroits sans réseau, et Android Auto en voiture.', link: ['Découvrir l\'appli', '/mobile/'] },
-      { img: '/assets/img/screenshots/web/album-fr.jpg', alt: 'Musonic dans un navigateur : une page d\'album.', h: 'Dans votre navigateur', p: 'Le même accueil, les mêmes mix, paroles et playlists sur un grand écran, rien à installer. Importez vos playlists Spotify, Deezer et YouTube Music depuis un lien.', link: ['Ouvrir le lecteur web', '/app/'] },
+      { img: '/assets/img/screenshots/web/album-fr.jpg', alt: 'Musonic dans un navigateur : une page d\'album.', h: 'Dans votre navigateur', p: 'Le même accueil, les mêmes mix, paroles et playlists sur ordinateur ou sur téléphone, rien à installer. Importez vos playlists Spotify, Deezer et YouTube Music depuis un lien.', link: ['Ouvrir le lecteur web', '/app/'] },
       { img: '/assets/img/screenshots/console/dashboard-fr.jpg', alt: 'La console d\'administration de Musonic Server : le tableau de bord.', h: 'Le serveur, chez vous', p: 'Vos fichiers restent sur votre disque. Des comptes pour votre famille et vos amis, des podcasts, des appareils qui se passent la musique (Musonic Connect, bêta), et une console pour tout gérer.', link: ['Découvrir le serveur', '/server/'] },
     ],
     proof: ['10× plus rapide', ' que Navidrome pour analyser une bibliothèque : 1,8 s au lieu de 18,9 s sur la même machine (Musonic Server 1.0.1 face à Navidrome 0.64.2, octobre 2026). J\'ai mesuré 36 choses, y compris les quelques-unes où Navidrome est devant.'],
@@ -88,10 +87,10 @@ const homeShot = `/assets/img/screenshots/web/home-${lang}.jpg`;
       <div class="path">
         <h2 class="path__title">{t.pathHave}</h2>
         <div class="actions">
-          <a class="button" href={apk}>{t.download}</a>
+          <a class="button" href={L('/docs/apps/android/')}>{t.download}</a>
           <a class="button button--second" href="/app/">{t.tryWeb}</a>
         </div>
-        <div class="textlinks"><a href={L('/mobile/') + '#ios'}>{t.ios}</a></div>
+        <div class="textlinks"><a href={L('/docs/apps/iphone/')}>{t.ios}</a></div>
       </div>
       <div class="path">
         <h2 class="path__title">{t.pathOwn}</h2>

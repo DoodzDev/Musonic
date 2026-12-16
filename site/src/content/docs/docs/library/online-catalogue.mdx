@@ -79,16 +79,17 @@ Two imports run at the same time. A failed import is tried again after 5 minutes
 
 ## Audio providers
 
-An audio provider gives the server audio for songs it has no file for. The server does everything else: one id per song, a shared cache, the import into your library, tags, covers and the rescan. Server 1.2.1 has these providers:
+An audio provider gives the server audio for songs it has no file for. The server does everything else: one id per song, a shared cache, the import into your library, tags, covers and the rescan. The server has these providers:
 
 | Provider | What it does | How to turn it on |
 |---|---|---|
 | **Online previews** | The 30-second preview of an online song, when no other provider has it. Never imported. | On by default (`online_previews`). |
 | **Subsonic relay** | Another Subsonic-compatible server (a Navidrome, another Musonic Server…). The song is found there by search (ISRC when both know it, else title, artists and length) and its file relayed as is. Its songs play in full and can be imported. | `subsonic_provider_url`, `subsonic_provider_user` and `MUSONIC_SUBSONIC_PROVIDER_PASSWORD`. |
 | **Your own provider** | Any source you write in Rust, behind a documented interface. | A program of your own built on the `musonic-server` crate. |
+| **Extension file** (`.musonic`) | An extension the server runs itself, in a sandbox, with nothing else to install ([extension files](/docs/reference/extension-files/)). | Console → **Extensions**: drop the file on the page. |
 | **Audio extension** | A program of your own, in any language, that the server calls over HTTP ([protocol v1](/docs/reference/extensions/)). | Console → **Extensions** → **Add an extension**. |
 
-An **import folder** (drop any audio file into a watched folder to have it tagged, filed and added) is planned; it is not in server 1.2.1.
+An **import folder** (drop any audio file into a watched folder to have it tagged, filed and added) is planned; it is not there yet.
 
 <Aside type="caution">
 Use only sources you have the right to use. You are responsible for the services you connect and for respecting their terms.

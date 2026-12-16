@@ -1,0 +1,22 @@
+---
+/**
+ * @file ServerCommands.astro
+ * @description Shell commands of the standalone server install with the newest server version
+ *   written in (read from GitHub at build time, see lib/versions.ts), so the page never asks for
+ *   an old release. `step`: "download" (fetch and unpack) or "copy" (into /opt/musonic-server).
+ * @author DoodzProg
+ * @version 0.1.0
+ * @license CC-BY-NC-4.0
+ */
+import { Code } from '@astrojs/starlight/components';
+import { versions } from '../lib/versions';
+interface Props { step: 'download' | 'copy' }
+const { step } = Astro.props;
+const v = (await versions()).server;
+const dir = `musonic-server-${v}-linux-x86_64`;
+const code =
+  step === 'download'
+    ? `cd /tmp\ncurl -LO https://github.com/DoodzDev/Musonic/releases/download/server-v${v}/${dir}.tar.gz\ntar -xzf ${dir}.tar.gz`
+    : `sudo mkdir -p /opt/musonic-server\nsudo cp -r ${dir}/. /opt/musonic-server/`;
+---
+<Code code={code} lang="sh" />
