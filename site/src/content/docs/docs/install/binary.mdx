@@ -4,6 +4,8 @@ description: How to install Musonic Server as a single program on Linux (x86_64 
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
+import ServerCommands from '../../../../components/ServerCommands.astro';
+import Version from '../../../../components/Version.astro';
 
 This page installs Musonic Server without Docker: you download one program, give it a configuration file, and let systemd start it at boot. Choose it if you do not want Docker on the machine. Otherwise, [Docker](/docs/install/docker/) is simpler.
 
@@ -27,20 +29,13 @@ This page installs Musonic Server without Docker: you download one program, give
 
 2. **Download the program and unpack it.**
 
-   ```sh
-   cd /tmp
-   curl -LO https://github.com/DoodzDev/Musonic/releases/download/server-v1.2.1/musonic-server-1.2.1-linux-x86_64.tar.gz
-   tar -xzf musonic-server-1.2.1-linux-x86_64.tar.gz
-   ```
+   <ServerCommands step="download" />
 
-   Replace `x86_64` with `aarch64` on ARM, and `1.2.1` with the newest version (see [Download](#download)).
+   Replace `x86_64` with `aarch64` on ARM (in all three lines, and in step 3). The version above is the newest one, written in when this page was built (see [Download](#download)).
 
 3. **Put it in `/opt/musonic-server`.**
 
-   ```sh
-   sudo mkdir -p /opt/musonic-server
-   sudo cp -r musonic-server-1.2.1-linux-x86_64/. /opt/musonic-server/
-   ```
+   <ServerCommands step="copy" />
 
 4. **Install ffmpeg.**
 
@@ -86,7 +81,7 @@ This page installs Musonic Server without Docker: you download one program, give
 
 ## Download
 
-Server versions are published on the [releases page](https://github.com/DoodzDev/Musonic/releases) of the repository, under tags named `server-v…` (for example `server-v1.2.1`, titled "Musonic Server 1.2.1"). The repository also has releases of the apps (`mobile-v…`, `web-v…`): take a **Musonic Server** one.
+Server versions are published on the [releases page](https://github.com/DoodzDev/Musonic/releases) of the repository, under tags named `server-v…` (the newest: <code><Version app="server" tag /></code>, titled "Musonic Server <Version app="server" />"). The repository also has releases of the apps (`mobile-v…`, `web-v…`): take a **Musonic Server** one.
 
 Each server release has:
 

@@ -66,14 +66,14 @@ Les deux applis partagent la plupart de leurs fonctions. Voici où elles diffèr
 
 | | Appli Android | Lecteur web |
 |---|---|---|
-| **Écoute hors ligne** | Télécharger titres, albums, playlists, Titres likés ; téléchargement automatique | Aucune : tout est lu en streaming |
-| **Qualité de streaming** | Un réglage pour le Wi-Fi, un pour les données mobiles | Aucune : le fichier d'origine, sauf limite plus basse posée par l'administrateur |
+| **Écoute hors ligne** | Télécharger titres, albums, playlists, Titres likés ; téléchargement automatique | Télécharger titres, albums et playlists dans ce navigateur (**⋯ → Télécharger**) ; le navigateur peut les effacer s'il manque de place |
+| **Qualité de streaming** | Un réglage pour le Wi-Fi, un pour les données mobiles | Un réglage (origine, 320, 192 ou 128 kbit/s), dans la limite posée par l'administrateur |
 | **Android Auto** | Oui | Non |
 | **Fondu entre les titres** | Oui | Oui (0 à 12 s), si le serveur accepte les requêtes venant d'autres sites (CORS) ; jamais sur les épisodes de podcast |
 | **Catalogue en ligne dans la recherche** | Un filtre **En ligne** à part | Les résultats en ligne après ceux de votre bibliothèque, dans les mêmes listes |
 | **Podcasts sur un autre serveur** | Le filtre **Podcasts** et l'onglet de la Bibliothèque restent affichés, mais vides, ou indiquent un échec de chargement | Masqués |
-| **Avis de mise à jour** | Oui, environ 3 secondes après le lancement, et **Profil → À propos → Vérifier les mises à jour** | Inutile : la copie hébergée est toujours la dernière ; la copie d'un serveur est mise à jour par son administrateur |
-| **Où elle tourne** | Téléphones Android (64 bits, Android 7.0 ou plus récent) | Un navigateur sur ordinateur ; sur iPhone et iPad, ajouté à l'écran d'accueil |
+| **Avis de mise à jour** | Une bulle au lancement, qui télécharge et installe la nouvelle version, et **Profil → À propos → Vérifier les mises à jour** | Une bulle quand une version plus récente est mise en ligne pendant que la page est ouverte (**Recharger**) ; la copie d'un serveur est mise à jour par son administrateur |
+| **Où elle tourne** | Téléphones Android (64 bits, Android 7.0 ou plus récent) | Un navigateur sur ordinateur ou sur téléphone (sur un écran étroit, la présentation de l'appli) ; sur iPhone et iPad, ajouté à l'écran d'accueil |
 | **Adresse du serveur** | `https://`, ou `http://` sur votre réseau local seulement | Copie hébergée (`musonic.doodz.dev/app/`) : un serveur en `https://` seulement. La copie d'un Musonic Server (`<serveur>/app/`) marche aussi en `http://` à la maison. |
 
 Avec Navidrome ou un autre serveur Subsonic, le lecteur web ne s'ouvre que depuis la copie hébergée : ce serveur doit donc avoir une adresse en `https://` et accepter les requêtes venant d'autres sites (CORS).
@@ -82,7 +82,7 @@ Avec Navidrome ou un autre serveur Subsonic, le lecteur web ne s'ouvre que depui
 
 Certaines fonctions de Musonic Server dépendent des choix de la personne qui gère le serveur.
 
-- **Catalogue en ligne.** Il montre les informations, les pochettes et un **extrait de 30 secondes** des titres que vous n'avez pas. Un titre sans fichier se lit en entier, ou s'ajoute à la bibliothèque, **seulement si l'administrateur a branché un fournisseur audio** (dans Musonic Server 1.2.1 : un autre serveur Subsonic utilisé comme relais, ou un fournisseur écrit en Rust et compilé dans le serveur ; un dossier d'import est prévu). Sans fournisseur, les titres en ligne restent des extraits. L'administrateur peut aussi couper le catalogue, pour tout le monde ou pour certains comptes. Voir [Catalogue en ligne et imports](/fr/docs/library/online-catalogue/).
+- **Catalogue en ligne.** Il montre les informations, les pochettes et un **extrait de 30 secondes** des titres que vous n'avez pas. Un titre sans fichier se lit en entier, ou s'ajoute à la bibliothèque, **seulement si l'administrateur a branché un fournisseur audio** (une extension en fichier déposée dans la console, une extension appelée en HTTP, un autre serveur Subsonic utilisé comme relais, ou un fournisseur écrit en Rust et compilé dans le serveur : voir [fournisseurs audio](/fr/docs/library/online-catalogue/#fournisseurs-audio)). Sans fournisseur, les titres en ligne restent des extraits. L'administrateur peut aussi couper le catalogue, pour tout le monde ou pour certains comptes. Voir [Catalogue en ligne et imports](/fr/docs/library/online-catalogue/).
 - **Import de playlist par lien.** Les titres trouvés dans votre bibliothèque sont ajoutés tels quels ; les autres viennent du catalogue en ligne, avec les mêmes limites. Les liens **YouTube Music** demandent une clé YouTube que l'administrateur ajoute dans la console ; sans elle, l'import le dit. Voir [Importer vos playlists](/fr/docs/apps/import-playlists/).
 - **Musonic Connect** est en bêta. La personne qui gère le serveur voit, comme pour chaque compte, le titre en cours et l'appareil utilisé.
 

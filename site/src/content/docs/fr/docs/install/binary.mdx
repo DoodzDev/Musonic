@@ -4,6 +4,8 @@ description: Comment installer Musonic Server en programme unique sur Linux (x86
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
+import ServerCommands from '../../../../../components/ServerCommands.astro';
+import Version from '../../../../../components/Version.astro';
 
 Cette page installe Musonic Server sans Docker : vous téléchargez un programme, vous lui donnez un fichier de configuration, et systemd le lance au démarrage de la machine. Choisissez-la si vous ne voulez pas de Docker sur la machine. Sinon, [Docker](/fr/docs/install/docker/) est plus simple.
 
@@ -27,20 +29,13 @@ Cette page installe Musonic Server sans Docker : vous téléchargez un programme
 
 2. **Téléchargez le programme et décompressez-le.**
 
-   ```sh
-   cd /tmp
-   curl -LO https://github.com/DoodzDev/Musonic/releases/download/server-v1.2.1/musonic-server-1.2.1-linux-x86_64.tar.gz
-   tar -xzf musonic-server-1.2.1-linux-x86_64.tar.gz
-   ```
+   <ServerCommands step="download" />
 
-   Remplacez `x86_64` par `aarch64` sur ARM, et `1.2.1` par la version la plus récente (voir [Télécharger](#télécharger)).
+   Remplacez `x86_64` par `aarch64` sur ARM (dans les trois lignes, et à l'étape 3). La version ci-dessus est la plus récente, écrite au moment où cette page a été construite (voir [Télécharger](#télécharger)).
 
 3. **Placez-le dans `/opt/musonic-server`.**
 
-   ```sh
-   sudo mkdir -p /opt/musonic-server
-   sudo cp -r musonic-server-1.2.1-linux-x86_64/. /opt/musonic-server/
-   ```
+   <ServerCommands step="copy" />
 
 4. **Installez ffmpeg.**
 
@@ -86,7 +81,7 @@ Cette page installe Musonic Server sans Docker : vous téléchargez un programme
 
 ## Télécharger
 
-Les versions du serveur sont publiées sur la [page des versions](https://github.com/DoodzDev/Musonic/releases) du dépôt, sous des étiquettes nommées `server-v…` (par exemple `server-v1.2.1`, intitulée « Musonic Server 1.2.1 »). Le dépôt a aussi des versions des applis (`mobile-v…`, `web-v…`) : prenez une version **Musonic Server**.
+Les versions du serveur sont publiées sur la [page des versions](https://github.com/DoodzDev/Musonic/releases) du dépôt, sous des étiquettes nommées `server-v…` (la plus récente : <code><Version app="server" tag /></code>, intitulée « Musonic Server <Version app="server" /> »). Le dépôt a aussi des versions des applis (`mobile-v…`, `web-v…`) : prenez une version **Musonic Server**.
 
 Chaque version du serveur contient :
 
