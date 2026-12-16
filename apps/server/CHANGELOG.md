@@ -10,16 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-16
+
 ### Added
 - **Console: update bubble.** A newer Musonic Server or Musonic Web slides in at the top right of the console, like a macOS notification: for the server, its version, the Docker command that updates it (one click copies it) and its release notes; for the web client hosted by the server, "Install", done by the server. "Later" hides a version for a day.
-### Fixed
-- **A relay that ignores byte ranges no longer holds whole songs in memory.** When an OctoFiesta / Subsonic relay or a preview answers a whole file instead of the range asked, the server now writes it once to a nameless file in `<data>/tmp/whole` (freed with its last reader, never left behind; the data folder because a read-only container has no writable `/tmp`) and reads the ranges from there, instead of keeping the whole song in memory for as long as it is played. Over 512 MB, the song is refused. A relay or an extension that announces more bytes than the range asked is refused before its body is read (AUD-024).
-### Fixed
-- **A file replaced by another of the same size within the same second is read again.** The scan compared modification dates to the second; it now keeps them to the nanosecond (as precise as the file system allows). After the update, the first scan looks into every folder once and rewrites the dates it kept in seconds, without reading any file again (AUD-024).
 - **`musonic-server restore <backup.db>`**: puts a backup in place of the database, the server being stopped (with Docker: `docker compose run --rm musonic-server restore /data/backups/musonic-<date>.db`). The backup is checked first and left as it is; the current database is moved aside as it is, with its last writes (`musonic.db.before-restore-<seconds>`). Refused while a server answers on the configured address. Replaces the manual steps of the documentation (move three files, copy, `chown`) (AUD-024).
 
 ### Changed
 - **Every backup is checked before it is kept** (SQLite's integrity check and a known schema): a damaged copy is removed, logged as a failed backup, and removes none of the older ones (AUD-024).
+
+### Fixed
+- **A relay that ignores byte ranges no longer holds whole songs in memory.** When an OctoFiesta / Subsonic relay or a preview answers a whole file instead of the range asked, the server now writes it once to a nameless file in `<data>/tmp/whole` (freed with its last reader, never left behind; the data folder because a read-only container has no writable `/tmp`) and reads the ranges from there, instead of keeping the whole song in memory for as long as it is played. Over 512 MB, the song is refused. A relay or an extension that announces more bytes than the range asked is refused before its body is read (AUD-024).
+- **A file replaced by another of the same size within the same second is read again.** The scan compared modification dates to the second; it now keeps them to the nanosecond (as precise as the file system allows). After the update, the first scan looks into every folder once and rewrites the dates it kept in seconds, without reading any file again (AUD-024).
 
 ## [1.10.0] - 2026-12-13
 
