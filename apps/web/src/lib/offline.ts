@@ -4,7 +4,9 @@
  *   and its cover go to the browser's storage under addresses of their own, which the service
  *   worker (public/sw.js) serves, seek included; the list of songs (their details, no credential)
  *   is kept in localStorage so it reads at once. The browser is asked to keep this storage
- *   (`navigator.storage.persist`), else it may clear it when the disk runs low.
+ *   (`navigator.storage.persist`), else it may clear it when the disk runs low: at start, songs
+ *   whose file is gone are taken off the list (AUD-024), and the Downloads tab says when the
+ *   storage is not kept.
  * @author DoodzProg
  * @version 0.1.0
  * @license CC-BY-NC-4.0
@@ -42,9 +44,9 @@ export function offlineCoverUrl(coverArt: string | undefined): string | null {
   return downloads.get().some((s) => (s.coverArt ?? s.id) === coverArt) ? coverPath(coverArt) : null;
 }
 
-/** Songs being fetched right now (this visit only), for the menus. */
-export const downloading = (() => {
-  let value: string[] = [];
+/** A value of this visit only, that components follow. */
+function store<T>(initial: T) {
+  let value = initial;
   const listeners = new Set<() => void>();
   const subscribe = (l: () => void) => {
     listeners.add(l);
@@ -54,13 +56,19 @@ export const downloading = (() => {
   };
   return {
     get: () => value,
-    set(next: string[]) {
+    set(next: T) {
       value = next;
       for (const l of listeners) l();
     },
     use: () => useSyncExternalStore(subscribe, () => value),
   };
-})();
+}
+
+/** Songs being fetched right now (this visit only), for the menus. */
+export const downloading = store<string[]>([]);
+
+/** Songs whose file the browser cleared, found at start (this visit only). */
+export const vanished = store(0);
 
 /**
  * Downloads songs one after the other (the server is not flooded); those already kept are skipped.
@@ -106,6 +114,26 @@ export async function removeDownloads(ids: string[]): Promise<void> {
     const cover = s.coverArt ?? s.id;
     if (!kept.some((k) => (k.coverArt ?? k.id) === cover)) await cache.delete(coverPath(cover));
   }
+}
+
+/**
+ * Takes off the list the songs whose file the browser cleared (its storage was not kept and the
+ * disk ran low): else they look downloaded and do not play without a network. Run at start.
+ */
+export async function forgetVanished(): Promise<void> {
+  const list = downloads.get();
+  if (!offlineSupported || !list.length) return;
+  const cache = await caches.open(CACHE);
+  const gone: string[] = [];
+  for (const s of list) if (!(await cache.match(audioPath(s.id)))) gone.push(s.id);
+  if (!gone.length) return;
+  await removeDownloads(gone);
+  vanished.set(gone.length);
+}
+
+/** Whether the browser promised to keep this site's storage; null when it cannot tell. */
+export async function storageKept(): Promise<boolean | null> {
+  return (await navigator.storage?.persisted?.()) ?? null;
 }
 
 /** Space used by the browser for this site, and what it may use. */

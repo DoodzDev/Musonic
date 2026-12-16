@@ -13,7 +13,7 @@
 import { PhoneTopRight } from '../components/DetailActions.tsx';
 import { useEffect, useState, type ReactNode } from 'react';
 import { TrackTable } from '../components/TrackTable.tsx';
-import { downloads, offlineSupported, removeDownloads, storageUse } from '../lib/offline.ts';
+import { downloads, offlineSupported, removeDownloads, storageKept, storageUse, vanished } from '../lib/offline.ts';
 import { useOnline } from '../hooks/useOnline.ts';
 import { Icon } from '@musonic/icons';
 import { Artwork } from '../components/Card.tsx';
@@ -279,13 +279,25 @@ function megabytes(bytes: number): string {
 function Downloads() {
   const songs = downloads.use();
   const [space, setSpace] = useState<string | null>(null);
+  const [kept, setKept] = useState<boolean | null>(null);
+  const cleared = vanished.use();
   useEffect(() => {
     void storageUse().then((u) => u && setSpace(tr.offline.space(megabytes(u.used), megabytes(u.quota))));
+    void storageKept().then(setKept);
   }, [songs.length]);
   if (!offlineSupported) return <p className="muted">{tr.offline.unsupported}</p>;
-  if (!songs.length) return <p className="muted">{tr.offline.empty}</p>;
+  const clearedNote = cleared > 0 && <p className="muted downloads-note">{tr.offline.cleared(cleared)}</p>;
+  if (!songs.length)
+    return (
+      <>
+        {clearedNote}
+        <p className="muted">{tr.offline.empty}</p>
+      </>
+    );
   return (
     <>
+      {clearedNote}
+      {kept === false && <p className="muted downloads-note">{tr.offline.notKept}</p>}
       <div className="downloads-head">
         <span className="muted">{[tr.page.titles(songs.length), space].filter(Boolean).join(' · ')}</span>
         <button

@@ -209,6 +209,8 @@ export const en: typeof fr = {
     unsupported: 'This browser cannot play offline.',
     space: (used: string, quota: string) => `${used} used of ${quota} available for this site`,
     offlineBanner: 'Offline: only downloaded songs are available.',
+    notKept: 'This browser may clear these songs when it runs out of space. Installing the site as an app usually prevents it.',
+    cleared: (n: number) => (n === 1 ? 'The browser cleared 1 downloaded song to free space: download it again.' : `The browser cleared ${n} downloaded songs to free space: download them again.`),
   },
   recommendations: {
     entry: 'Recommended for you',
