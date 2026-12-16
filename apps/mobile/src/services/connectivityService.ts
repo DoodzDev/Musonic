@@ -7,9 +7,12 @@
  *   `isServerReachable` is the playback engine's check after a stream network
  *   error: it also works while the loop is stopped (no screen: the car started
  *   the player alone). A server that answers but refuses the account sends it
- *   back to sign in (ADR-021) instead of switching to offline mode.
+ *   back to sign in (ADR-021) instead of switching to offline mode. When the
+ *   phone gets its network back, the server is asked at once, then every
+ *   1.5 s for a while (ISS-062). Plays saved while the server was away are
+ *   sent as soon as it answers again (ISS-050).
  * @author DoodzProg
- * @version 1.9.0
+ * @version 1.10.0
  * @license CC-BY-NC-4.0
  */
 import {AppState, type NativeEventSubscription} from 'react-native';
@@ -21,6 +24,8 @@ import {useSettingsStore} from '../store/settingsStore';
 import {checkShortIds} from './shortIds/live';
 import {setMusonicServer} from './onlineIds';
 import {markOnlineIdsPending} from './onlineIdsMigration';
+import {onPhoneNetworkBack} from './network';
+import {flushActivePlays} from './scrobbleQueue';
 
 // ─── Utils ────────────────────────────────────────────────────────────────────
 
@@ -47,6 +52,11 @@ const PING_TIMEOUT_MS = 5_000;
 // Consecutive failed pings before switching to offline mode: a single slow
 // request must not take the whole app offline (ISS-032).
 const FAILURES_BEFORE_OFFLINE = 3;
+// Once the phone has a network again, the server often needs a few seconds more (DNS, VPN,
+// first connection): it is asked at this shorter interval instead of waiting for the next
+// 5-second tick, which left Next silent for about 20 s after a cut (ISS-062).
+const INTERVAL_FAST_MS = 1_500;
+const FAST_CHECKS = 8;
 
 let timerId: ReturnType<typeof setTimeout> | null = null;
 let active = false;
@@ -54,6 +64,9 @@ let consecutiveFailures = 0;
 /** Result of the previous ping: the first success after a failure (or at start) triggers the cover backfill. */
 let lastPingOk = false;
 let appStateSub: NativeEventSubscription | null = null;
+/** Checks left at the short interval after the phone got its network back. */
+let fastChecks = 0;
+let stopNetworkBack: (() => void) | null = null;
 
 /** One server check; true when the server answered. */
 async function tick(): Promise<boolean> {
@@ -72,6 +85,7 @@ async function tick(): Promise<boolean> {
       console.log(`[connectivity] ping ok after ${consecutiveFailures} failure(s), ${Date.now() - startedAt} ms`);
     }
     consecutiveFailures = 0;
+    fastChecks = 0;
     useNetworkStore.getState().setServerReachable(true);
     if (!lastPingOk) {
       lastPingOk = true;
@@ -81,6 +95,8 @@ async function tick(): Promise<boolean> {
       checkShortIds(musonic)
         .then(() => useDownloadStore.getState().backfillCovers())
         .then(syncPlaylistCovers);
+      // Plays made while the server was away (ISS-050).
+      flushActivePlays();
     }
     const s = useSettingsStore.getState();
     if (s.isOfflineMode && s.autoOnlineMode) {
@@ -112,7 +128,12 @@ async function tick(): Promise<boolean> {
       console.log('[connectivity] switching to offline mode');
       s.setOfflineMode(true);
     }
-    schedule(INTERVAL_DEGRADED_MS);
+    if (fastChecks > 0) {
+      fastChecks--;
+      schedule(INTERVAL_FAST_MS);
+    } else {
+      schedule(INTERVAL_DEGRADED_MS);
+    }
     return false;
   }
 }
@@ -133,6 +154,13 @@ export function start(): () => void {
   appStateSub?.remove();
   appStateSub = AppState.addEventListener('change', next => {
     if (next === 'active' && active) checkNow();
+  });
+  fastChecks = 0;
+  stopNetworkBack?.();
+  stopNetworkBack = onPhoneNetworkBack(() => {
+    if (!active) return;
+    fastChecks = FAST_CHECKS;
+    checkNow();
   });
   tick();
   return stop;
@@ -165,6 +193,9 @@ export function stop() {
   active = false;
   appStateSub?.remove();
   appStateSub = null;
+  fastChecks = 0;
+  stopNetworkBack?.();
+  stopNetworkBack = null;
   if (timerId) {
     clearTimeout(timerId);
     timerId = null;
