@@ -6,7 +6,7 @@
  * @license CC-BY-NC-4.0
  */
 
-import type { CardItem, Song } from '@musonic/core';
+import type { Album, CardItem, Song } from '@musonic/core';
 import { Link } from 'react-router';
 import { tr } from '../i18n/index.ts';
 import { usePlayItem } from '../player/usePlayItem.ts';
@@ -16,6 +16,7 @@ import { Cover } from './Cover.tsx';
 import { HeartIcon } from './icons/HeartIcon.tsx';
 import { PlayIcon } from './icons/PlayIcon.tsx';
 import { SparkleIcon } from './icons/SparkleIcon.tsx';
+import { CloudIcon } from './icons/CloudIcon.tsx';
 import { LikedCover } from './LikedCover.tsx';
 
 const t = tr.card;
@@ -47,9 +48,11 @@ interface CardProps {
   item: CardItem;
   /** Songs of the shelf, so a song card plays the whole row from that song. */
   list?: Song[];
+  /** Line under the title in place of "kind · artist" (an artist's releases: the year, as the app). */
+  sub?: string;
 }
 
-export function Card({ item, list }: CardProps) {
+export function Card({ item, list, sub }: CardProps) {
   const play = usePlayItem();
   const d = describe(item);
   const { onContextMenu, menu } = useCardMenu(item, list);
@@ -66,7 +69,7 @@ export function Card({ item, list }: CardProps) {
       </span>
       <span className="card-text">
         <span className="card-title">{d.title}</span>
-        <span className="card-sub">{d.subtitle}</span>
+        <span className="card-sub">{sub ?? d.subtitle}</span>
       </span>
     </>
   );
@@ -80,6 +83,35 @@ export function Card({ item, list }: CardProps) {
       )}
       <button type="button" className="card-play" onClick={() => void play(item, list)} aria-label={t.play(d.title)}>
         <PlayIcon size={18} color="currentColor" />
+      </button>
+      {menu}
+    </div>
+  );
+}
+
+/** The app's "For you" card: an online album, its cover filling a tall card, "Online" at the
+ *  top, title and artist over a dark fade at the bottom with a white Play disc. */
+export function ForYouCard({ album }: { album: Album }) {
+  const play = usePlayItem();
+  const item: CardItem = { type: 'album', album };
+  const d = describe(item);
+  const { onContextMenu, menu } = useCardMenu(item);
+  return (
+    <div className="foryou" onContextMenu={onContextMenu}>
+      <Link to={`/album/${album.id}`} className="foryou-link" aria-label={`${d.title}, ${d.subtitle}, ${tr.home.online}`}>
+        <Cover coverArt={album.coverArt} size={600} className="foryou-cover" />
+        <span className="foryou-pill">
+          <CloudIcon size={13} /> {tr.home.online}
+        </span>
+        <span className="foryou-bottom">
+          <span className="foryou-text">
+            <span className="foryou-title">{d.title}</span>
+            <span className="foryou-sub">{d.subtitle}</span>
+          </span>
+        </span>
+      </Link>
+      <button type="button" className="foryou-play" onClick={() => void play(item)} aria-label={t.play(d.title)}>
+        <PlayIcon size={16} color="#000" />
       </button>
       {menu}
     </div>
@@ -105,12 +137,18 @@ export function QuickTile({ item }: { item: CardItem }) {
       {d.to ? (
         <Link to={d.to} className="tile-link">
           <TileArt item={item} />
-          <span className="tile-title">{d.title}</span>
+          <span className="tile-text">
+            <span className="tile-title">{d.title}</span>
+            <span className="tile-kind">{d.kind}</span>
+          </span>
         </Link>
       ) : (
         <span className="tile-link">
           <TileArt item={item} />
-          <span className="tile-title">{d.title}</span>
+          <span className="tile-text">
+            <span className="tile-title">{d.title}</span>
+            <span className="tile-kind">{d.kind}</span>
+          </span>
         </span>
       )}
       <button type="button" className="tile-play" onClick={() => void play(item)} aria-label={t.play(d.title)}>

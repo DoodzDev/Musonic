@@ -9,9 +9,10 @@
  * @license CC-BY-NC-4.0
  */
 
+import { usePageTitle } from './lib/pageTitle.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Navigate, Route, Routes } from 'react-router';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { MemoryCache, revokeDeviceKey, SubsonicClient, type AuthProblemReason, type SubsonicSession } from '@musonic/core';
 import { FullPlayer } from './components/FullPlayer.tsx';
 import { LoginScreen } from './components/LoginScreen.tsx';
@@ -20,9 +21,11 @@ import { PageMenu } from './components/PageMenu.tsx';
 import { PhoneDock } from './components/PhoneDock.tsx';
 import { PlayerBar } from './components/PlayerBar.tsx';
 import { ProfileMenu } from './components/ProfileMenu.tsx';
+import { BackArrowIcon } from './components/icons/BackArrowIcon.tsx';
 import { ResizeHandle } from './components/ResizeHandle.tsx';
 import { LyricsPanel } from './components/LyricsPanel.tsx';
 import { QueuePanel } from './components/QueuePanel.tsx';
+import { UpdateBubble } from './components/UpdateBubble.tsx';
 import { ToastHost } from './components/Toast.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { AppContext, type AppContextValue } from './context/AppContext.tsx';
@@ -51,8 +54,28 @@ import { PlayerContext, usePlayer } from './player/PlayerContext.tsx';
 import { useMiniPlayerWindow } from './player/useMiniPlayerWindow.ts';
 import { usePlaybackEngine } from './player/usePlaybackEngine.ts';
 
+/** Tab roots: on a phone they show the avatar and the gear; every other page a Back button, as in the app. */
+const ROOT_TITLES: Record<string, string> = { '/': tr.home.title, '/search': tr.search.title, '/library': tr.library.title };
+const ROOT_PATHS = new Set(Object.keys(ROOT_TITLES));
+
+/** Round Back button of the phone's detail pages (the app's glass button). */
+function PhoneBackButton() {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      className="glass-round-btn"
+      onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/'))}
+      aria-label={tr.contextMenu.back}
+      title={tr.contextMenu.back}>
+      <BackArrowIcon size={20} />
+    </button>
+  );
+}
+
 function Shell() {
   const mainRef = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
   const { panel, current } = usePlayer();
   const [full, setFull] = useState(false);
   const phone = useIsPhone();
@@ -61,16 +84,25 @@ function Shell() {
   const queueWidth = usePanelWidth('musonic.queueWidth', { initial: 320, min: 260, max: 600 });
   const toggleMini = mini.supported ? () => (mini.win ? mini.close() : void mini.open()) : null;
   useScrollMemory(mainRef);
-  // The avatar floats over the page: it steps aside once the page scrolls, so it never hides a row.
+  // Computer: the avatar floats over the page and steps aside once it scrolls, so it never hides a row.
+  // Phone: the bar stays and gets its backdrop and title once the large title (~60 px) is gone.
+  const pageTitle = usePageTitle();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const el = mainRef.current;
     if (!el) return;
-    const onScroll = () => setScrolled(el.scrollTop > 24);
+    // A detail page: once its large title (the h1 under the cover) is under the bar.
+    const limit = () => {
+      if (!phone) return 24;
+      if (ROOT_PATHS.has(pathname)) return 60;
+      const h1 = el.querySelector('.page h1');
+      return h1 ? h1.getBoundingClientRect().bottom - el.getBoundingClientRect().top + el.scrollTop - 48 : 60;
+    };
+    const onScroll = () => setScrolled(el.scrollTop > limit());
     onScroll();
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [phone, pathname]);
   return (
     <AudioEngine>
       <ConnectProvider>
@@ -86,7 +118,10 @@ function Shell() {
           )}
           <div className="main-wrap">
             <div className={'top-actions' + (scrolled ? ' is-scrolled' : '')}>
-              <ProfileMenu />
+              {phone && !ROOT_PATHS.has(pathname) ? <PhoneBackButton /> : <ProfileMenu />}
+              {/* Phone: the page's title comes into the bar once its large title has scrolled away. */}
+              {phone && ROOT_PATHS.has(pathname) && <span className="top-title" aria-hidden="true">{ROOT_TITLES[pathname]}</span>}
+              {phone && !ROOT_PATHS.has(pathname) && pageTitle && <span className="top-title is-centered" aria-hidden="true">{pageTitle}</span>}
             </div>
             <main className="main-panel" ref={mainRef}>
               <Routes>
@@ -114,6 +149,7 @@ function Shell() {
           )}
         </div>
         <ToastHost />
+        <UpdateBubble />
         <PageMenu />
         <RemoteControl>
           {phone ? (

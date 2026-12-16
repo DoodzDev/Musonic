@@ -3,14 +3,14 @@
  * @description Online parts of the Home that the shared engine does not
  *   cover: "For you" (albums found online from the artists you played
  *   recently, shown with the "Online" badge) and "Artists to discover"
- *   (similar artists you do not have yet). Same sources as the former Home;
+ *   (artists you do not have yet: Musonic Server's discover pick). Same sources as the former Home;
  *   seeded by the home feed, fetched once per session and never offline.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
 import {useEffect, useState} from 'react';
-import {getSimilarArtists} from '../api/endpoints/library';
+import {getDiscover, getSimilarArtists} from '../api/endpoints/library';
 import {
   enrichTracksWithAlbumType,
   getArtistImage,
@@ -43,8 +43,11 @@ export function largeDeezerCover(url: string): string {
 }
 
 async function load(artistNames: string[], artistIds: string[]): Promise<OnlineRecommendations> {
-  const [similar, topTracks] = await Promise.all([
-    Promise.all(artistIds.map(id => getSimilarArtists(id, 8).catch(() => [] as SubsonicSimilarArtist[]))),
+  // Artists to discover: Musonic Server's pick (online artists the account does not have). Its
+  // getArtistInfo2 gives library artists sharing a genre, never new ones: only another server's
+  // similar artists, those it marks as not present, are used without it.
+  const [found, topTracks] = await Promise.all([
+    getDiscover(),
     Promise.all(artistNames.map(async name => {
       const id = await getDeezerArtistId(name).catch(() => null);
       return id ? getDeezerArtistTopTracks(id, 8).catch(() => [] as DeezerTrack[]) : [];
@@ -52,7 +55,10 @@ async function load(artistNames: string[], artistIds: string[]): Promise<OnlineR
   ]);
 
   const seenArtists = new Set<string>();
-  const discoverRaw = similar.flat().filter(a => {
+  const candidates: SubsonicSimilarArtist[] = found
+    ? found.artists.map(a => ({...a, present: false}))
+    : (await Promise.all(artistIds.map(id => getSimilarArtists(id, 8).catch(() => [] as SubsonicSimilarArtist[])))).flat();
+  const discoverRaw = candidates.filter(a => {
     if (a.present || seenArtists.has(a.id)) return false;
     seenArtists.add(a.id);
     return true;
@@ -62,7 +68,7 @@ async function load(artistNames: string[], artistIds: string[]): Promise<OnlineR
   const tracks = topTracks.flat().filter(t => !seenTracks.has(t.id) && seenTracks.add(t.id)).slice(0, 25);
 
   const [discover, enriched] = await Promise.all([
-    Promise.all(discoverRaw.map(async a => ({...a, artistImageUrl: (await getArtistImage(a.name).catch(() => null)) ?? undefined}))),
+    Promise.all(discoverRaw.map(async a => ({...a, artistImageUrl: a.artistImageUrl ?? (await getArtistImage(a.name).catch(() => null)) ?? undefined}))),
     enrichTracksWithAlbumType(tracks),
   ]);
 

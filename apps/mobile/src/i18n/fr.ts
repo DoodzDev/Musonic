@@ -708,13 +708,30 @@ export const t = {
     updates: {
       sectionTitle: 'À propos',
       checkButton: 'Vérifier les mises à jour',
-      upToDateTitle: 'Vous êtes à jour',
-      upToDateMessage: (local: string, remote: string) =>
-        `Vous êtes actuellement sur la dernière version disponible.\nVotre version : v${local}\nDernière version en ligne : v${remote}`,
-      newVersionTitle: 'Mise à jour disponible',
-      newVersionMessage: (v: string) => `La version ${v} est disponible sur GitHub.`,
-      viewRelease: 'Voir la release',
-      error: 'Vérification impossible. Vérifiez votre connexion.',
+      available: (v: string) => `Musonic ${v} est disponible`,
+      availableBody: 'Nouveautés et corrections, installées en un geste.',
+      later: 'Plus tard',
+      update: 'Mettre à jour',
+      permissionTitle: 'Une seule autorisation',
+      permissionBody: 'Android doit autoriser Musonic à installer ses mises à jour. C’est à faire une fois.',
+      allow: 'Autoriser',
+      downloading: (v: string) => `Téléchargement de Musonic ${v}`,
+      progress: (done: string, total: string) => `${done} sur ${total} Mo`,
+      installing: 'Installation…',
+      installingBody: 'Musonic se ferme quelques secondes pour s’installer.',
+      updated: (v: string) => `Musonic ${v} est installé`,
+      updatedBody: 'Mise à jour terminée. Bonne écoute !',
+      failed: 'La mise à jour a échoué',
+      failedDownload: 'Téléchargement interrompu. Vérifiez votre connexion.',
+      failedInstall: 'Android n’a pas pu l’installer.',
+      failedSignature: 'Ce fichier n’est pas signé comme votre Musonic : installez-le depuis sa page GitHub.',
+      retry: 'Réessayer',
+      page: 'Page GitHub',
+      upToDate: 'Musonic est à jour',
+      upToDateBody: (v: string) => `Vous avez la dernière version, ${v}.`,
+      checkFailed: 'Vérification impossible',
+      checkFailedBody: 'Vérifiez votre connexion.',
+      close: 'Fermer',
     },
   },
 
@@ -761,6 +778,7 @@ export const t = {
   // ─── Lyrics Screen ─────────────────────────────────────────────────────────
   lyricsScreen: {
     noLyrics: 'Paroles non disponibles',
+    credit: (site: string) => `Paroles synchronisées : ${site}`,
   },
 
   // ─── Artist Detail ─────────────────────────────────────────────────────────

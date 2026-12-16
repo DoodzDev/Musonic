@@ -16,6 +16,7 @@ export * from './home/random.ts';
 export * from './home/home.ts';
 export * from './releases/releases.ts';
 export * from './lyrics/lrclib.ts';
+export * from './lyrics/lrcred.ts';
 export * from './playback/listenTracker.ts';
 export * from './ids/shortId.ts';
 export * from './connect/connect.ts';

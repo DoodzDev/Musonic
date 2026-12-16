@@ -16,6 +16,8 @@ import { SettingsDialog } from './SettingsDialog.tsx';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { CloseIcon } from './icons/CloseIcon.tsx';
 import { ChevronDownIcon } from './icons/ChevronDownIcon.tsx';
+import { GearIcon } from './icons/GearIcon.tsx';
+import { useIsPhone } from '../hooks/useIsPhone.ts';
 
 const Chevron = () => <span className="chevron-right"><ChevronDownIcon size={16} /></span>;
 
@@ -80,6 +82,8 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
 
 export function ProfileMenu() {
   const { session, logout, accounts, switchAccount, addAccount } = useApp();
+  // Phone: a small avatar and the settings gear side by side, top left, as in the app.
+  const phone = useIsPhone();
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState(false);
   const [about, setAbout] = useState(false);
@@ -121,8 +125,13 @@ export function ProfileMenu() {
         aria-expanded={open}
         aria-label={t.open}
         title={session.username}>
-        <Avatar name={session.username} size={48} />
+        <Avatar name={session.username} size={phone ? 32 : 48} />
       </button>
+      {phone && (
+        <button type="button" className="settings-btn" onClick={() => setSettings(true)} aria-label={t.settings} title={t.settings}>
+          <GearIcon size={24} />
+        </button>
+      )}
 
       {open && (
         <div className="profile-menu" role="menu" aria-label={t.title} style={{ ...pos, width: MENU_WIDTH }}>

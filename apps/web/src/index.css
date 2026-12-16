@@ -274,6 +274,8 @@ h1, h2, p { margin: 0; }
 /* Mode icons (shuffle, repeat): accent dot under the active state, as on mobile */
 .icon-mode { position: relative; display: inline-flex; flex-direction: column; align-items: center; }
 .icon-dot { position: absolute; bottom: -7px; width: 4px; height: 4px; border-radius: 2px; background: var(--accent); }
+.tile-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tile-kind { font-size: 12px; font-weight: 500; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tile-title { min-width: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Play buttons on cards and tiles */
@@ -522,6 +524,15 @@ h1, h2, p { margin: 0; }
 .lyrics.is-synced .lyrics-line:hover { background: var(--hover); color: var(--text-3); }
 .lyrics.is-synced .lyrics-line.is-past { color: var(--text-3); }
 .lyrics.is-synced .lyrics-line.is-active { color: var(--text); }
+/* Word by word: the line being sung starts dim and each word fills with white as it is sung
+   (a soft edge moving left to right); the line before it stays white. */
+.lyrics.is-words .lyrics-line.is-active { color: var(--text-2); }
+.lyrics-word {
+  background-image: linear-gradient(90deg, var(--text) calc(var(--fill, 0%) - 6%), var(--text-2) calc(var(--fill, 0%) + 6%));
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+.lyrics-credit { align-self: flex-start; margin: 16px 8px 0; font-size: 13px; color: var(--text-3); text-decoration: none; }
+.lyrics-credit:hover { color: var(--text-2); text-decoration: underline; }
 p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0 8px; }
 
 /* Scrollbars: thin, orange, no arrows. In Chromium (Brave, Chrome) the thumb fades in
@@ -780,16 +791,91 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 /* Touch screens show their own overlay scrollbar while scrolling: no orange bar at the edge. */
 .is-phone .main-panel { scrollbar-width: none; }
 .is-phone .main-panel::-webkit-scrollbar { display: none; }
-.is-phone .top-actions { top: calc(14px + env(safe-area-inset-top)); right: 16px; }
-.is-phone .page { padding: calc(20px + env(safe-area-inset-top)) 16px var(--dock-space); gap: 20px; }
-.is-phone .page > :first-child { padding-right: 52px; }
-/* Phone: page actions get their own row, clear of the avatar, side by side. */
-.is-phone .page-title-actions { flex-basis: calc(100% + 52px); flex-wrap: nowrap; margin-right: -52px; overflow-x: auto; scrollbar-width: none; }
+/* Phone: as in the app, a 48 px bar pinned at the top left: avatar and gear on the tab roots,
+   a round Back button elsewhere. It stays while scrolling, over a fade to the page's black. */
+.is-phone .top-actions {
+  top: 0; left: 0; right: 0; height: calc(48px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 20px 0;
+  pointer-events: none;
+}
+.is-phone .top-actions > * { pointer-events: auto; }
+.is-phone .top-actions.is-scrolled { opacity: 1; visibility: visible; }
+.is-phone .top-actions::before {
+  content: ''; position: absolute; inset: 0 0 -12px; z-index: -1; opacity: 0; transition: opacity 0.15s;
+  background: linear-gradient(var(--bg) 70%, rgba(0, 0, 0, 0));
+}
+.is-phone .top-actions.is-scrolled::before { opacity: 1; }
+.top-title { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; opacity: 0; transition: opacity 0.15s; }
+.is-phone .top-actions.is-scrolled .top-title { opacity: 1; }
+/* Detail pages: the name centred between Back and "⋯", as the app's bar. */
+.top-title.is-centered {
+  position: absolute; left: 72px; right: 72px; text-align: center; font-size: 17px; font-weight: 600; letter-spacing: -0.2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+.is-phone .top-actions { gap: 16px; }
+.is-phone .profile { display: flex; align-items: center; gap: 16px; }
+.is-phone .top-actions .avatar-btn { padding: 0; }
+.settings-btn { display: flex; padding: 0; color: var(--text); }
+/* Phone: page buttons at the top right of the bar (the Library's search, grid/list, +). */
+.phone-top-right {
+  position: fixed; z-index: 6; top: calc(6px + env(safe-area-inset-top)); right: 20px; display: flex; gap: 8px;
+}
+.round-action { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; color: var(--text); }
+.round-action-disc { width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: var(--fill); }
+.round-action-label { font-size: 11px; line-height: 13px; font-weight: 500; color: var(--text-3); }
+.round-action.is-active .round-action-disc { color: var(--accent); }
+.round-action.is-active .round-action-label { color: var(--accent); }
+.round-action:disabled { cursor: default; }
+/* Format of the files ("MP3 128", "FLAC"), as the app's badge. */
+.quality-badge {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.12);
+  font-size: 10px; font-weight: 700; letter-spacing: 0.4px; color: var(--text);
+}
+.glass-round-btn.is-small { width: 36px; height: 36px; border-radius: 18px; }
+.glass-round-btn.is-accent { color: var(--accent); }
+.lib-cancel { flex: none; font-size: 17px; color: var(--accent); }
+/* The app's Liked Songs and My Music tiles. */
+.lib-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lib-tile {
+  height: 92px; padding: 14px; border-radius: 16px; display: flex; flex-direction: column; justify-content: space-between;
+  color: #fff; text-decoration: none; box-shadow: var(--rim);
+}
+.lib-tile.is-liked { background: linear-gradient(135deg, #6b2fa0, #1e3a8a); }
+.lib-tile.is-all { background: linear-gradient(135deg, #2c3e50, #12181f); }
+.lib-tile-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.lib-tile-name { font-size: 15px; line-height: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-tile-sub { font-size: 11px; line-height: 13px; font-weight: 600; color: rgba(255, 255, 255, 0.8); }
+.lib-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px 0 24px; text-align: center; }
+.lib-empty-title { font-size: 20px; font-weight: 700; }
+.lib-empty .btn-tinted { margin-top: 12px; height: 52px; padding: 0 28px; border-radius: 16px; background: var(--surface-1); font-size: 17px; }
+/* No playlist yet: no sort button above the empty state (as the app). */
+.lib-tools:has(+ .lib-empty) { display: none; }
+.glass-round-btn {
+  width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center;
+  background: rgba(28, 28, 30, 0.92); box-shadow: var(--rim); color: var(--text);
+}
+.is-phone .page { padding: calc(52px + env(safe-area-inset-top)) 20px var(--dock-space); gap: 20px; }
+/* Phone: page actions get their own row, side by side. */
+.is-phone .page-title-actions { flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .is-phone .page-title-actions > * { flex: none; white-space: nowrap; }
 /* Phone: filters stay on one row that scrolls sideways. */
-.is-phone .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.is-phone .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
 .is-phone .chips::-webkit-scrollbar { display: none; }
 .is-phone .chip { flex: none; }
+/* Phone Search: the app's field (40 px, radius 12, grey fill, no edge) and no subtitle. */
+.is-phone .page-subtitle { display: none; }
+.is-phone .search-field { height: 40px; padding: 0 10px; gap: 8px; border-radius: 12px; background: var(--fill); box-shadow: none; max-width: none; }
+.is-phone .search-field input { font-size: 17px; }
+/* Phone Home: the app's 30 px between blocks. */
+.is-phone .page-home { gap: 30px; }
+.is-phone .page-home .home-header { margin-bottom: -8px; }
+/* Phone quick access: the app's 2 columns of 56 px tiles, name and kind. */
+.is-phone .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.is-phone .tile { border-radius: 12px; }
+.is-phone .tile-link { height: 56px; gap: 10px; padding-right: 10px; }
+.is-phone .tile .cover { width: 56px; height: 56px; }
+.is-phone .tile-icon { width: 56px; height: 56px; margin-left: 0; border-radius: 0; }
+.is-phone .tile-title { font-size: 13px; line-height: 18px; }
+.is-phone .tile-kind { font-size: 11px; line-height: 13px; }
 .phone-dock {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; pointer-events: none;
   display: flex; flex-direction: column; gap: 8px; padding: 0 12px calc(8px + env(safe-area-inset-bottom));
@@ -869,34 +955,185 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
   mask-image: linear-gradient(transparent, #000 32px, #000 calc(100% - 32px), transparent);
 }
 
+/* Home "For you": the app's tall online album cards (260 × 300) in a sideways row. */
+.foryou-row {
+  display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; padding-bottom: 4px;
+}
+.foryou-row::-webkit-scrollbar { display: none; }
+.foryou { position: relative; flex: 0 0 260px; height: 300px; border-radius: 20px; overflow: hidden; background: var(--surface-1); scroll-snap-align: start; box-shadow: var(--shadow-sm); }
+.foryou-link { position: absolute; inset: 0; display: block; color: #fff; text-decoration: none; }
+.foryou-cover { position: absolute; inset: 0; width: 100%; height: 100%; }
+.foryou-pill {
+  position: absolute; top: 14px; left: 14px; height: 24px; padding: 0 9px; border-radius: 12px; background: rgba(0, 0, 0, 0.55);
+  display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: #fff;
+}
+.foryou-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 64px 16px 16px; background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.6)); }
+.foryou-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.foryou-title { font-size: 17px; line-height: 22px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foryou-sub { font-size: 13px; line-height: 18px; color: rgba(255, 255, 255, 0.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foryou-play {
+  position: absolute; right: 16px; bottom: 16px; width: 36px; height: 36px; border-radius: 18px; background: rgba(255, 255, 255, 0.92);
+  display: flex; align-items: center; justify-content: center;
+}
+@media (max-width: 760px) { .foryou-row { margin: 0 -20px; padding: 0 20px 4px; scroll-padding: 0 20px; } }
+
+/* Phone full player, as the app's: handle, two-line header, cover (width − 48 px, at most
+   40 % of the height), title row with round add and like, a thin bar with the times and the
+   format under it, big bare transport, then devices, lyrics, shuffle, repeat and queue at the bottom. */
+.full.is-phone .full-top { padding: calc(13px + env(safe-area-inset-top)) 12px 0; height: calc(61px + env(safe-area-inset-top)); gap: 0; }
+.full-handle { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: 50%; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: rgba(255, 255, 255, 0.35); }
+.full-head { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 0 12px; }
+.full-head-sub, .full-head-title { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.full-head-sub { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.6px; text-transform: uppercase; color: rgba(255, 255, 255, 0.65); }
+.full-head-sub.is-remote { color: var(--accent); }
+.full-head-title { margin-top: 1px; font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -0.2px; color: #fff; }
+.full.is-phone .full-body:has(> .full-art) { flex: none; padding: 16px 24px 0; }
+.full.is-phone .full-body > .full-art { height: auto; container-type: normal; }
+.full.is-phone .full-body > .full-art .full-cover { width: min(calc(100vw - 48px), 40vh); height: min(calc(100vw - 48px), 40vh); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55); }
+.full.is-phone:has(.full-body > .full-art) .full-bottom { flex: 1; padding-top: 28px; }
+.full.is-phone .full-bottom { gap: 0; }
+.full.is-phone .full-meta { gap: 12px; }
+.full.is-phone .full-artist { font-size: 20px; line-height: 25px; letter-spacing: -0.4px; color: rgba(255, 255, 255, 0.65); }
+.full.is-phone .full-actions { gap: 12px; }
+.full.is-phone .full-actions .full-icon { width: 36px; height: 36px; border-radius: 18px; background: rgba(255, 255, 255, 0.14); }
+.full.is-phone .full-actions > :first-child { order: 2; }
+.full.is-phone .progress {
+  margin-top: 18px; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-areas: 'bar bar bar' 'left mid right'; row-gap: 2px;
+  font-size: 12px; color: rgba(255, 255, 255, 0.6);
+}
+.full.is-phone .progress > .track, .full.is-phone .progress > .waveform { grid-area: bar; height: 28px; }
+.full.is-phone .progress .time { width: auto; min-width: 48px; }
+.full.is-phone .progress .time-left { grid-area: left; text-align: left; }
+.full.is-phone .progress .time:not(.time-left) { grid-area: right; text-align: right; justify-self: end; }
+.full.is-phone .progress-center { grid-area: mid; display: flex; justify-content: center; }
+.full.is-phone .track-bg { height: 6px; border-radius: 3px; }
+.full.is-phone .track-fill { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.92); }
+.full.is-phone .track-knob { opacity: 0; }
+.full.is-phone .player-controls { margin-top: 10px; height: 76px; justify-content: space-around; gap: 0; }
+.full.is-phone .player-controls .ctrl { width: 64px; height: 64px; color: #fff; }
+.full.is-phone .ctrl-main.is-bare { width: 76px; height: 76px; background: none; box-shadow: none; color: #fff; }
+.full.is-phone .full-secondary { margin-top: auto; padding: 0; }
+.full.is-phone .full-secondary .full-icon { width: 44px; height: 44px; }
+.full-speed { font-size: 15px; font-weight: 600; color: var(--accent); }
+
 /* Phone pages: shelves scroll sideways, grids keep two columns, track rows are
    cover + titles + heart + "⋯", menus and dialogs rise from the bottom. */
 @media (max-width: 760px) {
   .shelf-head { padding: 0; }
   .shelf-row {
-    display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; margin: 0 -16px; padding: 0 16px;
-    scroll-snap-type: x mandatory; scroll-padding: 0 16px; scrollbar-width: none; overscroll-behavior-x: contain;
+    display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; margin: 0 -20px; padding: 0 20px;
+    scroll-snap-type: x mandatory; scroll-padding: 0 20px; scrollbar-width: none; overscroll-behavior-x: contain;
   }
   .shelf-row::-webkit-scrollbar { display: none; }
   /* Two and a bit cards: the cut one shows the row goes on. */
-  .shelf-row > * { flex: 0 0 42%; scroll-snap-align: start; }
+  /* The app's card sizes: 150 px covers, 104 px artist bubbles (the cut card shows the row goes on). */
+  .shelf-row > * { flex: 0 0 150px; scroll-snap-align: start; }
+  .shelf-row > .card-round { flex-basis: 104px; }
+  /* The app writes the name alone under an artist's bubble. */
+  .card-round .card-sub { display: none; }
   .shelf-row .card-link, .shelf-grid .card-link { padding: 0; }
   .shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; row-gap: 16px; }
   .genre-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
+  /* The app's genre tiles: 64 px high at least, text centred vertically, radius 10. */
+  .genre-tile { height: auto; min-height: 64px; justify-content: center; padding: 10px 14px; border-radius: 10px; gap: 0; }
+  .genre-name { font-size: 17px; line-height: 22px; font-weight: 600; }
+  .genre-count { line-height: 18px; }
   .card-play, .tile-play { display: none; }
+  /* "Recently played": the app's white Play disc at the bottom right of each cover. */
+  .shelf-plays .card:not(.card-round) .card-play {
+    display: flex; opacity: 1; transform: none; width: 36px; height: 36px; border-radius: 18px; right: 8px; top: calc(100cqw - 44px);
+    background: rgba(255, 255, 255, 0.92); color: #000; box-shadow: none;
+  }
+  .shelf-plays .card-play svg { width: 16px; height: 16px; }
   /* No hover on touch: links read as plain text, like in the Android app. */
   .link { text-decoration: none !important; }
 
-  .collection-header { gap: 18px; }
-  .collection-header .cover-hero { width: min(220px, 60vw); height: min(220px, 60vw); margin: 0 auto; }
-  .collection-meta h1 { font-size: 30px; line-height: 36px; letter-spacing: -0.6px; }
+  /* The app's detail header: centred cover (screen width less 128 px), centred title,
+     the artist in orange, then a wide Play button with the shuffle switch beside it. */
+  /* Own stacking context: the backdrop (z-index -1) stays above the panel's black. */
+  .page { position: relative; isolation: isolate; }
+  .collection-backdrop {
+    position: absolute; top: 0; left: 0; right: 0; height: 520px; z-index: -1; pointer-events: none;
+    background-size: cover; background-position: center; transform: scale(1.4);
+    filter: blur(48px) saturate(1.3) brightness(0.55);
+    -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent);
+  }
+  .main-panel:has(.collection-backdrop) { overflow-x: hidden; }
+  .collection-header { gap: 20px; flex-direction: column; align-items: center; text-align: center; }
+  .collection-header .cover-hero { width: min(calc(100vw - 128px), 340px); height: min(calc(100vw - 128px), 340px); margin: 0 auto; }
+  .collection-header .cover-hero:not(.is-round) { border-radius: 12px; }
+  .collection-meta { flex: none; width: 100%; align-items: center; gap: 4px; }
+  .collection-meta .eyebrow { display: none; }
+  .collection-meta h1 { font-size: 24px; line-height: 30px; letter-spacing: -0.4px; }
+  .collection-byline { font-size: 20px; line-height: 25px; font-weight: 600; letter-spacing: -0.4px; color: var(--accent); }
+  .collection-byline .link { color: inherit; }
+  .collection-stats { font-size: 15px; margin-top: 4px; }
+  /* Play and shuffle fill the first row; other buttons (radio, ⋯) go on a centred row below. */
+  .collection-header + .actions { flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .collection-header + .actions .btn-play { flex: 1 0 calc(100% - 64px); height: 52px; border-radius: 14px; justify-content: center; font-size: 17px; }
+  .btn-shuffle {
+    flex: none; width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    background: var(--surface-2); color: var(--text-2);
+  }
+  .btn-shuffle.is-on { color: var(--accent); }
+  /* Artist page, as the app: the photo across the screen (380 px), the name on it at the
+     bottom left, fading into the page; then a compact row. */
+  .artist-hero {
+    position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+    height: calc(380px + env(safe-area-inset-top)); margin: calc(-52px - env(safe-area-inset-top)) -20px 0; overflow: hidden;
+  }
+  .artist-hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; box-shadow: none; background: var(--surface-1); }
+  .artist-hero-photo img { width: 100%; height: 100%; object-fit: cover; }
+  .artist-hero::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.6) 80%, var(--bg) 100%);
+  }
+  .artist-hero-text { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 4px; padding: 0 20px 16px; }
+  .artist-hero-text h1 { margin: 0; font-size: 40px; line-height: 44px; font-weight: 800; letter-spacing: -1px; overflow-wrap: anywhere; }
+  .artist-hero-text p { margin: 0; font-size: 13px; line-height: 18px; color: rgba(255, 255, 255, 0.75); }
+  .artist-play-row { display: flex; align-items: center; gap: 12px; padding: 14px 0 22px; }
+  .artist-radio {
+    margin-right: auto; height: 40px; padding: 0 16px; border-radius: 20px; background: var(--fill);
+    display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text);
+  }
+  .artist-shuffle { min-width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+  .artist-shuffle.is-on { color: var(--accent); }
+  .artist-play { width: 56px; height: 56px; border-radius: 28px; display: flex; align-items: center; justify-content: center; background: var(--accent); color: #fff; }
+  .artist-play:disabled { opacity: 0.4; }
+  .see-all { color: var(--accent); }
+  /* Releases: chips on their own line under the title (the app's artist page). */
+  .shelf-head-row:has(> .chips) { flex-direction: column; align-items: flex-start; gap: 12px; }
+  .btn-square { flex: none; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--surface-2); color: var(--text); }
+  /* The app's round actions under Play: 44 px discs, label under, 20 px apart. */
+  .round-actions { display: flex; justify-content: center; gap: 20px; margin-top: -6px; }
+  .collection-stats { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .detail-footer { font-size: 13px; line-height: 18px; color: var(--text-2); }
 
   .table-scroll { overflow: visible; margin: 0 -8px; }
   .track-table { min-width: 0; }
   .track-head { display: none; }
   .track-row, .track-table.cols-3 .track-row { grid-template-columns: minmax(0, 1fr) 32px 40px; gap: 6px; height: 60px; padding: 0 0 0 8px; cursor: pointer; }
-  .track-table.no-cover .track-row { grid-template-columns: 28px minmax(0, 1fr) 32px 40px; }
+  /* Album and other numbered lists: number, title, then heart and add always shown, as in the app. */
+  .track-table.no-cover .track-row { grid-template-columns: 28px minmax(0, 1fr) 36px 36px 40px; }
   .track-row .c-index, .track-row .c-album, .track-row .c-add, .track-row .c-duration { display: none; }
+  .track-table.no-cover .track-row .c-add, .track-table.has-actions .track-row .c-add { display: flex; }
+  .track-table.no-cover .row-like, .track-table.no-cover .row-add, .track-table.has-actions .row-like, .track-table.has-actions .row-add { opacity: 1; }
+  /* Heart first, then add, as the app's rows. */
+  .track-table.no-cover .c-like, .track-table.has-actions .c-like { order: 1; }
+  .track-table.no-cover .c-add, .track-table.has-actions .c-add { order: 2; }
+  .track-table.no-cover .c-more, .track-table.has-actions .c-more { order: 3; }
+  /* Artist page's popular songs: cover, title, then heart, add, download, as the app. */
+  .track-table.has-actions .track-row { grid-template-columns: minmax(0, 1fr) 36px 36px 40px; }
+  .track-table.has-actions.has-dl .track-row { grid-template-columns: minmax(0, 1fr) 36px 36px 36px 40px; }
+  .track-table.no-cover.has-dl .track-row { grid-template-columns: 28px minmax(0, 1fr) 36px 36px 36px 40px; }
+  .track-table.has-dl .c-dl { order: 3; display: flex; justify-content: center; }
+  .track-table.has-dl .c-more { order: 4; }
+  .row-dl { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: var(--text-3); }
+  .row-dl.is-kept { color: #30d158; }
+  .row-dl:disabled { opacity: 0.4; }
+  .item-sub-row.is-album-artist { display: none; }
+  .track-table.no-cover .item-title { font-size: 17px; }
   .track-table.no-cover .track-row .c-index { display: flex; }
   .row-play { display: none !important; }
   .track-row .num { display: inline-flex !important; }
@@ -982,3 +1219,41 @@ p.lyrics-line { font-size: 17px; line-height: 26px; font-weight: 600; padding: 0
 /* Downloaded mark before the artist of a track row (offline, as the app). */
 .item-sub-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .item-sub-row .dl-mark { flex: none; }
+
+/* Update bubble (UpdateBubble.tsx), like a macOS notification and the app's bubble: slides in at
+   the top right with a spring; on a phone it drops from the top, full width. */
+.update-bubble {
+  position: fixed; top: 16px; right: 16px; z-index: 60; width: 360px; box-sizing: border-box;
+  padding: 14px 14px 12px; border-radius: 22px;
+  background: rgba(44, 44, 46, 0.86); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
+  border: 0.5px solid rgba(255, 255, 255, 0.12); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  animation: update-in 0.6s cubic-bezier(0.2, 1.25, 0.35, 1) both;
+}
+.update-bubble.is-leaving { animation: update-out 0.26s ease-in forwards; }
+@keyframes update-in { from { transform: translateX(calc(100% + 32px)); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes update-out { to { transform: translateX(calc(100% + 32px)); opacity: 0; } }
+.update-bubble-row { display: flex; gap: 12px; }
+.update-bubble-logo { flex: none; width: 40px; height: 40px; border-radius: 10px; overflow: hidden; margin-top: 2px; }
+.update-bubble-logo svg { display: block; }
+.update-bubble-texts { display: flex; flex-direction: column; min-width: 0; }
+.update-bubble-app { font-size: 11px; font-weight: 600; letter-spacing: 0.6px; color: var(--text-2); margin-bottom: 2px; }
+.update-bubble-title { font-size: 15px; line-height: 20px; font-weight: 700; color: var(--text); }
+.update-bubble-body { font-size: 13px; line-height: 18px; color: var(--text-2); margin-top: 2px; }
+.update-bubble-actions { display: flex; gap: 8px; margin-top: 12px; }
+.update-bubble-btn {
+  flex: 1; height: 36px; border-radius: 12px; font-size: 14px; font-weight: 600;
+  background: rgba(118, 118, 128, 0.24); color: var(--text); transition: opacity 0.15s, background 0.15s;
+}
+.update-bubble-btn:hover { background: rgba(118, 118, 128, 0.34); }
+.update-bubble-btn.is-primary { background: var(--accent); color: #1a0a04; font-weight: 700; }
+.update-bubble-btn.is-primary:hover { background: var(--accent); opacity: 0.88; }
+.update-bubble-btn:active { opacity: 0.7; }
+@media (max-width: 760px) {
+  .update-bubble { top: calc(env(safe-area-inset-top) + 8px); left: 10px; right: 10px; width: auto; border-radius: 24px; background: #2c2c2e; }
+  .update-bubble-btn { height: 40px; font-size: 15px; }
+  @keyframes update-in { from { transform: translateY(-140%) scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes update-out { to { transform: translateY(-140%) scale(0.94); opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-bubble, .update-bubble.is-leaving { animation-name: none; }
+}

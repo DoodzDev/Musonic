@@ -6,7 +6,7 @@
  *   triggers a mobile update prompt, and the reverse. Dependency-free so the
  *   mobile app can import it on its own.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.2.0
  * @license CC-BY-NC-4.0
  */
 
@@ -18,6 +18,9 @@ export interface GitHubRelease {
   html_url?: string;
   draft?: boolean;
   prerelease?: boolean;
+  /** The release notes (Markdown). */
+  body?: string | null;
+  assets?: { name?: string; browser_download_url?: string; size?: number }[];
 }
 
 export interface AppRelease {
@@ -26,7 +29,15 @@ export interface AppRelease {
   version: string;
   tag: string;
   url: string;
+  /** Address of the Android package of a mobile release (`Musonic.apk`), when it has one. */
+  apkUrl?: string;
+  apkSize?: number;
+  /** The release notes (Markdown), empty when there are none. */
+  notes: string;
 }
+
+/** The file of a mobile release that the app installs. */
+export const APK_ASSET = 'Musonic.apk';
 
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
 
@@ -62,7 +73,15 @@ export function latestRelease(releases: readonly GitHubRelease[], app: MusonicAp
     const version = parseReleaseTag(r.tag_name, app);
     if (!version) continue;
     if (!best || compareVersions(version, best.version) > 0) {
-      best = { app, version, tag: r.tag_name, url: r.html_url ?? '' };
+      const apk = r.assets?.find((a) => a.name === APK_ASSET && a.browser_download_url);
+      best = {
+        app,
+        version,
+        tag: r.tag_name,
+        url: r.html_url ?? '',
+        notes: (r.body ?? '').trim(),
+        ...(apk ? { apkUrl: apk.browser_download_url, apkSize: apk.size } : {}),
+      };
     }
   }
   return best;

@@ -56,6 +56,10 @@ export interface Song {
   artists?: ArtistRef[];
   /** A podcast episode played as a song: where to resume, in ms (ADR-023). */
   position?: number;
+  /** File format, e.g. `mp3`, `flac` (`remote` for an online track of the proxy). */
+  suffix?: string;
+  /** Bit rate in kbit/s. */
+  bitRate?: number;
 }
 
 /** One credited artist of a song or album (OpenSubsonic `artists`). */
@@ -122,9 +126,20 @@ export interface SearchResult {
 }
 
 /** OpenSubsonic lyrics: synced lines carry their start in milliseconds. */
+/** One word of a line sung word by word (karaoke), times in milliseconds. */
+export interface LyricWord {
+  start: number;
+  end: number;
+  /** The word with the space after it, if any: the words joined give the line. */
+  value: string;
+}
+
 export interface StructuredLyrics {
   synced: boolean;
-  line: { start?: number; value: string }[];
+  /** `end` and `words` only from a word-synced source (lrc.red). */
+  line: { start?: number; end?: number; value: string; words?: LyricWord[] }[];
+  /** Where they come from, when a credit must be shown (lrc.red asks for a link back). */
+  source?: 'lrc.red';
 }
 
 export interface Genre {

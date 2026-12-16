@@ -29,12 +29,32 @@ import { LyricsView } from './LyricsView.tsx';
 import { NowPlayingActions, NowPlayingMore } from './NowPlayingActions.tsx';
 import { QueuePanel } from './QueuePanel.tsx';
 import { SleepTimerButton } from './SleepTimerButton.tsx';
+import { QualityBadge } from './DetailActions.tsx';
+import { qualityLabel } from '../lib/quality.ts';
+import { isEpisode } from '../lib/podcasts.ts';
+import { useTransport } from '../player/transport.ts';
+import { RepeatIcon } from './icons/RepeatIcon.tsx';
+import { ShuffleIcon } from './icons/ShuffleIcon.tsx';
 import { ProgressBar, TransportButtons, VolumeControl } from './PlayerControls.tsx';
 import { ChevronDownIcon } from './icons/ChevronDownIcon.tsx';
 import { LyricsIcon } from './icons/LyricsIcon.tsx';
 import { QueueIcon } from './icons/QueueIcon.tsx';
 
 const t = tr.player;
+/** Kind of source of the queue (`album:12`, `liked`…), for the phone header's top line. */
+function contextOf(sourceId: string | null): string {
+  if (!sourceId) return 'other';
+  if (sourceId.startsWith('playlist:')) return 'playlist';
+  if (sourceId.startsWith('album:')) return 'album';
+  if (sourceId.startsWith('artist:')) return 'artist';
+  if (sourceId.startsWith('mix')) return 'mix';
+  if (sourceId === 'liked') return 'liked';
+  if (sourceId === 'mymusic') return 'library';
+  if (sourceId.startsWith('search')) return 'search';
+  if (sourceId.startsWith('recommend')) return 'recommendations';
+  return 'other';
+}
+
 const LYRICS_KEY = 'musonic.fullPlayerLyrics';
 /** Finger travel (px) down that closes the player on a phone. */
 const SWIPE_CLOSE = 80;
@@ -58,6 +78,7 @@ export function FullPlayer({ onClose, onToggleMini, miniOpen }: Props) {
   const player = usePlayer();
   const { current: song, panel } = player;
   const phone = useIsPhone();
+  const transport = useTransport();
   const wave = waveform.use();
   // "Go to the album / artist" from its menu opens a page: the player steps aside, as in the app.
   const { pathname } = useLocation();
@@ -126,6 +147,8 @@ export function FullPlayer({ onClose, onToggleMini, miniOpen }: Props) {
   );
 
   if (phone) {
+    const quality = song ? qualityLabel(song) : null;
+    const episode = isEpisode(song?.id);
     const panelButton = (which: 'lyrics' | 'queue', label: string, icon: (color: string) => ReactNode) => (
       <button
         type="button"
@@ -146,10 +169,17 @@ export function FullPlayer({ onClose, onToggleMini, miniOpen }: Props) {
         <div className="full-veil" aria-hidden="true" />
 
         <header className="full-top" {...swipe}>
+          <span className="full-handle" aria-hidden="true" />
           <button type="button" className="icon-btn full-icon" onClick={onClose} aria-label={t.collapse}>
             <ChevronDownIcon size={26} />
           </button>
-          <span className="full-eyebrow">{panel === 'lyrics' ? t.lyrics : panel === 'queue' ? t.queue : t.fullTitle}</span>
+          {/* As the app: where it plays from (or on which device), then the album. */}
+          <span className="full-head">
+            <span className={'full-head-sub' + (transport.remoteDevice ? ' is-remote' : '')}>
+              {transport.remoteDevice ? tr.connect.playingOn(transport.remoteDevice.name) : t.context[contextOf(player.sourceId)]}
+            </span>
+            <span className="full-head-title">{panel === 'lyrics' ? t.lyrics : panel === 'queue' ? t.queue : song?.album || tr.library.title}</span>
+          </span>
           <NowPlayingMore song={song ?? undefined} size={24} className="icon-btn full-icon" />
         </header>
 
@@ -172,15 +202,29 @@ export function FullPlayer({ onClose, onToggleMini, miniOpen }: Props) {
               {song && <span className="full-artist">{song.artist}</span>}
             </span>
             <span className="full-actions">
-              <NowPlayingActions song={song ?? undefined} size={24} className="icon-btn full-icon" />
+              <NowPlayingActions song={song ?? undefined} size={20} className="icon-btn full-icon" />
             </span>
           </div>
-          <ProgressBar wave={wave} />
-          <TransportButtons size={1.5} />
+          <ProgressBar wave={wave} center={quality && <QualityBadge label={quality} />} />
+          <TransportButtons modes={false} bare />
+          {/* The app's bottom row: devices, lyrics, shuffle, repeat (an episode: speed), queue. */}
           <div className="full-secondary">
-            {panelButton('lyrics', t.lyrics, (c) => <LyricsIcon size={22} color={c} />)}
             <ConnectButton size={22} className="icon-btn full-icon icon-mode" />
-            <SleepTimerButton size={22} className="icon-btn full-icon icon-mode" />
+            {panelButton('lyrics', t.lyrics, (c) => <LyricsIcon size={22} color={c} />)}
+            {!transport.remoteDevice && (episode ? (
+              <button type="button" className="icon-btn full-icon icon-mode full-speed" onClick={transport.cycleSpeed} aria-label={`${tr.podcasts.speed} : ${transport.speed}×`}>
+                {transport.speed.toLocaleString()}×
+              </button>
+            ) : (
+              <>
+                <button type="button" className="icon-btn full-icon icon-mode" onClick={player.cycleShuffle} aria-label={t.shuffle[player.modes.shuffle]} aria-pressed={player.modes.shuffle !== 'off'}>
+                  <ShuffleIcon mode={player.modes.shuffle} size={22} />
+                </button>
+                <button type="button" className="icon-btn full-icon icon-mode" onClick={player.cycleRepeat} aria-label={t.repeat[player.modes.repeat]} aria-pressed={player.modes.repeat !== 'none'}>
+                  <RepeatIcon mode={player.modes.repeat} size={22} />
+                </button>
+              </>
+            ))}
             {panelButton('queue', t.queue, (c) => <QueueIcon size={22} color={c} />)}
           </div>
         </footer>

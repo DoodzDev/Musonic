@@ -21,12 +21,16 @@ interface Props {
   action?: ReactNode;
   /** Special tiles before the items ("Ma Musique"). */
   leading?: ReactNode;
+  /** Line under each card's title, when not "kind · artist". */
+  subOf?: (item: CardItem) => string | undefined;
+  /** Phone: a Play disc on each cover (the app's "Recently played"). */
+  plays?: boolean;
 }
 
-export function Shelf({ title, subtitle, items, wrap, action, leading }: Props) {
+export function Shelf({ title, subtitle, items, wrap, action, leading, subOf, plays }: Props) {
   const songs: Song[] = items.flatMap((i) => (i.type === 'song' ? [i.song] : []));
   return (
-    <section className="shelf">
+    <section className={'shelf' + (plays ? ' shelf-plays' : '')}>
       <header className={'shelf-head' + (action ? ' shelf-head-row' : '')}>
         <span className="shelf-titles">
           <h2>{title}</h2>
@@ -37,7 +41,7 @@ export function Shelf({ title, subtitle, items, wrap, action, leading }: Props) 
       <div className={wrap ? 'shelf-grid' : 'shelf-row'}>
         {leading}
         {items.map((item) => (
-          <Card key={describe(item).key} item={item} list={songs.length ? songs : undefined} />
+          <Card key={describe(item).key} item={item} list={songs.length ? songs : undefined} sub={subOf?.(item)} />
         ))}
       </div>
     </section>

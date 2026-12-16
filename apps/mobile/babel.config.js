@@ -22,6 +22,7 @@ module.exports = {
           '@musonic/core/listen': '../../packages/core/src/playback/listenTracker.ts',
           '@musonic/core/ids': '../../packages/core/src/ids/shortId.ts',
           '@musonic/core/connect': '../../packages/core/src/connect/connect.ts',
+          '@musonic/core/lrcred': '../../packages/core/src/lyrics/lrcred.ts',
         },
       },
     ],

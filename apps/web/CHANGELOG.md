@@ -8,6 +8,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Changed
+- **On a phone, the web looks like the app** (side-by-side screenshots with the Android app):
+  - top bar as the app's: avatar and settings gear at the top left of Home, Search and Library, the page's title joining them once the large title scrolls away, over a fade to black; a round Back button on every other page;
+  - 20 px side margins, as the app;
+  - Home: quick access on two columns of 56 px tiles with the kind (Song, Album, Playlist) under the name; 150 px cards and 104 px artist bubbles in the rows; the app's spacing between blocks;
+  - album, playlist, mix, artist and Liked Songs pages: blurred cover behind the header, centred cover and title, the album's artist in orange with its genre and year, a wide Play button with the shuffle switch beside it, other buttons on a row below;
+  - album tracks: number and title (the artist only when it is not the album's), heart and "add to playlist" always shown;
+  - Library: search, grid/list and "+" as round buttons at the top right ("+" offers New playlist or Import with Musonic Server); the search field opens above the tabs with Cancel; Liked Songs and My Music as the app's two gradient tiles; "No playlists" with a New playlist button when there is none; the app's genre tiles;
+  - Search: the app's field (grey, radius 12, no edge), no subtitle;
+  - album page: round Add (to the library), Download and More under Play, the "⋯" at the top right of the bar, the file format badge ("MP3 128", "FLAC") next to genre and year, a Download button on each track, and "5 songs · 17 min / Released in 2018" under the list;
+  - playlist page: a square Edit button next to Play and Shuffle, the "⋯" at the top right of the bar;
+  - artist page: the photo across the screen with the name on it, then Radio, Shuffle and a round Play on one line; popular songs show their album under the title and heart, add and download; "Releases" as one row of cards with their year, the filters under the title; no "Artist" under the similar artists;
+  - detail pages: the page's name comes into the top bar, centred, once its title has scrolled away;
+  - full player: a handle and two-line header (where it plays from, then the album; the device when it plays elsewhere), the cover at the app's size, round add and like by the title, a thin bar with the times and the format badge under it, big Previous / Play / Next without the white disc, and devices, lyrics, shuffle, repeat (an episode: speed) and queue along the bottom; the sleep timer stays in the "⋯" menu, as in the app.
+  - Home: a white Play button on the covers of "Recently played".
+
+### Added
+- **Update bubble.** When a newer Musonic Web is put online while a tab is open (each build writes `version.json`, read at start, every 30 minutes and when the tab comes back), a bubble slides in at the top right with a spring, like a macOS notification (from the top on a phone): "Reload" gets the new version, "Later" hides it for a day.
+- **Lyrics word by word (karaoke).** When lrc.red (https://lrc.red) has the song, each word of the line being sung fills with white as it is sung, in the lyrics panel and the full-screen player, phone and computer. "Synced lyrics: lrc.red" under the lyrics links to it, as lrc.red asks. Otherwise the lyrics come as before: the music server, then LRCLIB.
+- Lyrics: after you scroll them by hand, they come back to the line being sung 2 s after you stop (on the web they used to jump back at every line; in the app they sometimes never came back).
+- **Home: "For you" and "Artists to discover"**, as in the app, right after "Recently played" (phone and computer): tall cards of albums found online from the artists you played lately (their top songs' albums you do not have, with the "Online" badge and a Play button), then artists like the ones you play that you do not have yet (Musonic Server's discover pick). Nothing without the network.
+
+### Fixed
+- Three icons (pencil, pin, filled pin) carried a code comment inside their drawing.
+
 ## [1.7.1] - 2026-12-14
 
 ### Changed

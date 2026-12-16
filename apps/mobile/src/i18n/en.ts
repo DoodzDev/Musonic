@@ -700,13 +700,30 @@ export const en = {
     updates: {
       sectionTitle: 'About',
       checkButton: 'Check for updates',
-      upToDateTitle: "You're up to date",
-      upToDateMessage: (local: string, remote: string) =>
-        `You are currently on the latest available version.\nYour version: v${local}\nLatest online: v${remote}`,
-      newVersionTitle: 'Update available',
-      newVersionMessage: (v: string) => `Version ${v} is available on GitHub.`,
-      viewRelease: 'View release',
-      error: 'Couldn’t check. Check your connection.',
+      available: (v: string) => `Musonic ${v} is available`,
+      availableBody: 'New features and fixes, installed in one tap.',
+      later: 'Later',
+      update: 'Update',
+      permissionTitle: 'One permission',
+      permissionBody: 'Android must let Musonic install its updates. You only do this once.',
+      allow: 'Allow',
+      downloading: (v: string) => `Downloading Musonic ${v}`,
+      progress: (done: string, total: string) => `${done} of ${total} MB`,
+      installing: 'Installing…',
+      installingBody: 'Musonic closes for a few seconds to install.',
+      updated: (v: string) => `Musonic ${v} is installed`,
+      updatedBody: 'Update complete. Enjoy!',
+      failed: 'The update failed',
+      failedDownload: 'The download stopped. Check your connection.',
+      failedInstall: 'Android could not install it.',
+      failedSignature: 'This file is not signed like your Musonic: install it from its GitHub page.',
+      retry: 'Try again',
+      page: 'GitHub page',
+      upToDate: 'Musonic is up to date',
+      upToDateBody: (v: string) => `You have the latest version, ${v}.`,
+      checkFailed: 'Could not check',
+      checkFailedBody: 'Check your connection.',
+      close: 'Close',
     },
   },
 
@@ -753,6 +770,7 @@ export const en = {
   // ─── Lyrics Screen ─────────────────────────────────────────────────────────
   lyricsScreen: {
     noLyrics: 'No lyrics available',
+    credit: (site: string) => `Synced lyrics: ${site}`,
   },
 
   // ─── Artist Detail ─────────────────────────────────────────────────────────
