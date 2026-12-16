@@ -20,6 +20,7 @@ This page lists every command of the `musonic-server` program, for administrator
 | `musonic-server scan [--full]` | Scans the music folder once, prints a summary, and exits. |
 | `musonic-server user add <name> [--admin]` | Creates an account. |
 | `musonic-server import-navidrome <navidrome.db> [--replace-playlists] [--new-ids]` | Imports playlists, likes, ratings and plays from a copy of a Navidrome database. |
+| `musonic-server restore <backup.db>` | Puts a backup in place of the database, the server being stopped. |
 | `musonic-server extension check <address> --provider-id <id>` | Checks an audio extension against protocol v1, and exits. |
 
 - `<name>`: the username of the new account (1 to 64 characters).
@@ -28,7 +29,7 @@ This page lists every command of the `musonic-server` program, for administrator
 There is no `--help` option: an unknown command prints the list of commands and exits with an error.
 
 ```text
-Error: unknown command "--help" (expected: scan [--full], user add <name> [--admin], import-navidrome <navidrome.db>, extension check <address>)
+Error: unknown command "--help" (expected: scan [--full], user add <name> [--admin], import-navidrome <navidrome.db>, restore <backup.db>, extension check <address | file.musonic>, extension pack <manifest.json> <extension.wasm> [-o <file.musonic>])
 ```
 
 ## How to run a command
@@ -181,6 +182,18 @@ Imports from a copy of a Navidrome database: playlists, likes, ratings, play cou
 Output fields: `users`, `users_skipped`, `files_matched`, `files_not_found`, `ids_kept`, `playlists`, `playlists_already_there`, `playlist_entries`, `playlist_entries_missing`, `track_annotations`, `album_annotations`, `artist_annotations`, `plays`.
 
 The full migration guide is in [Coming from Navidrome](/docs/migration/navidrome/).
+
+## `restore`
+
+Puts a backup in place of the database, **the server being stopped**. The backup is checked first (SQLite's integrity check, a structure this server knows) and left as it is; the current database is moved aside as it is, with its last writes, as `musonic.db.before-restore-<seconds>`. The command refuses to run while a server answers on the configured address.
+
+```sh
+docker compose stop
+docker compose run --rm musonic-server restore /data/backups/musonic-2026-11-10.db
+docker compose up -d
+```
+
+`run --rm` starts a separate container with the same folders, since `exec` needs a running server. The full procedure: [Restore a backup](/docs/admin/backups/#restore-a-backup).
 
 ## `extension check`
 

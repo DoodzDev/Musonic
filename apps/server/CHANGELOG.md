@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **`musonic-server restore <backup.db>`**: puts a backup in place of the database, the server being stopped (with Docker: `docker compose run --rm musonic-server restore /data/backups/musonic-<date>.db`). The backup is checked first and left as it is; the current database is moved aside as it is, with its last writes (`musonic.db.before-restore-<seconds>`). Refused while a server answers on the configured address. Replaces the manual steps of the documentation (move three files, copy, `chown`) (AUD-024).
+
+### Changed
+- **Every backup is checked before it is kept** (SQLite's integrity check and a known schema): a damaged copy is removed, logged as a failed backup, and removes none of the older ones (AUD-024).
+
 ## [1.10.0] - 2026-12-13
 
 ### Added

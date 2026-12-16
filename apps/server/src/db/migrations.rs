@@ -389,6 +389,58 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_backup_is_checked_and_restored() {
+        let dir = crate::testing::temp_dir("restore");
+        let live = dir.join("musonic.db");
+        let set = |db: &Db, v: &'static str| {
+            let db = db.clone();
+            async move {
+                db.call(move |c| {
+                    c.execute(
+                        "INSERT OR REPLACE INTO property(key, value) VALUES ('k', ?1)",
+                        [v],
+                    )?;
+                    Ok(())
+                })
+                .await
+                .unwrap();
+            }
+        };
+        let db = Db::open(&live).unwrap();
+        set(&db, "then").await;
+        let backup = db.daily_backup(&dir.join("backups"), 3).await.unwrap();
+        set(&db, "now").await;
+        drop(db);
+
+        let saved = super::super::restore(&backup, &live).unwrap().unwrap();
+        let read = |p: &std::path::Path| -> String {
+            Connection::open(p)
+                .unwrap()
+                .query_row("SELECT value FROM property WHERE key = 'k'", [], |r| {
+                    r.get(0)
+                })
+                .unwrap()
+        };
+        assert_eq!(read(&live), "then", "the backup is in place");
+        assert_eq!(
+            read(&saved),
+            "now",
+            "the database replaced is kept, last writes included"
+        );
+        assert!(backup.is_file(), "the backup is left as it is");
+
+        // Not a database, or a damaged one: refused, nothing touched.
+        let bad = dir.join("musonic-bad.db");
+        std::fs::write(&bad, vec![7u8; 8192]).unwrap();
+        assert!(super::super::check_file(&bad).is_err());
+        assert!(super::super::restore(&bad, &live).is_err());
+        assert_eq!(read(&live), "then");
+        assert!(super::super::check_file(&dir.join("missing.db")).is_err());
+        assert!(!dir.join("missing.db").exists(), "never created");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
     async fn navidrome_ids_kept_by_a_recent_import_become_short() {
         const U: &str = "9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d";
         // Written as they were by an import from Navidrome with server 1.0.3 to 1.2.1.

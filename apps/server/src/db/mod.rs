@@ -14,8 +14,8 @@ use std::{
     },
 };
 
-use anyhow::{Context, Result, anyhow};
-use rusqlite::{Connection, functions::FunctionFlags};
+use anyhow::{Context, Result, anyhow, ensure};
+use rusqlite::{Connection, OpenFlags, functions::FunctionFlags};
 
 pub use migrations::{MIGRATIONS, SCHEMA_VERSION};
 
@@ -230,6 +230,12 @@ impl Db {
             .to_owned();
         let tmp = dir.join(format!(".musonic-{day}.db.part"));
         self.backup_to(&tmp).await?;
+        // A copy that would not restore is not kept, and removes none of the good ones.
+        let checked = tmp.clone();
+        if let Err(e) = tokio::task::spawn_blocking(move || check_file(&checked)).await? {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(e.context("backup check"));
+        }
         std::fs::rename(&tmp, &dest)?;
         #[cfg(unix)]
         {
@@ -254,6 +260,72 @@ impl Db {
         }
         Ok(dest)
     }
+}
+
+/// Checks a database file before it is trusted (a backup, one to restore): SQLite's own
+/// integrity check, and a schema this server can open. Returns the schema version.
+pub fn check_file(path: &Path) -> Result<u32> {
+    // Never created: a wrong path is an error, not an empty database.
+    let c = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)
+        .with_context(|| format!("opening {}", path.display()))?;
+    // The container's file system is read-only: the check's sorts stay in memory.
+    c.execute_batch("PRAGMA temp_store = MEMORY")?;
+    let problems: Vec<String> = c
+        .prepare("PRAGMA integrity_check")?
+        .query_map([], |r| r.get(0))?
+        .collect::<rusqlite::Result<_>>()
+        .with_context(|| format!("{}: not a readable database", path.display()))?;
+    ensure!(
+        problems == ["ok"],
+        "{}: damaged ({})",
+        path.display(),
+        problems.join("; ")
+    );
+    let version: u32 = c.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    ensure!(
+        (1..=SCHEMA_VERSION).contains(&version),
+        "{}: schema {version}, this server knows 1 to {SCHEMA_VERSION}",
+        path.display()
+    );
+    Ok(version)
+}
+
+/// Puts the backup `from` in place of the database `to`, the server being stopped. The current
+/// database, if any, is moved aside as it is (damaged or not), with its journal of last writes:
+/// `<to>.before-restore-<seconds>` (and `-wal`), returned. `from` is checked first and left as
+/// it is.
+pub fn restore(from: &Path, to: &Path) -> Result<Option<PathBuf>> {
+    check_file(from)?;
+    let with = |path: &Path, suffix: &str| {
+        let mut p = path.as_os_str().to_owned();
+        p.push(suffix);
+        PathBuf::from(p)
+    };
+    let part = with(to, ".restoring");
+    std::fs::copy(from, &part).with_context(|| format!("copying {}", from.display()))?;
+    std::fs::File::open(&part)?.sync_all()?;
+    let saved = if to.exists() {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)?
+            .as_secs();
+        let saved = with(to, &format!(".before-restore-{stamp}"));
+        std::fs::rename(to, &saved)?;
+        if with(to, "-wal").exists() {
+            std::fs::rename(with(to, "-wal"), with(&saved, "-wal"))?;
+        }
+        Some(saved)
+    } else {
+        None
+    };
+    let _ = std::fs::remove_file(with(to, "-wal"));
+    let _ = std::fs::remove_file(with(to, "-shm"));
+    std::fs::rename(&part, to)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(to, std::fs::Permissions::from_mode(0o600));
+    }
+    Ok(saved)
 }
 
 /// A copy of the database as it was (`<name>.before-schema-<n>`) before a migration changes
