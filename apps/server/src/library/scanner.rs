@@ -78,11 +78,24 @@ fn rel_path(root: &Path, path: &Path) -> String {
         .replace('\\', "/")
 }
 
-fn modified_secs(meta: &std::fs::Metadata) -> i64 {
+/// Last change of a file, in nanoseconds since 1970 (as precise as the file system keeps it):
+/// a file replaced by another of the same size within the same second is still seen as changed.
+fn modified_nanos(meta: &std::fs::Metadata) -> i64 {
     meta.modified()
         .ok()
         .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-        .map_or(0, |d| d.as_secs() as i64)
+        .map_or(0, |d| i64::try_from(d.as_nanos()).unwrap_or(i64::MAX))
+}
+
+/// `track_file.modified_at` below this is in seconds (written by older servers), above in
+/// nanoseconds: nanoseconds pass it 17 minutes after 1970, seconds only in the year 33658.
+const SECONDS_BELOW: i64 = 1_000_000_000_000;
+
+/// Whether a file known in the base still has the same date. A date kept in seconds (by an older
+/// server) is compared to the second, then rewritten in nanoseconds by the scan, so
+/// an update does not read the whole library again.
+fn same_date(known: i64, nanos: i64) -> bool {
+    known == nanos || (known < SECONDS_BELOW && known == nanos.div_euclid(1_000_000_000))
 }
 
 fn has_ext(name: &str, exts: &[&str]) -> bool {
@@ -148,7 +161,7 @@ fn walk(root: &Path, errors: &mut Vec<String>) -> Vec<WalkedFolder> {
                 pending.push((path, Some(rel.clone()), chain.clone()));
                 continue;
             }
-            let modified = modified_secs(&meta);
+            let modified = modified_nanos(&meta);
             hasher
                 .update(format!("f\u{1f}{name}\u{1f}{}\u{1f}{modified}\n", meta.len()).as_bytes());
             if is_audio(&path) {
@@ -285,6 +298,8 @@ impl Scanner {
         // Folders to look into, and the files to read in them.
         let mut to_read: Vec<(String, &WalkedFolder, &WalkedFile)> = Vec::new();
         let mut changed: Vec<&WalkedFolder> = Vec::new();
+        // Unchanged files whose date is still kept in seconds: rewritten in nanoseconds.
+        let mut backfill: Vec<(String, i64)> = Vec::new();
         for f in &folders {
             stats.files += f.audio.len();
             let unchanged = matches!(old_hashes.get(&f.rel), Some((h, false)) if *h == f.hash);
@@ -293,11 +308,14 @@ impl Scanner {
             }
             changed.push(f);
             for file in &f.audio {
-                let same = known.get(&file.rel).is_some_and(|k| {
-                    k.size == file.size && k.modified == file.modified && !k.missing
+                let known = known.get(&file.rel);
+                let same = known.is_some_and(|k| {
+                    k.size == file.size && same_date(k.modified, file.modified) && !k.missing
                 });
                 if full || !same {
                     to_read.push((file.rel.clone(), f, file));
+                } else if known.is_some_and(|k| k.modified != file.modified) {
+                    backfill.push((file.rel.clone(), file.modified));
                 }
             }
         }
@@ -381,6 +399,12 @@ impl Scanner {
                 let tx = c.transaction()?;
                 for (rel, parent, hash) in &folder_rows {
                     upsert_folder(&tx, lib, rel, parent.as_deref(), hash)?;
+                }
+                for (rel, nanos) in &backfill {
+                    tx.execute(
+                        "UPDATE track_file SET modified_at = ?3 WHERE library_id = ?1 AND path = ?2",
+                        rusqlite::params![lib, rel, nanos],
+                    )?;
                 }
                 tx.commit()?;
 

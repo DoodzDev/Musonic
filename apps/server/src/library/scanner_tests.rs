@@ -183,6 +183,68 @@ async fn rescans_only_what_changed() {
     assert_eq!(full.files_read, 2, "a full scan reads everything");
 }
 
+/// Sets a file's last change to `secs` seconds and `nanos` nanoseconds after 1970.
+fn set_modified(path: &std::path::Path, secs: u64, nanos: u32) {
+    let at = std::time::UNIX_EPOCH + Duration::new(secs, nanos);
+    std::fs::File::options()
+        .write(true)
+        .open(path)
+        .unwrap()
+        .set_modified(at)
+        .unwrap();
+}
+
+#[tokio::test]
+async fn a_file_replaced_within_the_same_second_is_read_again() {
+    let lib = Lib::new("same-second").await;
+    let rel = "A/One/01 - a.wav";
+    let song = |title| Song {
+        title,
+        track: 1,
+        ..SONG
+    };
+    write_song(&lib.root, rel, &song("aaaa"));
+    set_modified(&lib.root.join(rel), 1_800_000_000, 100_000_000);
+    lib.scanner.scan(false).await.unwrap();
+
+    // Another file of the same size, changed in the same second.
+    write_song(&lib.root, rel, &song("bbbb"));
+    set_modified(&lib.root.join(rel), 1_800_000_000, 600_000_000);
+    let after = lib.scanner.scan(false).await.unwrap();
+    assert_eq!((after.folders_changed, after.files_read), (1, 1));
+    assert_eq!(
+        lib.q::<i64>("SELECT count(*) FROM track WHERE title = 'bbbb'")
+            .await,
+        1
+    );
+}
+
+#[tokio::test]
+async fn dates_kept_in_seconds_are_not_read_again() {
+    let lib = Lib::new("seconds").await;
+    write_song(&lib.root, "A/One/01 - a.wav", &SONG);
+    set_modified(
+        &lib.root.join("A/One/01 - a.wav"),
+        1_800_000_000,
+        250_000_000,
+    );
+    lib.scanner.scan(false).await.unwrap();
+    // As an older server left them: dates in seconds, folders hashed from them.
+    lib.exec("UPDATE track_file SET modified_at = modified_at / 1000000000; UPDATE folder SET hash = 'old'")
+        .await;
+
+    let after = lib.scanner.scan(false).await.unwrap();
+    assert!(after.folders_changed > 0, "every folder looked into once");
+    assert_eq!(after.files_read, 0, "no file read again");
+    assert_eq!(
+        lib.q::<i64>("SELECT modified_at FROM track_file").await,
+        1_800_000_000_250_000_000,
+        "rewritten in nanoseconds"
+    );
+    let again = lib.scanner.scan(false).await.unwrap();
+    assert_eq!((again.folders_changed, again.files_read), (0, 0));
+}
+
 #[tokio::test]
 async fn a_moved_file_keeps_its_track_and_likes() {
     let lib = Lib::new("move").await;
