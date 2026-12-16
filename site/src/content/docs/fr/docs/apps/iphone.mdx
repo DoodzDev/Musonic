@@ -1,11 +1,11 @@
 ---
 title: Utiliser Musonic sur iPhone ou iPad
-description: Il n'existe pas d'application Musonic pour iOS. Comment utiliser le lecteur web de Musonic sur iPhone ou iPad, l'ajouter à l'écran d'accueil avec Safari ou Chrome, et ce qui marche moins bien que sur Android.
+description: Il n'existe pas d'application Musonic pour iOS. Comment utiliser le lecteur web de Musonic sur iPhone ou iPad, l'ajouter à l'écran d'accueil avec Safari ou Chrome, et ce qui change par rapport à Android.
 ---
 
 import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Il n'existe **pas d'application Musonic pour iPhone ou iPad**, et aucune n'est prévue. Sur iOS, vous écoutez avec le lecteur web de Musonic dans Safari ou Chrome, et vous l'ajoutez à votre écran d'accueil pour qu'il s'ouvre comme une application, avec sa propre icône. Cette page vous guide pas à pas, puis vous dit honnêtement ce qui marche moins bien que sur Android.
+Il n'existe **pas d'application Musonic pour iPhone ou iPad**, et aucune n'est prévue. Sur iOS, vous écoutez avec le lecteur web de Musonic dans Safari ou Chrome, et vous l'ajoutez à votre écran d'accueil pour qu'il s'ouvre comme une application, avec sa propre icône. Cette page vous guide pas à pas, puis vous dit honnêtement ce qui change par rapport à Android.
 
 **Ce qu'il vous faut**
 
@@ -104,23 +104,22 @@ Chrome sur iOS peut aussi ajouter une page à l'écran d'accueil sur les version
 
 L'appli de l'écran d'accueil ne partage pas sa connexion avec Safari : même si vous étiez connecté dans Safari, connectez-vous une fois de plus dans l'appli. L'écran de connexion, les erreurs et ce que devient votre mot de passe sont expliqués dans [Le lecteur web](/fr/docs/apps/web/#se-connecter).
 
-## Ce qui marche moins bien sur iPhone
+## Ce qui change sur iPhone
 
-Le lecteur web est d'abord pensé pour l'ordinateur. Et sur iOS, une page web a moins de libertés qu'une application. Voici à quoi vous attendre.
+Sur un téléphone tenu droit, le lecteur web prend la même présentation que l'application Android : un mini-lecteur flottant au-dessus d'une barre **Accueil** / **Bibliothèque**, un rond **Rechercher** à côté, le lecteur plein écran en glissant vers le haut, et les mêmes pages d'album, de playlist et d'artiste. Mais sur iOS, une page web a moins de libertés qu'une application. Voici à quoi vous attendre.
 
 | Sujet | Ce qui se passe |
 |---|---|
-| **Mise en page** | La mise en page est celle d'un ordinateur. Sur un iPhone tenu droit, l'écran est trop étroit (moins d'environ 760 px) et le menu latéral avec **Accueil**, **Rechercher** et **Bibliothèque** est masqué. Tournez l'iPhone à l'horizontale : sur la plupart des iPhone récents, le menu apparaît alors. Sur iPad, le menu s'affiche à l'horizontale et, sur la plupart des modèles, à la verticale aussi. |
 | **Lecture en arrière-plan** | iOS peut mettre en pause ou fermer une page web en arrière-plan. La lecture continue en général écran verrouillé, mais elle peut s'arrêter au bout d'un long moment, et le titre suivant peut ne pas démarrer. Cela n'a pas été testé sur toutes les versions d'iOS. |
+| **Écran verrouillé** | iOS peut y afficher des boutons « reculer / avancer de 10 secondes » au lieu de **Précédent** et **Suivant**. Pour changer de titre, ouvrez l'appli ou utilisez les boutons de vos écouteurs. |
 | **Fondu entre les titres** | Laissez **Fondu entre les titres** sur **Désactivé** sur iPhone. Activé, le son passe par le moteur audio du navigateur (Web Audio), qu'iOS met plus facilement en pause en arrière-plan. |
 | **Volume** | iOS ne laisse pas une page web changer le volume : utilisez les boutons de l'iPhone. Le curseur de volume peut rester sans effet. |
-| **Hors ligne** | Pas d'écoute hors ligne : le lecteur web lit tout en streaming et a besoin de la connexion à votre serveur. Les téléchargements n'existent que dans l'[application Android](/fr/docs/apps/android/). |
+| **Hors ligne** | Vous pouvez télécharger des titres (menu **⋯** d'un album, d'une playlist ou d'un titre), mais ils sont gardés par le navigateur, pas dans un dossier : iOS peut les effacer quand l'iPhone manque de place. Ajoutez Musonic à l'écran d'accueil (voir plus haut) pour qu'ils soient mieux gardés, et ne comptez pas dessus comme sur l'[application Android](/fr/docs/apps/android/). |
 | **Voiture** | Pas de CarPlay. Le Bluetooth de la voiture marche comme pour n'importe quel son de l'iPhone. |
-| **Mini-lecteur, plein écran** | Le mini-lecteur flottant et le bouton de plein écran du navigateur sont faits pour l'ordinateur : ils ne marchent pas sur iPhone. |
 | **Minuteur de veille** | Il fonctionne tant que la page tourne. Si iOS a mis la page en pause, il peut se déclencher en retard. |
 | **Mises à jour** | Automatiques : c'est une page web. Vous avez la dernière version à chaque chargement, sans rien installer. Une copie hébergée sur votre serveur suit les mises à jour que son administrateur installe. |
 
-Ce qui marche comme sur ordinateur : votre bibliothèque, la recherche, les playlists, les likes, les paroles, la file d'attente, les podcasts, les imports et Musonic Connect, avec le même compte que sur vos autres appareils.
+Ce qui marche comme sur Android : votre bibliothèque, la recherche, les radios, les playlists, les likes, les paroles, la file d'attente (réordonnée en faisant glisser la poignée d'un titre), les podcasts, les imports et Musonic Connect, avec le même compte que sur vos autres appareils.
 
 ## Le retirer
 

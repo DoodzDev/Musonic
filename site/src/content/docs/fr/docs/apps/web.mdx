@@ -1,15 +1,15 @@
 ---
 title: Le lecteur web
-description: Comment écouter Musonic dans un navigateur sur ordinateur, se connecter, utiliser les raccourcis clavier, l'installer comme une application, et ce qu'il ne fait pas par rapport à l'application Android.
+description: Comment écouter Musonic dans un navigateur, sur ordinateur ou sur téléphone, se connecter, utiliser les raccourcis clavier, l'installer comme une application, et ce qu'il ne fait pas par rapport à l'application Android.
 ---
 
 import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Musonic Web, c'est le lecteur Musonic dans votre navigateur : le même accueil, les mêmes mixes, paroles, playlists et file d'attente que sur le téléphone, pensés pour un écran d'ordinateur. Cette page s'adresse à tous ceux qui veulent écouter sur ordinateur, que quelqu'un vous ait ouvert un compte ou que vous gériez le serveur vous-même.
+Musonic Web, c'est le lecteur Musonic dans votre navigateur : le même accueil, les mêmes mixes, radios, paroles, playlists et file d'attente que dans l'application Android. Sur ordinateur, il a un menu latéral et des panneaux ; sur un téléphone, il prend la présentation de l'application. Cette page s'adresse à tous ceux qui veulent écouter dans un navigateur, que quelqu'un vous ait ouvert un compte ou que vous gériez le serveur vous-même.
 
 **Ce qu'il vous faut**
 
-- Un ordinateur avec un navigateur récent (voir [Navigateurs](#navigateurs)).
+- Un ordinateur, une tablette ou un téléphone avec un navigateur récent (voir [Navigateurs](#navigateurs)).
 - L'**adresse** de votre serveur, votre **identifiant** et votre **mot de passe**.
 
 ## Deux façons de l'ouvrir
@@ -91,15 +91,16 @@ La copie en ligne est une page en `https://`. Les navigateurs interdisent à une
 | **Playlists** | Créer, supprimer et **Modifier** : le nom et la description deviennent des champs, chaque titre reçoit une poignée pour le déplacer (ou les flèches haut et bas) et un « − » pour le retirer ; **Terminé** enregistre tout, Échap ou **Annuler** abandonne les changements. Le nom et la description sont partagés avec toutes les applis. |
 | **Lignes de titres** | Un cœur pour les titres likés, un « + » / « ✓ » qui montre si le titre est dans une de vos playlists. Clic droit ou « ⋯ » : lire ensuite, ajouter à la file d'attente, ajouter à une playlist, liker, aller à l'album ou à l'artiste. |
 | **Barre de lecture** | Aléatoire (désactivé / activé / Magique), précédent, lecture, suivant, répétition (tout / ce titre), progression, volume, les panneaux file d'attente et paroles, le minuteur de veille, **Appareils** (Musonic Connect), le mini-lecteur flottant et le lecteur plein écran. |
-| **File d'attente** | Un panneau latéral en zones : En cours, Ajoutés par vous, À suivre, Lecture auto. Lancez n'importe quelle entrée, retirez-la, réordonnez par glisser-déposer, **Tout effacer**. |
-| **Paroles** | Paroles synchronisées venant de votre serveur (intégrées aux fichiers), sinon de LRCLIB. La ligne chantée est mise en évidence ; cliquez sur une ligne pour y aller. |
-| **Lecteur plein écran** | Un fond flouté tiré de la pochette, une grande pochette, les paroles à côté, le like, les commandes et le volume, et un bouton pour le plein écran du navigateur. S'ouvre en cliquant sur la pochette dans la barre de lecture. |
+| **File d'attente** | Un panneau latéral en zones : En cours, Ajoutés par vous, À suivre, Lecture auto. Lancez n'importe quelle entrée, retirez-la, réordonnez par glisser-déposer (sur téléphone, avec la poignée du titre), **Tout effacer**. |
+| **Paroles** | Paroles synchronisées mot à mot depuis lrc.red quand il les a, sinon celles de votre serveur (intégrées aux fichiers), sinon celles de LRCLIB. La ligne chantée est mise en évidence ; cliquez sur une ligne pour y aller. |
+| **Lecteur plein écran** | Un fond flouté tiré de la pochette, une grande pochette, les paroles à côté, le like, les commandes et le volume, et un bouton pour le plein écran du navigateur. S'ouvre en cliquant sur la pochette dans la barre de lecture. Sur téléphone : il s'ouvre en glissant le mini-lecteur vers le haut, la pochette prend toute la largeur, une rangée de boutons (paroles, appareils, minuteur, file d'attente) remplace le volume, et on le ferme en glissant vers le bas. |
 | **Mini-lecteur flottant** | Une petite fenêtre qui reste au-dessus de toutes les autres, même navigateur réduit. Sa mise en page suit sa taille, d'une fine ligne à une grande vue avec le like et le titre suivant. Chrome, Edge et Brave seulement. |
 | **Minuteur de veille** | Met en pause après la durée choisie, ou à la fin du titre. Recharger la page l'annule. |
+| **Hors ligne** | **Télécharger** dans le menu **⋯** d'un titre, d'un album ou d'une playlist garde les titres dans ce navigateur, pour les écouter sans réseau ; la Bibliothèque a un onglet **Téléchargements**. Il faut une adresse en `https://` (ou `localhost`). |
 | **Imports** | Bibliothèque → **Importer** : collez l'adresse d'une playlist Spotify, Deezer ou YouTube Music, et Musonic la recrée avec des titres de votre bibliothèque et du catalogue en ligne. Voir [Importer vos playlists](/fr/docs/apps/import-playlists/). |
 | **Podcasts** | Cherchez des émissions, suivez-les, reprenez un épisode là où vous l'avez laissé (sur tous vos appareils), vitesse de 0,75× à 2×, recul de 15 s et avance de 30 s, transcriptions affichées comme des paroles. |
 | **Musonic Connect** (bêta) | **Appareils** liste vos appareils (chaque onglet du navigateur en est un) et y déplace la lecture. Quand un autre appareil joue, la barre de lecture devient sa télécommande. Votre dernière écoute revient, en pause, à l'ouverture de la page. |
-| **Réglages** | Menu du profil (en haut à droite) → **Réglages** : **Fondu entre les titres** (Désactivé à 12 s), **Afficher le temps restant**, **Langue** (English / Français), et sur un Musonic Server le nom de cet appareil pour Musonic Connect. |
+| **Réglages** | Menu du profil (en haut à droite) → **Réglages** : **Lecture automatique**, **Aléatoire magique**, **Toujours revenir au titre précédent**, **Style de progression**, **Qualité d'écoute** (originale, 320, 192 ou 128 kbit/s), **Onglet au démarrage**, **Fondu entre les titres** (Désactivé à 12 s), **Afficher le temps restant**, **Langue** (English / Français), et sur un Musonic Server le scrobbling (ListenBrainz, Last.fm) et le nom de cet appareil pour Musonic Connect. |
 
 L'import, les podcasts, Musonic Connect et le retour de votre dernière écoute demandent **Musonic Server**. Avec Navidrome ou un autre serveur Subsonic, tout le reste fonctionne.
 
@@ -135,7 +136,7 @@ Un clic droit sur le fond de la page ouvre le menu de Musonic (précédent, suiv
 
 Le mini-lecteur flottant utilise Document Picture-in-Picture, que seuls les navigateurs Chromium ont aujourd'hui. Utilisez une version récente de votre navigateur.
 
-Musonic Web est conçu pour un ordinateur. Sur un téléphone Android, utilisez l'[application Android](/fr/docs/apps/android/) ; sur iPhone, voir [Utiliser Musonic sur iPhone ou iPad](/fr/docs/apps/iphone/).
+Sur un écran de moins d'environ 760 px de large (un téléphone tenu droit), Musonic Web prend la présentation de l'application : mini-lecteur flottant, barre **Accueil** / **Bibliothèque** et rond **Rechercher**. Sur Android, l'[application Android](/fr/docs/apps/android/) reste plus complète (écran verrouillé, voiture, téléchargements) ; sur iPhone, voir [Utiliser Musonic sur iPhone ou iPad](/fr/docs/apps/iphone/).
 
 ## L'installer comme une application sur votre ordinateur
 
@@ -199,16 +200,16 @@ Une fois installé, Musonic Web s'ouvre dans sa propre fenêtre, avec son icône
 
 | | Application Android | Lecteur web |
 |---|---|---|
-| **Écoute hors ligne** | Téléchargement de playlists, d'albums, des titres likés ; téléchargement automatique | **Aucune** : le lecteur web lit tout en streaming et a besoin de la connexion au serveur |
-| **Réglage de qualité** | Qualité en Wi-Fi et en données mobiles | **Aucun** : vous recevez le fichier d'origine, sauf si l'administrateur a fixé une limite plus basse pour votre compte ou pour le serveur |
+| **Écoute hors ligne** | Téléchargement de playlists, d'albums, des titres likés ; téléchargement automatique ; fichiers gardés sur le téléphone | Téléchargement de titres, d'albums et de playlists, gardés par le navigateur : il peut les effacer s'il manque de place |
+| **Réglage de qualité** | Qualité en Wi-Fi et en données mobiles | Une seule qualité d'écoute pour ce navigateur |
 | **Android Auto** | Oui | Non |
 | **Fondu entre les titres** | Oui | Oui (0 à 12 s), mais il demande un serveur qui envoie les en-têtes CORS, et ne s'applique jamais aux épisodes de podcast |
 | **Onglet En ligne dans la recherche** | Un onglet « En ligne » à part | Les résultats en ligne suivent ceux de votre bibliothèque dans les mêmes listes |
-| **Mise en page** | Téléphone | Ordinateur : dans une fenêtre étroite (moins d'environ 760 px de large), le menu latéral est masqué |
+| **Mise en page** | Téléphone | Ordinateur, et la présentation de l'application sur un écran étroit (moins d'environ 760 px de large) |
 | **Mini-lecteur flottant** | — | Chrome, Edge, Brave |
 
 <Aside type="note" title="Ce que le lecteur web envoie hors de votre serveur">
-La page elle-même vient de `musonic.doodz.dev` (GitHub Pages) pour la copie en ligne, ou de votre serveur pour sa copie. Votre musique, les pochettes et la connexion ne vont qu'à votre serveur. Quand votre serveur n'a pas les paroles d'un titre, votre navigateur les demande à LRCLIB (`lrclib.net`), avec l'artiste, le titre et la durée.
+La page elle-même vient de `musonic.doodz.dev` (GitHub Pages) pour la copie en ligne, ou de votre serveur pour sa copie. Votre musique, les pochettes et la connexion ne vont qu'à votre serveur. Pour les paroles, votre navigateur interroge lrc.red (`lrc.red`, avec le titre et l'artiste principal) puis, si votre serveur n'en a pas, LRCLIB (`lrclib.net`, avec l'artiste, le titre et la durée). Voir [Vie privée](/fr/docs/reference/privacy/).
 </Aside>
 
 ## Et ensuite

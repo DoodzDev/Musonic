@@ -1,6 +1,6 @@
 ---
 title: Use Musonic on iPhone or iPad
-description: There is no Musonic app for iOS. How to use the Musonic web player on an iPhone or iPad, add it to the Home Screen with Safari or Chrome, and what works less well than on Android.
+description: There is no Musonic app for iOS. How to use the Musonic web player on an iPhone or iPad, add it to the Home Screen with Safari or Chrome, and what changes compared with Android.
 ---
 
 import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -104,23 +104,22 @@ Chrome on iOS can also add a page to the Home Screen on recent versions of iOS (
 
 The app on your Home Screen does not share its sign-in with Safari: even if you were signed in in Safari, sign in once more in the app. The sign-in screen, the errors and what happens to your password are explained in [The web player](/docs/apps/web/#sign-in).
 
-## What works less well on iPhone
+## What changes on iPhone
 
-The web player is made for computers first. On iOS, a web page also has less freedom than an app. Here is what to expect.
+On a phone held upright, the web player takes the same layout as the Android app: a floating mini player above a **Home** / **Library** bar, a round **Search** button beside it, the full player when you swipe up, and the same album, playlist and artist pages. But on iOS, a web page has less freedom than an app. Here is what to expect.
 
 | Topic | What happens |
 |---|---|
-| **Screen layout** | The layout is a computer one. On an iPhone held upright, the screen is too narrow (under about 760 px) and the side menu with **Home**, **Search** and **Library** is hidden. Turn the iPhone sideways: on most recent iPhones, the menu then appears. On an iPad, the menu is shown in landscape and, on most models, upright too. |
 | **Playback in the background** | iOS can pause or close a web page that is in the background. Playback usually goes on with the screen locked, but it may stop after a long time, and the next track may not start. This has not been tested on every iOS version. |
+| **Lock screen** | iOS may show "back / forward 10 seconds" buttons there instead of **Previous** and **Next**. To change track, open the app or use your headphones' buttons. |
 | **Crossfade** | Leave **Crossfade between tracks** on **Off** on an iPhone. When it is on, the sound goes through the browser's audio engine (Web Audio), which iOS pauses more readily in the background. |
 | **Volume** | iOS does not let a web page change the volume: use the iPhone's buttons. The volume slider may have no effect. |
-| **Offline** | No offline listening: the web player streams everything and needs the connection to your server. Downloads exist only in the [Android app](/docs/apps/android/). |
+| **Offline** | You can download tracks (the **⋯** menu of an album, a playlist or a track), but the browser keeps them, not a folder: iOS may clear them when the iPhone runs out of space. Add Musonic to the Home Screen (see above) so they are kept better, and do not count on them as in the [Android app](/docs/apps/android/). |
 | **Car** | No CarPlay. Bluetooth in the car works like for any other sound from the iPhone. |
-| **Mini player, full screen** | The floating mini player and the browser full-screen button are for computers: they do not work on iPhone. |
 | **Sleep timer** | It works while the page runs. If iOS has paused the page, it may go off late. |
 | **Updates** | Automatic: it is a web page. You get the latest version each time it loads, with nothing to install. A copy hosted on your server follows the updates its administrator installs. |
 
-What works the same as on a computer: your library, search, playlists, likes, lyrics, the queue, podcasts, imports and Musonic Connect, with the same account as on your other devices.
+What works as on Android: your library, search, radios, playlists, likes, lyrics, the queue (reordered by dragging a track's handle), podcasts, imports and Musonic Connect, with the same account as on your other devices.
 
 ## Remove it
 

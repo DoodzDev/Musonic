@@ -12,8 +12,8 @@ Cette page liste toutes les connexions que Musonic établit en dehors de celle e
 - **Aucune mesure d’audience, aucun pistage, aucune publicité, aucun rapport de plantage** dans le serveur, l’appli Android, le lecteur web ou ce site. Musonic n’a pas de compte à lui ni de serveur central : je ne reçois rien.
 - **Vos fichiers de musique ne quittent jamais votre serveur.** Les applis les reçoivent de votre serveur uniquement.
 - **Le serveur** contacte Internet pour : l’API publique officielle de Deezer (catalogue en ligne, pochettes, extraits de 30 secondes), GitHub (nouvelles versions), l’annuaire de podcasts d’Apple et les hébergeurs de podcasts (seulement si les podcasts sont utilisés), Podcast Index et l’API YouTube Data (seulement si un administrateur ajoute une clé). Chacun peut être coupé ou est coupé par défaut.
-- **L’appli Android** contacte aussi, directement depuis le téléphone : **LRCLIB** pour les paroles que le serveur n’a pas, **l’API publique de Deezer** pour les photos d’artistes, les titres populaires et les artistes proches, et **GitHub** quand vous touchez **Vérifier les mises à jour**. Aucun réglage ne coupe les deux premiers aujourd’hui.
-- **Le lecteur web** contacte uniquement votre serveur et **LRCLIB**. Il ne charge aucune police, aucun script ni aucune image chez quelqu’un d’autre.
+- **L’appli Android** contacte aussi, directement depuis le téléphone : **lrc.red** pour les paroles synchronisées mot à mot, **LRCLIB** pour les paroles que le serveur n’a pas, **l’API publique de Deezer** pour les photos d’artistes, les titres populaires et les artistes proches, et **GitHub** pour savoir s’il existe une nouvelle version de l’appli (au lancement). Aucun réglage ne coupe ces services aujourd’hui.
+- **Le lecteur web** contacte uniquement votre serveur, **lrc.red** et **LRCLIB**. Il ne charge aucune police, aucun script ni aucune image chez quelqu’un d’autre.
 - **Ce site** ne dépose aucun cookie, n’a aucune mesure d’audience et sert lui-même sa police.
 - **Chaque service contacté voit l'adresse IP publique** de l'appareil qui le contacte, comme tout site web que vous visitez : LRCLIB et Deezer voient l'adresse de votre téléphone quand l'appli les interroge directement, celle du serveur quand c'est le serveur ; GitHub voit l'adresse de ce qui vérifie les mises à jour ; les hébergeurs de podcasts voient l'adresse de votre serveur. Aucun compte, nom ou mot de passe Musonic ne leur est envoyé, mais ces informations réseau habituelles leur sont visibles.
 
@@ -39,9 +39,10 @@ Le serveur n’envoie rien d’autre : pas de statistiques, pas de rapports d’
 | Qui est contacté | Ce qui est envoyé | Quand | Comment le couper |
 |---|---|---|---|
 | **Votre serveur** | La clé d’appareil de votre compte (ou, sur d’autres serveurs Subsonic, un jeton), ce que vous parcourez et écoutez. | Tout le temps que vous utilisez l’appli. | — |
+| **lrc.red** (`lrc.red`) | Le titre et l’artiste principal du morceau, puis le code ISRC du titre trouvé. L’agent indique `Musonic` et l’adresse du projet sur GitHub. Ni l’adresse de votre serveur ni votre compte ne sont envoyés. | Chaque fois que les paroles d’un titre s’affichent : lrc.red est interrogé en premier, pour les paroles au mot près. | Aucun réglage. |
 | **LRCLIB** (`lrclib.net`) | L’artiste, le titre et la durée du morceau. L’agent indique `Musonic`. Ni l’adresse de votre serveur ni votre compte ne sont envoyés. | Quand le lecteur plein écran (ou l’écran des paroles dans Android Auto) affiche un titre dont votre serveur n’a pas les paroles. | Aucun réglage. Les paroles intégrées à vos fichiers passent en premier et ne déclenchent jamais cette requête. |
 | **API publique de Deezer** (`api.deezer.com`) et serveurs d’images de Deezer | Des noms d’artistes ; des identifiants d’artistes et d’albums Deezer. | Pages d’artiste (photo, titres populaires, artistes proches), photos d’artistes dans les résultats de recherche quand votre serveur n’en a pas, suggestions en ligne des pages Accueil et Recherche, lecture automatique et lecture aléatoire magique. | Pas de réglage dédié. Le **Mode hors ligne** arrête les suggestions de l’Accueil et de la Recherche. |
-| **API GitHub** (`api.github.com`) | Une demande de la liste des versions de Musonic. | Seulement quand vous touchez **Vérifier les mises à jour** dans votre profil. Jamais toute seule. | Ne pas la toucher. |
+| **API GitHub** (`api.github.com`) et ses serveurs de fichiers | Une demande de la liste des versions de Musonic ; le téléchargement de l’APK si vous touchez **Mettre à jour**. | Quelques secondes après chaque lancement de l’appli, et quand vous touchez **Vérifier les mises à jour** dans votre profil. | Aucun réglage aujourd’hui. |
 
 L’appli ne contient **aucune bibliothèque de mesure d’audience, de publicité ou de rapport de plantage**. Elle n’utilise les services Google pour rien.
 
@@ -52,10 +53,11 @@ Le lecteur web est un ensemble de fichiers statiques : servi par votre propre se
 | Qui est contacté | Ce qui est envoyé | Quand | Comment le couper |
 |---|---|---|---|
 | **Votre serveur** | Votre session (clé d’appareil ou jeton), ce que vous parcourez et écoutez. Les pochettes et les images de podcasts passent aussi par votre serveur. | Tout le temps que vous l’utilisez. | — |
+| **lrc.red** (`lrc.red`) | Le titre et l’artiste principal du morceau, puis le code ISRC du titre trouvé, depuis votre navigateur, avec l’en-tête `X-Client-ID`, qui indique `Musonic` et l’adresse du projet. | Chaque fois que les paroles d’un titre s’affichent (interrogé en premier). | Aucun réglage. |
 | **LRCLIB** (`lrclib.net`) | L’artiste, le titre et la durée du morceau, depuis votre navigateur. | Quand les paroles s’affichent pour un titre dont votre serveur n’a pas les paroles. | Aucun réglage. |
 | **L’hébergeur des fichiers** (votre serveur, ou GitHub Pages pour la copie hébergée) | La requête habituelle d’un navigateur qui charge une page (votre adresse IP, votre navigateur). | Quand vous ouvrez le lecteur web. | Utiliser la copie servie par votre propre serveur. |
 
-Le lecteur web ne charge **aucune police, aucun script, aucune image ni aucun style chez un tiers** : il utilise les polices de votre système. Il n’a ni mesure d’audience ni service worker.
+Le lecteur web ne charge **aucune police, aucun script, aucune image ni aucun style chez un tiers** : il utilise les polices de votre système. Il n’a aucune mesure d’audience. Son service worker ne sert qu’à garder les titres téléchargés et à fonctionner hors ligne, dans votre navigateur.
 
 ## Ce site
 
