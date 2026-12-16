@@ -649,6 +649,14 @@ fn admin_dir(config: &Config) -> Option<std::path::PathBuf> {
         .find(|d| d.join("index.html").is_file())
 }
 
+/// `<data>/tmp/whole`: songs of a relay that ignores ranges, written whole (nameless files,
+/// freed once read). In the data folder because the container's own `/tmp` may be read-only.
+fn whole_dir(config: &Config) -> Result<std::path::PathBuf> {
+    let dir = config.data_dir.join("tmp").join("whole");
+    std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+    Ok(dir)
+}
+
 /// Providers in the order they are tried: the binary's own, the extensions added from the
 /// console ([`extension_registry`]), the configured Subsonic server, then online previews.
 fn providers(
@@ -664,12 +672,15 @@ fn providers(
             .context("subsonic_provider_url needs subsonic_provider_user")?;
         let password = std::env::var("MUSONIC_SUBSONIC_PROVIDER_PASSWORD")
             .context("subsonic_provider_url needs MUSONIC_SUBSONIC_PROVIDER_PASSWORD")?;
-        last.push(Arc::new(providers::SubsonicProvider::new(
-            url, user, &password,
-        )?));
+        last.push(Arc::new(
+            providers::SubsonicProvider::new(url, user, &password)?
+                .with_whole_dir(whole_dir(config)?),
+        ));
     }
     if let Some(dz) = online.filter(|_| config.online_previews) {
-        last.push(Arc::new(providers::DeezerPreview::new(dz)));
+        last.push(Arc::new(
+            providers::DeezerPreview::new(dz).with_whole_dir(whole_dir(config)?),
+        ));
     }
     Ok(providers::ProviderChain::new(ext.providers, last))
 }

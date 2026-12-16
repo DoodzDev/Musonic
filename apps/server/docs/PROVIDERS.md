@@ -78,6 +78,11 @@ for a whole segment, then for the rest of the first segment. Every range starts 
 128 KiB. `fetch` must return exactly `end - start + 1` bytes of playable audio, the same bytes
 every time.
 
+A provider that relays a file at an HTTP address can use `providers::http::open_url`: a server
+that answers `Range` is read segment by segment; one that ignores it and sends the whole file has
+it written once to a nameless file in the folder the provider is given (`<data>/tmp/whole` in the server; at most `http::MAX_WHOLE`, 512 MB) and read from
+there, never held in memory.
+
 ## Checking a provider
 
 Every provider should pass the conformance checks:
