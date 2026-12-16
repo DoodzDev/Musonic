@@ -318,8 +318,9 @@ A song dropped among "Added by you" becomes one of them. The same song can be in
 
 **Where the lyrics come from**, in this order:
 
-1. **Your server.** Musonic Server reads a `.lrc` file (synced) or `.txt` file with the same name as the song, next to it, then the lyrics in the file's tags. A `.lrc` wins over a `.txt`, and a file next to the song wins over the tags. Other servers give the lyrics they know.
-2. **LRCLIB** (lrclib.net), a free public lyrics database, when your server has none. Only the artist, the title and the length of the song are sent. Synced lyrics are preferred, plain text otherwise, and the length must match within 3 seconds.
+1. **lrc.red** (lrc.red), a public database of lyrics synced **word by word**: the word being sung lights up, like karaoke. Only the title and the main artist are sent. It comes first when it has the song word by word; a link to lrc.red is shown under its lyrics.
+2. **Your server.** Musonic Server reads a `.lrc` file (synced) or `.txt` file with the same name as the song, next to it, then the lyrics in the file's tags. A `.lrc` wins over a `.txt`, and a file next to the song wins over the tags. Other servers give the lyrics they know.
+3. **LRCLIB** (lrclib.net), a free public lyrics database, when your server has none. Only the artist, the title and the length of the song are sent. Synced lyrics are preferred, plain text otherwise, and the length must match within 3 seconds.
 
 Plain lyrics are shown whole, without following. When nothing is found, the app says "No lyrics available" and the web "No lyrics for this song.". For a podcast episode, its transcript is shown instead, when the show publishes one.
 

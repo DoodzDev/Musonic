@@ -12,8 +12,8 @@ This page lists every connection Musonic makes besides the one between your apps
 - **No analytics, no tracking, no advertising, no crash reporting** in the server, the Android app, the web player or this website. Musonic has no account of its own and no central server: I receive nothing.
 - **Your music files never leave your server.** The apps get them from your server only.
 - **The server** contacts the internet for: Deezer's official public API (online catalogue, covers, 30-second previews), GitHub (new versions), Apple's podcast directory and the podcast hosts (only when podcasts are used), Podcast Index and the YouTube Data API (only if an administrator adds a key). Each one can be turned off or is off by default.
-- **The Android app** also contacts, directly from the phone: **LRCLIB** for lyrics the server does not have, **Deezer's public API** for artist photos, popular songs and similar artists, and **GitHub** when you tap **Check for updates**. There is no setting to turn off the first two today.
-- **The web player** contacts your server and **LRCLIB** only. It loads no font, script or picture from anyone else.
+- **The Android app** also contacts, directly from the phone: **lrc.red** for lyrics synced word by word, **LRCLIB** for lyrics the server does not have, **Deezer's public API** for artist photos, popular songs and similar artists, and **GitHub** to know whether a new version of the app exists (at launch). There is no setting to turn these off today.
+- **The web player** contacts your server, **lrc.red** and **LRCLIB** only. It loads no font, script or picture from anyone else.
 - **This website** sets no cookie, has no analytics and serves its own font.
 - **Every service contacted sees the public IP address** of the device that contacts it, like any website you visit: LRCLIB and Deezer see your phone's address when the app asks them directly, the server's address when the server asks; GitHub sees the address of what checks for updates; podcast hosts see your server's address. No Musonic account, name or password is ever sent to them, but this usual network information is visible to them.
 
@@ -39,9 +39,10 @@ The server sends nothing else: no statistics, no error reports, no "phone home".
 | Who is contacted | What is sent | When | How to turn it off |
 |---|---|---|---|
 | **Your server** | Your account's device key (or, on other Subsonic servers, a token), what you browse and play. | All the time you use the app. | — |
+| **lrc.red** (`lrc.red`) | The song's title and main artist, then the ISRC code of the song found. The user agent says `Musonic` and the project's address on GitHub. Your server address and account are not sent. | Each time a song's lyrics are shown: lrc.red is asked first, for word-synced lyrics. | No setting. |
 | **LRCLIB** (`lrclib.net`) | The artist, the title and the length of the song. The user agent says `Musonic`. Your server address and account are not sent. | When the full-screen player (or the lyrics screen in Android Auto) shows a song for which your server has no lyrics. | No setting. Lyrics embedded in your files are used first and never cause this request. |
 | **Deezer public API** (`api.deezer.com`) and Deezer's picture servers | Artist names; ids of Deezer artists and albums. | Artist pages (photo, popular songs, similar artists), artist photos in search results when your server has none, the online suggestions of the Home and Search pages, autoplay and the magic shuffle. | No dedicated setting. **Offline mode** stops the Home and Search suggestions. |
-| **GitHub API** (`api.github.com`) | A request for the list of Musonic releases. | Only when you tap **Check for updates** in your profile. Never on its own. | Do not tap it. |
+| **GitHub API** (`api.github.com`) and its file servers | A request for the list of Musonic releases; the APK download if you tap **Update**. | A few seconds after each launch of the app, and when you tap **Check for updates** in your profile. | No setting today. |
 
 The app contains **no analytics, advertising or crash-reporting library**. It does not use Google services for anything.
 
@@ -52,10 +53,11 @@ The web player is a set of static files: either served by your own server (at `/
 | Who is contacted | What is sent | When | How to turn it off |
 |---|---|---|---|
 | **Your server** | Your session (device key or token), what you browse and play. Covers and podcast pictures also come through your server. | All the time you use it. | — |
+| **lrc.red** (`lrc.red`) | The song's title and main artist, then the ISRC code of the song found, from your browser, with the `X-Client-ID` header, which says `Musonic` and the project's address. | Each time a song's lyrics are shown (asked first). | No setting. |
 | **LRCLIB** (`lrclib.net`) | The artist, the title and the length of the song, from your browser. | When the lyrics are shown for a song your server has no lyrics for. | No setting. |
 | **The host of the files** (your server, or GitHub Pages for the hosted copy) | The usual request of a browser loading a page (your IP address, your browser). | When you open the web player. | Use the copy served by your own server. |
 
-The web player loads **no font, script, picture or style from a third party**: it uses your system's fonts. It has no analytics and no service worker.
+The web player loads **no font, script, picture or style from a third party**: it uses your system's fonts. It has no analytics. Its service worker only keeps downloaded songs and lets it work offline, in your browser.
 
 ## This website
 

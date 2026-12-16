@@ -4,6 +4,7 @@ description: How Musonic is built — the monorepo, the path of a request throug
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Version from '../../../../components/Version.astro';
 
 This page explains how the Musonic project is put together, for developers who want to read the code, build it or contribute. Everything lives in one Git repository, [github.com/DoodzDev/Musonic](https://github.com/DoodzDev/Musonic).
 
@@ -15,10 +16,10 @@ In short: the Android app, Musonic Web and the administration console share the 
 
 | Folder | What it is | Built with |
 |---|---|---|
-| `apps/mobile` | The Android app (version 2.4.0). | React Native 0.85, React 19, TypeScript; native Kotlin code for the player and the car. |
-| `apps/web` | Musonic Web, the web player (version 1.2.0). Served at `/app/` of the website and, once installed from the console, by each server. | React 19, Vite, TypeScript. |
+| `apps/mobile` | The Android app (version <Version app="mobile" />). | React Native 0.85, React 19, TypeScript; native Kotlin code for the player and the car. |
+| `apps/web` | Musonic Web, the web player (version <Version app="web" />). Served at `/app/` of the website and, once installed from the console, by each server. | React 19, Vite, TypeScript. |
 | `apps/admin` | The administration console, served by the server at its own address. | React 19, Vite, TypeScript. |
-| `apps/server` | Musonic Server (version 1.2.1). | Rust (1.89 or later), axum, tokio, SQLite (rusqlite), ffmpeg as an external program. |
+| `apps/server` | Musonic Server (version <Version app="server" />). | Rust (1.97 or later, see `rust-version` in `apps/server/Cargo.toml`), axum, tokio, SQLite (rusqlite), ffmpeg as an external program. |
 | `packages/core` | `@musonic/core`: the TypeScript code shared by the apps. | TypeScript, tested with Vitest. |
 | `packages/icons` | `@musonic/icons`: the icons of the web apps, generated from the mobile app's icon set. | A Python script (`npm run generate`). |
 | `site` | This website. | Astro and Starlight. |
@@ -48,6 +49,8 @@ The interface and the playback logic (queue, shuffle, repeat, crossfade decision
 | `providers`, `stream`, `remote` | The audio provider interface and the shared segment cache of their streams. |
 | `playlist_import`, `matcher` | Playlist imports and song matching. |
 | `podcasts` | Feeds, directory, episodes, transcripts. |
+| `scrobbling` | Sending plays to ListenBrainz and Last.fm, through an outbox that tries again later. |
+| `extension_registry` | The extensions added from the console (an HTTP program or a WebAssembly `.musonic` file), placed in the provider chain without a restart. |
 | `users` | Accounts, argon2 password hashes, sessions, API keys, the sign-in limiter. |
 | `db` | SQLite and its migrations. |
 | `journal`, `metrics`, `logs` | The console's activity journal, measures and recent log lines. |
@@ -77,7 +80,7 @@ The full list of routes is in the [HTTP API reference](/docs/reference/api/).
 
 - **SQLite**, one file: `musonic.db` in the data folder. WAL mode, foreign keys on, 5-second busy timeout.
 - One connection behind a lock, used from blocking threads: enough for a personal server with thousands of tracks and a few accounts.
-- **Migrations** are SQL files in `apps/server/migrations` (`0001_initial.sql` to `0010_connect.sql` in 1.2.1), built into the program and applied in order when the database opens. `PRAGMA user_version` holds how many are applied; each runs in its own transaction. A released migration is never edited: a new one is added.
+- **Migrations** are SQL files in `apps/server/migrations` (`0001_initial.sql` to the newest), built into the program and applied in order when the database opens. `PRAGMA user_version` holds how many are applied; each runs in its own transaction. A released migration is never edited: a new one is added.
 - Before migrating an existing database, the server copies it to `musonic.db.before-schema-<n>`, so an update that goes wrong can be undone by hand. A database newer than the program is refused ("update the server").
 - The activity journal of the console is a separate file, `events.db`.
 - Daily backups go to `backups/` (`backup_days`, 14 kept by default).
@@ -146,7 +149,7 @@ When something changes for an account (a like, a rating, a playlist, a play, the
 | `playback/` | The queue builder, crossfade, listen tracking (what counts as a play). |
 | `connect/` | The Musonic Connect client. |
 | `ids/` | Short ids and the conversion of old ids. |
-| `lyrics/` | Lyrics from LRCLIB. |
+| `lyrics/` | Lyrics: word-synced from lrc.red, line-synced from LRCLIB as a fallback. |
 | `releases/` | Reading release tags. |
 | `cache.ts` | The in-memory request cache. |
 

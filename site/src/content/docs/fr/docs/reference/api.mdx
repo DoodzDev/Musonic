@@ -5,7 +5,7 @@ description: Toutes les routes HTTP de Musonic Server — l'API Subsonic et Open
 
 import { Aside } from '@astrojs/starlight/components';
 
-Cette page recense tout ce que Musonic Server répond en HTTP. Elle s'adresse aux développeurs qui écrivent un client, un script ou une intégration. Elle est tirée du code source du serveur (`apps/server/src`), version 1.2.1.
+Cette page recense tout ce que Musonic Server répond en HTTP. Elle s'adresse aux développeurs qui écrivent un client, un script ou une intégration. Elle est tirée du code source du serveur (`apps/server/src`), vérifiée sur la version 1.10.0.
 
 **Ce qu'il vous faut**
 
@@ -75,7 +75,7 @@ Un compte suspendu reçoit l'erreur `50` avec le message « This account is susp
 | `apiKeyAuthentication` | 1 | Paramètre `apiKey`, `tokenInfo` |
 | `formPost` | 1 | Paramètres dans un corps de formulaire |
 | `indexBasedQueue` | 1 | `savePlayQueueByIndex`, `getPlayQueueByIndex` |
-| `musonicServer` | 1, 2, 3, 4 | Le serveur est Musonic Server. 2 : les routes en une requête `getMusonicLibrary`, `getMusonicHome`, `getMusonicHomeMore`. 3 : identifiants courts (les anciens UUID restent acceptés). 4 : podcasts (`searchPodcasts`, `savePodcastPosition`, positions d'écoute). |
+| `musonicServer` | 1 à 9 | Le serveur est Musonic Server. 2 : les routes en une requête `getMusonicLibrary`, `getMusonicHome`, `getMusonicHomeMore`. 3 : identifiants courts (les anciens UUID restent acceptés). 4 : podcasts (`searchPodcasts`, `savePodcastPosition`, positions d'écoute). 5 : scrobbling (`/v1/me/scrobbling`). 6 : radios (`getMusonicRadio`). 7 : étagères de découverte (`getMusonicDiscover`). 8 : titres phares d'un artiste classés par le serveur (`getMusonicTopSongs`). 9 : un titre en ligne ouvert avant son tour (`getMusonicPrepare`). |
 
 Un client peut tester la présence de `musonicServer` (ou appeler [`GET /v1/info`](#serveur-et-connexion)) pour profiter des fonctions propres à Musonic, tout en restant compatible avec n'importe quel autre serveur Subsonic.
 
@@ -181,6 +181,10 @@ Annoncées par l'extension `musonicServer` (version 2 et suivantes). Elles répo
 | `getMusonicLibrary` | `musonicLibrary` : `total` et chaque titre qui a un fichier, avec seulement `id`, `title`, `artist`, `artistId`, `artists`, `album`, `albumId`, `coverArt`, `duration`, `suffix`, `bitRate`, `created`, `track`, `year`, `genre`. Ni « j'aime » ni compteurs d'écoute (voir `getStarred2`). |
 | `getMusonicHome` | `musonicHome` : `recent` (24 albums), `frequent` (40), `newest` (16), `random` (16), `starred`, `playlists`. |
 | `getMusonicHomeMore` | `musonicHomeMore`, à partir de `artist` (identifiant d'artiste), `song` (identifiant de titre) et jusqu'à 8 valeurs `genre` (au moins l'un des trois) : `similarArtistAlbums` (le dernier album de 4 artistes similaires au plus), `similarSongs` (20), `genreMixes` (30 titres au hasard par genre). |
+| `getMusonicRadio` | `musonicRadio` : `song`, une radio lancée depuis `id` (un titre, un artiste ou un album, de la bibliothèque ou en ligne `dz-…`). `count` (50 par défaut, 100 au plus) ; `exclude` : les identifiants déjà dans la file (répétables ou séparés par des virgules, jusqu'à 1 000). Chaque appel tire une nouvelle sélection : redemander quand la file se vide. Sans le catalogue en ligne, les titres similaires de la bibliothèque répondent seuls. |
+| `getMusonicDiscover` | `musonicDiscover` : `forYou` (titres), `sameStyle` (2 étagères `{artist, song}` au plus), `artist` (artistes à découvrir), tirés de 3 artistes au plus que le compte écoute ; jamais un artiste que le compte écoute ou aime déjà. Redemandé peu après, la même réponse. Vide sans le catalogue en ligne. |
+| `getMusonicTopSongs` | `topSongs` : `song` (les mêmes titres que `getTopSongs`) et `ranked` : si le classement en ligne a répondu. `artist` (nom), `count`. |
+| `getMusonicPrepare` | Réponse vide, immédiate. `id`, `maxBitRate` : le titre que le client demandera sans doute ensuite. Pour un titre en ligne, le serveur le trouve et écrit son début sur le disque en arrière-plan, pour que `stream` avec le même `maxBitRate` démarre aussitôt. Rien pour un titre avec un fichier, un épisode ou un compte sans le catalogue en ligne. |
 
 ### Non implémenté
 
@@ -251,6 +255,10 @@ Quelques routes ne peuvent pas envoyer d'en-tête (un WebSocket, une balise `<im
 | `GET /v1/me/api-keys` | compte | Les clés d'appareil du compte. |
 | `POST /v1/me/api-keys` | compte | `{name}` → une nouvelle clé, affichée une seule fois (seule son empreinte est gardée). |
 | `DELETE /v1/me/api-keys/{id}` | compte | Révoque une clé. |
+| `GET /v1/me/scrobbling` | compte | Chaque service (ListenBrainz, Last.fm) : connecté ou non, son problème s'il y en a, les écoutes en attente d'envoi. |
+| `PUT /v1/me/scrobbling/listenbrainz` | compte | `{token}` : connecte ListenBrainz ; un jeton refusé répond 422. |
+| `POST /v1/me/scrobbling/lastfm` | compte | `{serverUrl}` (l'adresse du serveur telle que l'appli l'utilise) → `{url}`, la page de connexion Last.fm à ouvrir ; Last.fm renvoie ensuite le navigateur vers `GET /v1/scrobbling/lastfm/callback`. 409 si Last.fm n'est pas configuré. |
+| `DELETE /v1/me/scrobbling/{service}` | compte | `listenbrainz` ou `lastfm` : le déconnecte. Les écoutes en attente d'envoi sont abandonnées. |
 
 ### Import de playlists
 
@@ -333,6 +341,23 @@ Toutes ces routes sont réservées aux administrateurs.
 | `PUT /v1/admin/podcasts/index` | `{key, secret}` de Podcast Index : testés, puis gardés (vides : supprimés). |
 
 Quand la console est installée, une route `/v1/...` inconnue répond `404` avec `{"error": "no such route"}`.
+
+### Extensions et scrobbling (administrateurs)
+
+| Méthode et route | Rôle |
+|---|---|
+| `GET /v1/admin/extensions` | Les extensions, dans leur ordre dans la chaîne des fournisseurs. |
+| `POST /v1/admin/extensions` | Ajoute une extension HTTP (son adresse) → son jeton, affiché une seule fois (vide quand l'extension enregistre le sien). |
+| `POST /v1/admin/extensions/package` | Envoie un fichier `.musonic` (WebAssembly) : lu et présenté avant installation, ou installé. |
+| `POST /v1/admin/extensions/package-url` | La même chose depuis une adresse `https://`. |
+| `PUT /v1/admin/extensions/order` | Le nouvel ordre de la chaîne. |
+| `PATCH /v1/admin/extensions/{id}` / `DELETE` | `{enabled}` : active ou désactive une extension, ou la retire. La chaîne se recharge sans redémarrage. |
+| `POST /v1/admin/extensions/{id}/token` | Un nouveau jeton pour une extension HTTP. |
+| `POST /v1/admin/extensions/{id}/refresh` | Une extension HTTP : son manifeste relu. Une extension `.musonic` installée depuis une adresse : téléchargée à nouveau, et mise à jour si elle a changé. |
+| `POST /v1/admin/extensions/{id}/rollback` | Revient à la version gardée avant l'actuelle. |
+| `GET` / `PUT /v1/admin/extensions/{id}/settings` | Le formulaire de réglages de l'extension et ses valeurs. |
+| `GET` / `PUT /v1/admin/scrobbling/lastfm` | La clé et le secret d'application Last.fm du serveur. |
+| `GET` / `PUT /v1/admin/scrobbling/listenbrainz` | L'adresse de l'API ListenBrainz (vide : la publique). |
 
 ## Événements en temps réel (`/v1/events`)
 

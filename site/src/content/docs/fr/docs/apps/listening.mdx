@@ -318,8 +318,9 @@ Un titre déposé parmi « Ajoutés par vous » en fait partie. Un même titre p
 
 **D’où viennent les paroles**, dans cet ordre :
 
-1. **Votre serveur.** Musonic Server lit un fichier `.lrc` (synchronisé) ou `.txt` portant le même nom que le titre, placé à côté, puis les paroles des tags du fichier. Un `.lrc` l’emporte sur un `.txt`, et un fichier à côté du titre l’emporte sur les tags. Les autres serveurs donnent les paroles qu’ils connaissent.
-2. **LRCLIB** (lrclib.net), une base publique et gratuite de paroles, quand votre serveur n’en a pas. Seuls l’artiste, le titre et la durée sont envoyés. Les paroles synchronisées sont préférées, sinon le texte simple, et la durée doit correspondre à 3 secondes près.
+1. **lrc.red** (lrc.red), une base publique de paroles synchronisées **mot à mot** : le mot chanté s’allume, comme au karaoké. Seuls le titre et l’artiste principal sont envoyés. Il passe en premier quand il a le titre au mot près ; un lien vers lrc.red s’affiche sous ses paroles.
+2. **Votre serveur.** Musonic Server lit un fichier `.lrc` (synchronisé) ou `.txt` portant le même nom que le titre, placé à côté, puis les paroles des tags du fichier. Un `.lrc` l’emporte sur un `.txt`, et un fichier à côté du titre l’emporte sur les tags. Les autres serveurs donnent les paroles qu’ils connaissent.
+3. **LRCLIB** (lrclib.net), une base publique et gratuite de paroles, quand votre serveur n’en a pas. Seuls l’artiste, le titre et la durée sont envoyés. Les paroles synchronisées sont préférées, sinon le texte simple, et la durée doit correspondre à 3 secondes près.
 
 Les paroles non synchronisées s’affichent en entier, sans suivi. Quand rien n’est trouvé, l’appli affiche « Paroles non disponibles » et le web « Pas de paroles pour ce titre. ». Pour un épisode de podcast, sa transcription s’affiche à la place, quand l’émission en publie une.
 

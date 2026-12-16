@@ -1,15 +1,15 @@
 ---
 title: The web player
-description: How to listen to Musonic in a browser on your computer, sign in, use its keyboard shortcuts, install it as an app, and what it cannot do compared with the Android app.
+description: How to listen to Musonic in a browser, on a computer or a phone, sign in, use its keyboard shortcuts, install it as an app, and what it cannot do compared with the Android app.
 ---
 
 import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Musonic Web is the Musonic player in your browser: the same home, mixes, lyrics, playlists and queue as on the phone, laid out for a computer screen. This page is for anyone who wants to listen on a computer, whether someone gave you an account or you run the server yourself.
+Musonic Web is the Musonic player in your browser: the same home, mixes, radios, lyrics, playlists and queue as in the Android app. On a computer it has a side menu and panels; on a phone it takes the app's layout. This page is for anyone who wants to listen in a browser, whether someone gave you an account or you run the server yourself.
 
 **What you need**
 
-- A computer with a recent browser (see [Browsers](#browsers)).
+- A computer, a tablet or a phone with a recent browser (see [Browsers](#browsers)).
 - The **address** of your server, your **username** and your **password**.
 
 ## Two ways to open it
@@ -91,15 +91,16 @@ The hosted copy is an `https://` page. Browsers block an `https://` page from ca
 | **Playlists** | Create, delete, and **Edit**: the name and description become fields, each song gets a handle to drag it (or the up and down arrow keys) and a "−" to remove it; **Done** saves everything, Escape or **Cancel** drops the changes. Name and description are shared with every app. |
 | **Track rows** | A heart for liked songs, a "+" / "✓" showing whether the song is in one of your playlists. Right click or "⋯": play next, add to queue, add to a playlist, like, go to the album or the artist. |
 | **Player bar** | Shuffle (off / on / Magic), previous, play, next, repeat (all / this song), progress, volume, the queue and lyrics panels, the sleep timer, **Devices** (Musonic Connect), the floating mini player and the full-screen player. |
-| **Queue** | A side panel in zones: Now playing, Added by you, Next up, Autoplay. Play any entry, remove it, reorder by drag and drop, **Clear all**. |
-| **Lyrics** | Synced lyrics from your server (embedded in the files), otherwise from LRCLIB. The line being sung is highlighted; click a line to jump to it. |
-| **Full-screen player** | A blurred cover background, a large cover, lyrics beside it, like, controls and volume, and a button for the browser's full screen. Opened by clicking the cover in the player bar. |
+| **Queue** | A side panel in zones: Now playing, Added by you, Next up, Autoplay. Play any entry, remove it, reorder by drag and drop (on a phone, with the track's handle), **Clear all**. |
+| **Lyrics** | Lyrics synced word by word from lrc.red when it has them, otherwise your server's (embedded in the files), otherwise LRCLIB's. The line being sung is highlighted; click a line to jump to it. |
+| **Full-screen player** | A blurred cover background, a large cover, lyrics beside it, like, controls and volume, and a button for the browser's full screen. Opened by clicking the cover in the player bar. On a phone: it opens when you swipe the mini player up, the cover fills the width, a row of buttons (lyrics, devices, sleep timer, queue) replaces the volume, and you close it by swiping down. |
 | **Floating mini player** | A small window that stays on top of every other window, even when the browser is minimised. Its layout follows its size, from one thin line to a large view with like and the next track. Chrome, Edge and Brave only. |
 | **Sleep timer** | Pauses after a duration you pick, or at the end of the track. Reloading the page cancels it. |
+| **Offline** | **Download** in the **⋯** menu of a track, an album or a playlist keeps the tracks in this browser, to play them without a network; the Library has a **Downloads** tab. It needs an `https://` address (or `localhost`). |
 | **Imports** | Library → **Import**: paste the address of a Spotify, Deezer or YouTube Music playlist and Musonic makes it again with songs from your library and the online catalogue. See [Import your playlists](/docs/apps/import-playlists/). |
 | **Podcasts** | Search shows, follow them, resume an episode where you stopped (on every device), speed from 0.75× to 2×, back 15 s and forward 30 s, transcripts shown like lyrics. |
 | **Musonic Connect** (beta) | **Devices** lists your devices (each browser tab is one) and moves playback to any of them. While another device plays, the player bar becomes its remote. Your last listening comes back, paused, when the page opens. |
-| **Settings** | Profile menu (top right) → **Settings**: **Crossfade between tracks** (Off to 12 s), **Show the time left**, **Language** (English / Français), and on a Musonic Server the name of this device for Musonic Connect. |
+| **Settings** | Profile menu (top right) → **Settings**: **Autoplay**, **Magic shuffle**, **Always go back to the previous track**, **Progress style**, **Listening quality** (original, 320, 192 or 128 kbit/s), **Start tab**, **Crossfade between tracks** (Off to 12 s), **Show the time left**, **Language** (English / Français), and on a Musonic Server scrobbling (ListenBrainz, Last.fm) and the name of this device for Musonic Connect. |
 
 Import, podcasts, Musonic Connect and the return of your last listening need **Musonic Server**. With Navidrome or another Subsonic server, everything else works.
 
@@ -135,7 +136,7 @@ A right click on the page background opens Musonic's menu (back, forward, the ma
 
 The floating mini player uses Document Picture-in-Picture, which only Chromium browsers have today. Use a recent version of your browser.
 
-Musonic Web is laid out for a computer. On an Android phone, use the [Android app](/docs/apps/android/); on an iPhone, see [Use Musonic on iPhone or iPad](/docs/apps/iphone/).
+On a screen under about 760 px wide (a phone held upright), Musonic Web takes the app's layout: floating mini player, **Home** / **Library** bar and round **Search** button. On Android, the [Android app](/docs/apps/android/) is still more complete (lock screen, car, downloads); on an iPhone, see [Use Musonic on iPhone or iPad](/docs/apps/iphone/).
 
 ## Install it as an app on your computer
 
@@ -199,16 +200,16 @@ Installed, Musonic Web opens in its own window, with its icon in the taskbar or 
 
 | | Android app | Web player |
 |---|---|---|
-| **Offline listening** | Download playlists, albums, liked songs; automatic download | **None**: the web player streams everything and needs the connection to the server |
-| **Sound quality setting** | Quality on Wi-Fi and on mobile data | **None**: you get the original file, unless the administrator set a lower limit for your account or the server |
+| **Offline listening** | Download playlists, albums, liked songs; automatic download; files kept on the phone | Download tracks, albums and playlists, kept by the browser: it may clear them when it runs out of space |
+| **Sound quality setting** | Quality on Wi-Fi and on mobile data | One listening quality for this browser |
 | **Android Auto** | Yes | No |
 | **Crossfade** | Yes | Yes (0 to 12 s), but it needs a server that sends CORS headers, and it is never applied to podcast episodes |
 | **Online tab in search** | A separate "Online" tab | Online results come after your library's in the same lists |
-| **Layout** | Phone | Computer: on a narrow window (under about 760 px wide), the side menu is hidden |
+| **Layout** | Phone | Computer, and the app's layout on a narrow screen (under about 760 px wide) |
 | **Floating mini player** | — | Chrome, Edge, Brave |
 
 <Aside type="note" title="What the web player sends outside your server">
-The page itself comes from `musonic.doodz.dev` (GitHub Pages) for the hosted copy, or from your server for its copy. Your music, covers and sign-in go only to your server. When your server has no lyrics for a song, your browser asks LRCLIB (`lrclib.net`) for them, with the artist, the title and the length.
+The page itself comes from `musonic.doodz.dev` (GitHub Pages) for the hosted copy, or from your server for its copy. Your music, covers and sign-in go only to your server. For lyrics, your browser asks lrc.red (`lrc.red`, with the title and the main artist) then, when your server has none, LRCLIB (`lrclib.net`, with the artist, the title and the length). See [Privacy](/docs/reference/privacy/).
 </Aside>
 
 ## Next steps
