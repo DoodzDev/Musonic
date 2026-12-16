@@ -32,7 +32,7 @@ The server copies its database **every day** by itself:
 - **Where**: `backups/` in the data folder (`./data/backups/` with Docker), one file per day named `musonic-YYYY-MM-DD.db` (the date is in UTC).
 - **When**: a few moments after the server starts, then every 24 hours. A restart on a day that already has its backup does not make another one.
 - **How many**: the 14 most recent by default. Change it in the console (**Settings and maintenance → Backups → Days kept**: none, 3, 7, 14, 30 or 90) or with `MUSONIC_BACKUP_DAYS` (0 to 365, `0` = none).
-- **Each backup is a complete, consistent database** you can open or put back as it is. The files are readable by the server's user only.
+- **Each backup is checked** (SQLite's integrity check) before it is kept: a damaged copy is not kept and removes none of the older ones. **Each backup is a complete, consistent database** you can open or put back as it is. The files are readable by the server's user only.
 - If no backup was made for more than 2 days, the dashboard shows the alert "No backup for more than 2 days".
 
 <Aside type="danger">
@@ -102,32 +102,22 @@ Use this after a mistake (an account deleted, playlists lost) or a damaged datab
    docker compose stop
    ```
 
-2. **Put the current database aside, without deleting it.**
+2. **Restore the backup you want.**
 
    ```sh
-   mkdir data/before-restore
-   mv data/musonic.db data/musonic.db-wal data/musonic.db-shm data/before-restore/
+   docker compose run --rm musonic-server restore /data/backups/musonic-2026-11-10.db
    ```
 
-   Some of these files may not exist: that is normal.
+   Replace the date by the one you want (`ls data/backups/` lists them). The command checks the backup first and refuses a damaged one. It puts the current database aside, without deleting it, as `data/musonic.db.before-restore-<seconds>`, and prints:
 
-3. **Copy the backup in its place.**
-
-   ```sh
-   cp data/backups/musonic-2026-11-10.db data/musonic.db
+   ```text
+   restored /data/musonic.db (checked)
+   the previous database is kept as /data/musonic.db.before-restore-1797446892
    ```
 
-   Replace the date by the one you want. Use `sudo` if your user cannot read the backups.
+   The files belong to the server's user (the `user:` line of `compose.yml`): nothing to change.
 
-4. **Give the file back to the server's user.**
-
-   ```sh
-   sudo chown 1000:1000 data/musonic.db
-   ```
-
-   `1000:1000` is the `user:` line of your `compose.yml`.
-
-5. **Start the server and check.**
+3. **Start the server and check.**
 
    ```sh
    docker compose up -d
@@ -143,7 +133,8 @@ Use this after a mistake (an account deleted, playlists lost) or a damaged datab
 - Keep the same `secret.key` (or `MUSONIC_SECRET_KEY`). Without it, the Subsonic token sign-in fails for existing accounts until each one gets a new password; sign-ins with the password or with a device key still work.
 - An **older** backup can be put on a **newer** server: the server updates its structure at start, after keeping a copy named `musonic.db.before-schema-N`.
 - A **newer** database cannot run on an **older** server: it refuses to start with "database schema … is newer than this server: update the server". To go back to an older version after an update, restore the `musonic.db.before-schema-N` copy made just before it.
-- Without Docker, it is the same procedure: stop the service, swap the file in your data folder, give it to the server's user, start.
+- Without Docker: stop the service, run `musonic-server restore <backup.db>` with the same environment as the service (same `MUSONIC_DATA_DIR`) and as its user, then start it.
+- To undo a restore: stop the server, restore the `musonic.db.before-restore-<seconds>` copy the same way.
 
 ## Move the server to a new machine
 

@@ -104,13 +104,19 @@ pub async fn cli(extensions: impl FnOnce(&Config) -> Result<Extensions>) -> Resu
                 extension_check(&args[2..]).await
             }
         }
+        Some("restore") => {
+            let from = args
+                .get(1)
+                .ok_or_else(|| anyhow::anyhow!("usage: restore <backup.db>"))?;
+            restore_backup(&config, std::path::Path::new(from)).await
+        }
         Some("extension") if args.get(1).map(String::as_str) == Some("pack") => {
             extension_pack(&args[2..])
         }
         Some(other) => {
             anyhow::bail!(
                 "unknown command {other:?} (expected: scan [--full], user add <name> [--admin], \
-                 import-navidrome <navidrome.db>, extension check <address | file.musonic>, \
+                 import-navidrome <navidrome.db>, restore <backup.db>, extension check <address | file.musonic>, \
                  extension pack <manifest.json> <extension.wasm> [-o <file.musonic>])"
             )
         }
@@ -119,6 +125,39 @@ pub async fn cli(extensions: impl FnOnce(&Config) -> Result<Extensions>) -> Resu
             run(config, ext).await
         }
     }
+}
+
+/// `restore <backup.db>`: puts a backup (`<data>/backups/musonic-<date>.db`) in place of the
+/// database, the server being stopped. Refused while a server answers on this configuration's
+/// address (same machine or container only: stop the server first in any case).
+async fn restore_backup(config: &Config, from: &std::path::Path) -> Result<()> {
+    let mut probe = config.bind;
+    if probe.ip().is_unspecified() {
+        probe.set_ip(std::net::Ipv4Addr::LOCALHOST.into());
+    }
+    let answering = tokio::time::timeout(
+        Duration::from_secs(1),
+        tokio::net::TcpStream::connect(probe),
+    )
+    .await
+    .is_ok_and(|c| c.is_ok());
+    anyhow::ensure!(
+        !answering,
+        "a server answers on {probe}: stop it before restoring"
+    );
+    let to = config.data_dir.join("musonic.db");
+    let (from, dest) = (from.to_owned(), to.clone());
+    let saved = tokio::task::spawn_blocking(move || db::restore(&from, &dest)).await??;
+    println!("restored {} (checked)", to.display());
+    if let Some(saved) = saved {
+        println!("the previous database is kept as {}", saved.display());
+    }
+    println!(
+        "start the server. Its secret key (secret.key or MUSONIC_SECRET_KEY) must be the one in \
+         use when the backup was made, else the saved connections (scrobbling, extensions) \
+         must be entered again"
+    );
+    Ok(())
 }
 
 const EXTENSION_CHECK_USAGE: &str = "usage: extension check <address> \

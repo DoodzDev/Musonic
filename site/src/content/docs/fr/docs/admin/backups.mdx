@@ -32,7 +32,7 @@ Le serveur copie lui-même sa base **chaque jour** :
 - **Où** : `backups/` dans le dossier de données (`./data/backups/` avec Docker), un fichier par jour nommé `musonic-AAAA-MM-JJ.db` (date en UTC).
 - **Quand** : quelques instants après le démarrage, puis toutes les 24 heures. Un redémarrage un jour qui a déjà sa sauvegarde n'en refait pas.
 - **Combien** : les 14 plus récentes par défaut. Changez-le dans la console (**Réglages et maintenance → Sauvegardes → Jours gardés** : aucune, 3, 7, 14, 30 ou 90) ou avec `MUSONIC_BACKUP_DAYS` (0 à 365, `0` = aucune).
-- **Chaque sauvegarde est une base complète et cohérente**, qu'on peut ouvrir ou remettre telle quelle. Les fichiers ne sont lisibles que par l'utilisateur du serveur.
+- **Chaque sauvegarde est vérifiée** (contrôle d'intégrité de SQLite) avant d'être gardée : une copie abîmée n'est pas gardée et ne fait disparaître aucune des précédentes. **Chaque sauvegarde est une base complète et cohérente**, qu'on peut ouvrir ou remettre telle quelle. Les fichiers ne sont lisibles que par l'utilisateur du serveur.
 - Sans sauvegarde depuis plus de 2 jours, le tableau de bord affiche l'alerte « Pas de sauvegarde depuis plus de 2 jours ».
 
 <Aside type="danger">
@@ -102,32 +102,22 @@ Arrêtez le serveur (`docker compose stop`), copiez tout le dossier `data/`, pui
    docker compose stop
    ```
 
-2. **Mettez la base actuelle de côté, sans la supprimer.**
+2. **Restaurez la sauvegarde voulue.**
 
    ```sh
-   mkdir data/avant-restauration
-   mv data/musonic.db data/musonic.db-wal data/musonic.db-shm data/avant-restauration/
+   docker compose run --rm musonic-server restore /data/backups/musonic-2026-11-10.db
    ```
 
-   Certains de ces fichiers peuvent ne pas exister : c'est normal.
+   Remplacez la date par celle que vous voulez (`ls data/backups/` les liste). La commande vérifie d'abord la sauvegarde et refuse une sauvegarde abîmée. Elle met la base actuelle de côté, sans la supprimer, sous le nom `data/musonic.db.before-restore-<secondes>`, et affiche :
 
-3. **Copiez la sauvegarde à sa place.**
-
-   ```sh
-   cp data/backups/musonic-2026-11-10.db data/musonic.db
+   ```text
+   restored /data/musonic.db (checked)
+   the previous database is kept as /data/musonic.db.before-restore-1797446892
    ```
 
-   Remplacez la date par celle que vous voulez. Ajoutez `sudo` si votre utilisateur ne peut pas lire les sauvegardes.
+   Les fichiers appartiennent à l'utilisateur du serveur (la ligne `user:` de `compose.yml`) : rien à changer.
 
-4. **Rendez le fichier à l'utilisateur du serveur.**
-
-   ```sh
-   sudo chown 1000:1000 data/musonic.db
-   ```
-
-   `1000:1000` est la ligne `user:` de votre `compose.yml`.
-
-5. **Démarrez le serveur et vérifiez.**
+3. **Démarrez le serveur et vérifiez.**
 
    ```sh
    docker compose up -d
@@ -143,7 +133,8 @@ Arrêtez le serveur (`docker compose stop`), copiez tout le dossier `data/`, pui
 - Gardez le même `secret.key` (ou `MUSONIC_SECRET_KEY`). Sans lui, la connexion Subsonic par jeton échoue pour les comptes existants jusqu'à ce que chacun reçoive un nouveau mot de passe ; les connexions par mot de passe ou par clé d'appareil fonctionnent toujours.
 - Une sauvegarde **plus ancienne** peut aller sur un serveur **plus récent** : le serveur met à jour sa structure au démarrage, après en avoir gardé une copie nommée `musonic.db.before-schema-N`.
 - Une base **plus récente** ne tourne pas sur un serveur **plus ancien** : il refuse de démarrer avec « database schema … is newer than this server: update the server ». Pour revenir à une version précédente après une mise à jour, restaurez la copie `musonic.db.before-schema-N` faite juste avant.
-- Sans Docker, la procédure est la même : arrêtez le service, échangez le fichier dans votre dossier de données, rendez-le à l'utilisateur du serveur, démarrez.
+- Sans Docker : arrêtez le service, lancez `musonic-server restore <sauvegarde.db>` avec le même environnement que le service (même `MUSONIC_DATA_DIR`) et sous son utilisateur, puis démarrez-le.
+- Pour annuler une restauration : arrêtez le serveur et restaurez de la même façon la copie `musonic.db.before-restore-<secondes>`.
 
 ## Déménager le serveur sur une nouvelle machine
 
