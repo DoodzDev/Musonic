@@ -1,6 +1,6 @@
 # Musonic Web
 
-Web client of Musonic, desktop first. It talks to any Subsonic-compatible server (Navidrome…) with token authentication: the password is never sent in clear.
+The Musonic player in a browser, on a computer or a phone (on a narrow screen it takes the Android app's layout; on iPhone, add it to the Home Screen). It works with Musonic Server and any Subsonic-compatible server (Navidrome…); the password is never stored nor sent in clear.
 
 ## Use it
 

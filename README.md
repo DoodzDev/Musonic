@@ -1,188 +1,89 @@
 <div align="center">
 
-<img src="site/public/assets/img/logo.svg" alt="Musonic logo" width="96" />
+<img src="site/public/assets/img/logo.svg" alt="Musonic logo" width="88" />
 
 # Musonic
 
 **Your music, your server, beautifully played.**
 
-An app for Android, a player for the browser (on iPhone too), and **Musonic Server** to host your library yourself.
-Also works with Navidrome and any Subsonic-compatible server.
+A self-hosted music ecosystem: an Android app, a web player for desktop and mobile, and a Rust server for your music library.<br />
+The apps also work with Navidrome and other Subsonic-compatible servers.
 
-<a href="https://musonic.doodz.dev/"><img src="site/public/assets/img/badges/website.png" alt="Learn more about Musonic on its website" height="64" /></a>
+[Website](https://musonic.doodz.dev/) · [Open in your browser](https://musonic.doodz.dev/app/) · [Install on Android](https://musonic.doodz.dev/docs/apps/android/) · [Install the server](https://musonic.doodz.dev/docs/install/docker/)
 
-<a href="https://github.com/DoodzDev/Musonic/releases/latest/download/Musonic.apk"><img src="site/public/assets/img/badges/download-android.png" alt="Download Musonic for Android" height="64" /></a>
-&nbsp;
+[![Android](https://img.shields.io/github/v/release/DoodzDev/Musonic?filter=mobile-v*&label=android&color=555)](https://github.com/DoodzDev/Musonic/releases?q=mobile-v&expanded=true)
+[![Web](https://img.shields.io/github/v/release/DoodzDev/Musonic?filter=web-v*&label=web&color=555)](https://github.com/DoodzDev/Musonic/releases?q=web-v&expanded=true)
+[![Server](https://img.shields.io/github/v/release/DoodzDev/Musonic?filter=server-v*&label=server&color=555)](https://github.com/DoodzDev/Musonic/releases?q=server-v&expanded=true)
 
-<a href="https://musonic.doodz.dev/app/"><img src="site/public/assets/img/badges/web.png" alt="Try Musonic on the web" height="64" /></a>
-&nbsp;
-<a href="https://musonic.doodz.dev/docs/install/docker/"><img src="site/public/assets/img/badges/server.png" alt="Install Musonic Server on your own server" height="64" /></a>
-
-[![Mobile release](https://img.shields.io/github/v/release/DoodzDev/Musonic?filter=mobile-v*&label=mobile&color=FF6B35)](https://github.com/DoodzDev/Musonic/releases/latest)
-[![Web release](https://img.shields.io/github/v/release/DoodzDev/Musonic?filter=web-v*&label=web&color=FF6B35)](https://github.com/DoodzDev/Musonic/releases?q=web-v&expanded=true)
-[![Mobile CI](https://github.com/DoodzDev/Musonic/actions/workflows/ci.yml/badge.svg)](https://github.com/DoodzDev/Musonic/actions/workflows/ci.yml)
-[![Web CI](https://github.com/DoodzDev/Musonic/actions/workflows/ci-web.yml/badge.svg)](https://github.com/DoodzDev/Musonic/actions/workflows/ci-web.yml)
-[![Server CI](https://github.com/DoodzDev/Musonic/actions/workflows/server-ci.yml/badge.svg)](https://github.com/DoodzDev/Musonic/actions/workflows/server-ci.yml)
-
-<img src="site/public/assets/img/screenshots/home.jpg" alt="Home" width="200" />
-<img src="site/public/assets/img/screenshots/player.jpg" alt="Player" width="200" />
-<img src="site/public/assets/img/screenshots/album_detail.jpg" alt="Album" width="200" />
+<img src="site/public/assets/img/readme-showcase.webp" alt="Musonic Web on a computer and Musonic for Android, side by side" width="100%" />
 
 </div>
 
----
+## What's included
 
-## Contents
+- **Android.** A music player with lyrics synced word by word, Magic Mixes, radios, offline downloads, podcasts and Android Auto (beta). Updates are delivered in the app, without the Play Store.
+- **Web.** The same player in your browser, on a computer or a phone; on iPhone, add it to the Home Screen. Nothing to install.
+- **Server.** A small Rust server for your library: online catalogue, Spotify, Deezer and YouTube Music playlist imports, real-time sync between your devices, scrobbling, daily backups, and an administration console.
 
-- [What's inside](#whats-inside)
-- [Install](#install)
-- [Connect your server](#connect-your-server)
-- [Privacy](#privacy)
-- [Screenshots](#screenshots)
-- [Repository layout](#repository-layout)
-- [Development](#development)
-- [Releases and CI](#releases-and-ci)
-- [Known limitations](#known-limitations)
-- [Contributing](#contributing) · [License](#license)
+## Get started
 
----
-
-## What's inside
-
-### Musonic for Android
-A calm, fast music app: full-screen player with synced lyrics, a queue you can reorder, Shuffle Magic, Magic Mixes by genre, a home built from what you play, offline downloads (Wi-Fi first), separate streaming quality on Wi-Fi and mobile data, Android Auto (beta), English and French.
-→ [`apps/mobile`](apps/mobile) · [changelog](apps/mobile/CHANGELOG.md)
-
-### Musonic Web
-The complete Musonic in a desktop browser: home, search, library, synced lyrics, full-screen player, floating mini player, keyboard and media keys. **Import a Spotify or Deezer playlist** from its address (with Musonic Server). Use it [online](https://musonic.doodz.dev/app/), nothing to install, or host it yourself.
-→ [`apps/web`](apps/web) · [changelog](apps/web/CHANGELOG.md)
-
-### Musonic Server
-One server for your music: scans your folders, serves the Musonic apps and any Subsonic client, adds an **online catalogue** next to your library (like or add an online song to a playlist, it is imported as a file), **imports playlists** from Spotify and Deezer, keeps every device of an account **in sync in real time**, backs itself up every day. Written in Rust: fast, and light on memory.
-→ [`apps/server`](apps/server) · [changelog](apps/server/CHANGELOG.md)
-
-### Administration console
-Served by Musonic Server at its own address: accounts by invitation link (the administrator never sees a password), rights and quotas, live dashboard and data usage, imports and providers, library checks (missing files, duplicates), devices and security, settings, backups, logs and an activity journal.
-→ [`apps/admin`](apps/admin)
-
----
-
-## Install
-
-| What | How |
+| You are… | Do this |
 |---|---|
-| **Android** 7.0+ | Download [`Musonic.apk`](https://github.com/DoodzDev/Musonic/releases/latest/download/Musonic.apk) and open it. The app tells you when a new version is out. |
-| **iPhone and iPad** | Use the web player and add it to the Home Screen: see [Use Musonic on iPhone](https://musonic.doodz.dev/docs/apps/iphone/). There is no iOS app any more (last IPA: mobile 2.4.0). |
-| **Web** | **Online** at [musonic.doodz.dev/app](https://musonic.doodz.dev/app/), or **self-hosted**: `Musonic-Web.zip` from the latest [`web-v` release](https://github.com/DoodzDev/Musonic/releases?q=web-v&expanded=true), see [`SELF-HOSTING.md`](apps/web/SELF-HOSTING.md). Musonic Server can also install it for you at `/app`. |
-| **Server** | Docker or a single binary: see [Musonic Server, build and run](apps/server/README.md#build-and-run). Coming from Navidrome? Your playlists, likes and plays [come along](apps/server/README.md#coming-from-navidrome). |
+| **Given an account** by someone who runs a server | Install the app: [Android](https://musonic.doodz.dev/docs/apps/android/) · [iPhone](https://musonic.doodz.dev/docs/apps/iphone/) · [computer](https://musonic.doodz.dev/docs/apps/web/), then sign in with the address, name and password you were given. |
+| **Hosting your own music** | [Install Musonic Server](https://musonic.doodz.dev/docs/install/docker/) with Docker (or a [single binary](https://musonic.doodz.dev/docs/install/binary/)), then install the apps. |
+| **Already on Navidrome** | Keep it and use the apps with it, or [move to Musonic Server](https://musonic.doodz.dev/docs/migration/navidrome/) with your playlists, likes and plays. |
 
-No Musonic account, no cloud, no API key: the apps only talk to your own server, plus a few public services described in [Privacy](#privacy).
+## Works with your server
 
----
+| | Musonic Server | Navidrome and other Subsonic servers |
+|---|---|---|
+| Library, playlists, likes, lyrics, recommendations | Yes | Yes |
+| Offline downloads, Android Auto | Yes | Yes |
+| Online catalogue, imports, playlist imports | Yes | No |
+| Musonic Connect, podcasts, "For you" suggestions | Yes | No |
 
-## Connect your server
-
-On first launch, enter your server's address, username and password. Musonic tells you clearly what went wrong (wrong password, server not found, not a music server…), and more accounts can be added later from your profile.
-
-| Server | What you get |
-|---|---|
-| **Musonic Server** (recommended) | Everything: online catalogue, imports, playlist imports, real-time sync between devices. |
-| **Navidrome** or another Subsonic server | Your library, playlists, likes, lyrics and recommendations. |
-
----
+Details: [compatibility](https://musonic.doodz.dev/docs/start/compatibility/).
 
 ## Privacy
 
-- Your server address and password stay on your devices and are only sent to your own server. Use an `https://` address so they are encrypted on the way.
-- For artist photos, recommendations and lyrics, the apps send **artist and track names only** to the public [Deezer API](https://developers.deezer.com/api) and [LRCLIB](https://lrclib.net). No account, no identifier, no listening history.
-- No analytics, no crash reporting, no ads. The only other request is a check of this repository's releases for updates.
+No Musonic account, no hosted service of ours, no analytics, no ads. Your music never leaves your server. Besides your server, the apps contact a few public services, with song and artist names only: lyrics (lrc.red, LRCLIB), artist photos and similar artists (Deezer's public API, Android app) and update checks (GitHub). See [what leaves your device](https://musonic.doodz.dev/docs/reference/privacy/).
 
----
+## Documentation
 
-## Screenshots
+Everything is on [musonic.doodz.dev/docs](https://musonic.doodz.dev/docs/), in English and French: [installation](https://musonic.doodz.dev/docs/install/docker/), [the apps](https://musonic.doodz.dev/docs/apps/listening/), [administration](https://musonic.doodz.dev/docs/admin/console/), [backups](https://musonic.doodz.dev/docs/admin/backups/), [API](https://musonic.doodz.dev/docs/reference/api/) and [extensions](https://musonic.doodz.dev/docs/reference/extensions/).
 
-| Home | Player | Synced lyrics |
-|---|---|---|
-| ![Home](site/public/assets/img/screenshots/home.jpg) | ![Player](site/public/assets/img/screenshots/player.jpg) | ![Lyrics](site/public/assets/img/screenshots/lyrics.jpg) |
-
-| Search | Library | Magic Mix |
-|---|---|---|
-| ![Search results](site/public/assets/img/screenshots/search_results.jpg) | ![Library](site/public/assets/img/screenshots/library.jpg) | ![Magic Mix](site/public/assets/img/screenshots/magic_mix.jpg) |
-
-More on the [website](https://musonic.doodz.dev/).
-
----
-
-## Repository layout
-
-One repository for every part of Musonic:
+## Repository
 
 ```
 apps/
-├── mobile/      React Native app (Android)
-├── web/         Web client (Vite + React)
+├── mobile/      Android app (React Native)
+├── web/         Web player (Vite + React)
 ├── server/      Musonic Server (Rust)
-└── admin/       Administration console, served by the server (Vite + React)
+└── admin/       Administration console, served by the server
 packages/
-├── core/        Shared TypeScript: Subsonic client, playback engine, home feed, server types
-└── icons/       One icon set for every app, generated from the mobile one
-docs/            The website (GitHub Pages), not the web client
+├── core/        Shared TypeScript: Subsonic client, playback, home feed
+└── icons/       One icon set for every app
+site/            The website and documentation (Astro + Starlight)
 ```
 
----
+Each app has its own changelog ([Android](apps/mobile/CHANGELOG.md), [web](apps/web/CHANGELOG.md), [server](apps/server/CHANGELOG.md)) and is released on its own tag: `mobile-v…`, `web-v…`, `server-v…`.
 
 ## Development
 
-| Part | Requirements | Start | Checks |
-|---|---|---|---|
-| **Mobile** (`apps/mobile`) | Node 22.13+, JDK 17 and 21, Android SDK 36 / NDK 27.1 | `npm ci`, `npm start`, `adb reverse tcp:8081 tcp:8081`, `npm run android` | `npx tsc --noEmit`, `npx eslint . --max-warnings 0`, `npm test` |
-| **Web, console, core** (repository root) | Node 24 (`.nvmrc`) | `npm ci`, `npm run web` (http://localhost:5173) | `npm run test:core`, `npm run lint` and `npm run build` in each app |
-| **Server** (`apps/server`) | Rust (stable) | `cargo run` (see its [README](apps/server/README.md)) | `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` |
+[![Mobile CI](https://github.com/DoodzDev/Musonic/actions/workflows/ci.yml/badge.svg)](https://github.com/DoodzDev/Musonic/actions/workflows/ci.yml)
+[![Android CI](https://github.com/DoodzDev/Musonic/actions/workflows/android-ci.yml/badge.svg)](https://github.com/DoodzDev/Musonic/actions/workflows/android-ci.yml)
+[![Web CI](https://github.com/DoodzDev/Musonic/actions/workflows/ci-web.yml/badge.svg)](https://github.com/DoodzDev/Musonic/actions/workflows/ci-web.yml)
+[![Server CI](https://github.com/DoodzDev/Musonic/actions/workflows/server-ci.yml/badge.svg)](https://github.com/DoodzDev/Musonic/actions/workflows/server-ci.yml)
 
+| Part | Requirements | Checks |
+|---|---|---|
+| Android (`apps/mobile`) | Node 22.13+, JDK 17 and 21, Android SDK 36 | `npx tsc --noEmit`, `npx eslint . --max-warnings 0`, `npm test` |
+| Web, console, core (root) | Node 24 (`.nvmrc`) | `npm run test:core`, `npm run lint`, `npm run build` in each app |
+| Server (`apps/server`) | Rust stable | `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` |
 
----
-
-## Releases and CI
-
-Each app is released on its own, from `main`:
-
-| Tag | Release |
-|---|---|
-| `mobile-vX.Y.Z` | *Musonic Mobile*: signed APK (`android-release.yml`; releases up to 2.4.0 also have an unsigned IPA) |
-| `web-vX.Y.Z` | *Musonic Web*: `Musonic-Web.zip` to self-host, `Musonic-Web-app.zip` for Musonic Server (`web-release.yml`); the online version is published by `pages.yml` on every push |
-
-The in-app update prompt only looks at its own app's tags. Every push and pull request runs the checks of the parts it touches: `ci.yml` (mobile and core), `ci-web.yml` (web, console and core), `server-ci.yml` (server).
-
----
-
-## Known limitations
-
-| Topic | Status |
-|---|---|
-| iPhone | No app: the web player, which is not yet laid out for phone screens (coming). |
-| Android Auto | Beta: playlists, playback, Shuffle / Repeat / Like. Not on the Play Store, so turn on *Unknown sources* in Android Auto's developer settings. |
-| Web client | Chromium browsers recommended (the floating mini player needs them). The online version reaches servers that allow CORS over HTTPS. |
-| Playlist imports | Spotify playlists are read up to their first 100 songs; the rest is added with a second playlist. About 9 classical pieces in 10 are found ([details](apps/server/README.md#importing-playlists)). |
-
----
-
-## Contributing
-
-Bug reports and ideas are welcome: open an [issue](https://github.com/DoodzDev/Musonic/issues/new/choose). For code, read [CONTRIBUTING.md](CONTRIBUTING.md) first: branches, commit style and checks.
+How to run each part: [server](apps/server/README.md), [web](apps/web/README.md), [console](apps/admin/README.md). Bug reports and ideas are welcome in the [issues](https://github.com/DoodzDev/Musonic/issues/new/choose); for code, read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
 ## License
 
-- Apps, web client, console and shared packages: [CC BY-NC 4.0](LICENSE).
+- Android app, web player, console and shared packages: [CC BY-NC 4.0](LICENSE).
 - Musonic Server: [PolyForm Noncommercial 1.0.0](apps/server/LICENSE).
-
-Free to use and adapt for personal, non-commercial purposes. Commercial use is prohibited.
-
----
-
-<div align="center">
-
-**[DoodzDev](https://github.com/DoodzDev)**: designed, built, and shipped from scratch.
-
-*Built with passion. Debugged with patience. Shipped with pride.*
-
-</div>
