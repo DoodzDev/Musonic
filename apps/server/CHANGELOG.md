@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A file replaced by another of the same size within the same second is read again.** The scan compared modification dates to the second; it now keeps them to the nanosecond (as precise as the file system allows). After the update, the first scan looks into every folder once and rewrites the dates it kept in seconds, without reading any file again (AUD-024).
+
 ## [1.10.0] - 2026-12-13
 
 ### Added
