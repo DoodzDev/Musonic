@@ -2,6 +2,8 @@
 //! any Subsonic-compatible server. The track is found there by search (ISRC when both know it,
 //! else title, artists and length), then streamed through.
 
+use std::path::PathBuf;
+
 use anyhow::{Context, Result};
 use async_trait::async_trait;
 use md5::{Digest, Md5};
@@ -19,6 +21,8 @@ pub struct SubsonicProvider {
     base: String,
     user: String,
     password: String,
+    /// Where a song is written when the relay ignores ranges (see [`open_url`]).
+    whole_dir: PathBuf,
 }
 
 impl SubsonicProvider {
@@ -30,7 +34,16 @@ impl SubsonicProvider {
             base: base.trim_end_matches('/').to_owned(),
             user: user.to_owned(),
             password: password.to_owned(),
+            whole_dir: std::env::temp_dir(),
         })
+    }
+
+    /// Writes the songs of a relay that ignores ranges in `dir` (the server's data folder: the
+    /// container's own `/tmp` may be read-only).
+    #[must_use]
+    pub fn with_whole_dir(mut self, dir: PathBuf) -> Self {
+        self.whole_dir = dir;
+        self
     }
 
     /// `endpoint` URL with token authentication (a fresh salt each time).
@@ -164,7 +177,7 @@ impl AudioProvider for SubsonicProvider {
         };
         // The file as it is there (no transcoding), so ranges stay exact.
         let stream = self.url("stream", &[("id", id), ("format", "raw")]);
-        open_url(&self.http, &stream, format, quality).await
+        open_url(&self.http, &stream, format, quality, &self.whole_dir).await
     }
 }
 

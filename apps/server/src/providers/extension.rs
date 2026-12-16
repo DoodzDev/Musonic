@@ -1262,9 +1262,14 @@ impl RangeFetcher for SessionFetcher {
         if res.status() != StatusCode::PARTIAL_CONTENT {
             return Err(failure(res, &format!("range {start}-{end}")).await);
         }
+        let want = end - start + 1;
+        // More than asked is refused before its body is read into memory.
+        if let Some(n) = res.content_length() {
+            ensure!(n == want, "range {start}-{end}: {n} bytes announced");
+        }
         let data = res.bytes().await?;
         ensure!(
-            data.len() as u64 == end - start + 1,
+            data.len() as u64 == want,
             "range {start}-{end}: {} bytes",
             data.len()
         );

@@ -1,7 +1,7 @@
 //! Last resort: the 30-second preview Deezer's public API gives for every track. Plays something
 //! for online tracks when no other provider has them.
 
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 use anyhow::Result;
 use async_trait::async_trait;
@@ -12,6 +12,8 @@ use crate::online::{DEEZER, Deezer};
 pub struct DeezerPreview {
     deezer: Arc<Deezer>,
     http: reqwest::Client,
+    /// Where a preview is written when its server ignores ranges (see [`open_url`]).
+    whole_dir: PathBuf,
 }
 
 impl DeezerPreview {
@@ -19,7 +21,15 @@ impl DeezerPreview {
         Self {
             deezer,
             http: reqwest::Client::new(),
+            whole_dir: std::env::temp_dir(),
         }
+    }
+
+    /// See [`super::SubsonicProvider::with_whole_dir`].
+    #[must_use]
+    pub fn with_whole_dir(mut self, dir: PathBuf) -> Self {
+        self.whole_dir = dir;
+        self
     }
 }
 
@@ -47,7 +57,14 @@ impl AudioProvider for DeezerPreview {
         if url.is_empty() {
             return Ok(None);
         }
-        open_url(&self.http, &url, AudioFormat::Mp3, Quality::Mp3_128).await
+        open_url(
+            &self.http,
+            &url,
+            AudioFormat::Mp3,
+            Quality::Mp3_128,
+            &self.whole_dir,
+        )
+        .await
     }
 
     fn imports(&self) -> bool {

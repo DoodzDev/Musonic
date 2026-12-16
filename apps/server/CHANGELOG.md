@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **A relay that ignores byte ranges no longer holds whole songs in memory.** When an OctoFiesta / Subsonic relay or a preview answers a whole file instead of the range asked, the server now writes it once to a nameless file in `<data>/tmp/whole` (freed with its last reader, never left behind; the data folder because a read-only container has no writable `/tmp`) and reads the ranges from there, instead of keeping the whole song in memory for as long as it is played. Over 512 MB, the song is refused. A relay or an extension that announces more bytes than the range asked is refused before its body is read (AUD-024).
+
 ## [1.10.0] - 2026-12-13
 
 ### Added
