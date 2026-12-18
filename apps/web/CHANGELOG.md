@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-18
+
 ### Fixed
 - **"Recently played" is the same as on the phone** (#18, with Musonic Server 1.12 or later): it shows what the account launched on any device (albums, playlists, liked songs, Magic Mixes, artists, songs played alone), then the recently played albums, as the app. What you launch on the web shows on the phone too. Other servers: the recently played albums, as before.
 

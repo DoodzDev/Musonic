@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-18
+
 ### Fixed
 - **"Recently played" is the same on every device** (#18, with Musonic Server 1.12 or later): what you launch on the phone, on another phone or on the web player shows in each one's "Recently played", in the library's "Recent" order and in Android Auto. Launches made offline are sent when the server answers again; the first time, this phone's list is sent so nothing is lost. Other servers: this phone's list, as before.
 
