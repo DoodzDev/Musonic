@@ -34,6 +34,7 @@ import {setEngineBridge, usePlayerStore, type RepeatModeUI, type ShuffleMode, ty
 import {useSettingsStore} from '../../store/settingsStore';
 import {useDownloadStore} from '../../store/downloadStore';
 import {describePlay, useRecentPlaysStore} from '../../store/recentPlaysStore';
+import {sendRecentPlay} from '../home/recentPlaysSync';
 import {AppState} from 'react-native';
 import {configureClient, getActiveServer, getCoverArtUrl, getStreamUrl, prepareStream} from '../../api/client';
 import {getT} from '../../i18n';
@@ -565,7 +566,9 @@ export const playbackEngine = {
       state = Q.startContext(state, {...context, tracks: context.tracks.map(entry)}, modes(), Math.random, isPlayable);
       rememberPlaylist(context.source);
       // Home "Recently played" (ADR-010 C1): the album / playlist launched, or the track alone.
-      useRecentPlaysStore.getState().record(describePlay(context.source, context.tracks, context.startTrackId, Date.now()));
+      const launched = describePlay(context.source, context.tracks, context.startTrackId, Date.now());
+      useRecentPlaysStore.getState().record(launched);
+      sendRecentPlay(launched);
       publish();
       await loadNative(start.play ?? true, start.position ?? 0);
       await native(TrackPlayer.setRepeatMode(nativeRepeat(modes().repeat)));

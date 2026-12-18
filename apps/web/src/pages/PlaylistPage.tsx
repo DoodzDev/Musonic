@@ -121,7 +121,7 @@ export function PlaylistPage() {
         title={playlist.name}
         description={playlist.comment}
         meta={tr.page.meta([playlist.owner, tr.page.titles(playlist.songCount), formatTotal(playlist.duration)])}
-        onPlay={draft ? undefined : () => playSongs(playlist.entry, undefined, source)}
+        onPlay={draft ? undefined : () => playSongs(playlist.entry, undefined, source, playlist.name)}
         canPlay={playlist.entry.length > 0}
         edit={
           draft

@@ -10,6 +10,7 @@
 
 import { alwaysPrevious, magicShuffle } from './prefs.ts';
 import { notePlayed } from '../lib/library.ts';
+import { noteLaunch } from '../lib/recentPlays.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Song, SubsonicClient } from '@musonic/core';
 import {
@@ -156,8 +157,9 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
   }, [client, queue, modes]);
 
   const playSongs = useCallback<PlayerContextValue['playSongs']>(
-    (songs, startIndex, source) => {
+    (songs, startIndex, source, label) => {
       notePlayed(source);
+      if (client) noteLaunch(client, source, songs, startIndex, label);
       const tracks = songs.map(asEntry);
       const startTrackId = startIndex === undefined ? undefined : songs[startIndex]?.id;
       const started = startContext(queueRef.current, { source: toSource(source), tracks, startTrackId }, modesRef.current, Math.random);
@@ -168,7 +170,7 @@ export function usePlaybackEngine(client: SubsonicClient | null): PlayerContextV
         void loadMagic(started.current, new Set(tracks.map((t) => t.id)));
       }
     },
-    [loadMagic],
+    [client, loadMagic],
   );
 
   const startRadio = useCallback<PlayerContextValue['startRadio']>(

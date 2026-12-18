@@ -17,6 +17,11 @@ export function setMusonicServer(isMusonic: boolean): void {
   musonicServer = isMusonic;
 }
 
+/** Whether the active server is Musonic Server (true until the first answer). */
+export function isMusonicServer(): boolean {
+  return musonicServer;
+}
+
 /** Id of a Deezer album, as the active server reads it. */
 export function deezerAlbumId(deezerId: number | string): string {
   return musonicServer ? `dz-album-${deezerId}` : `ext-deezer-album-${deezerId}`;

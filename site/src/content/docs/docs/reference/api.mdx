@@ -75,7 +75,7 @@ A suspended account gets error `50` with the message "This account is suspended"
 | `apiKeyAuthentication` | 1 | `apiKey` parameter, `tokenInfo` |
 | `formPost` | 1 | Parameters in a form body |
 | `indexBasedQueue` | 1 | `savePlayQueueByIndex`, `getPlayQueueByIndex` |
-| `musonicServer` | 1 to 9 | The server is Musonic Server. 2: the one-request routes `getMusonicLibrary`, `getMusonicHome`, `getMusonicHomeMore`. 3: short ids (old UUIDs still accepted). 4: podcasts (`searchPodcasts`, `savePodcastPosition`, listening positions). 5: scrobbling (`/v1/me/scrobbling`). 6: radios (`getMusonicRadio`). 7: discovery shelves (`getMusonicDiscover`). 8: an artist's top songs ranked by the server (`getMusonicTopSongs`). 9: an online song opened ahead of its turn (`getMusonicPrepare`). |
+| `musonicServer` | 1 to 10 | The server is Musonic Server. 2: the one-request routes `getMusonicLibrary`, `getMusonicHome`, `getMusonicHomeMore`. 3: short ids (old UUIDs still accepted). 4: podcasts (`searchPodcasts`, `savePodcastPosition`, listening positions). 5: scrobbling (`/v1/me/scrobbling`). 6: radios (`getMusonicRadio`). 7: discovery shelves (`getMusonicDiscover`). 8: an artist's top songs ranked by the server (`getMusonicTopSongs`). 9: an online song opened ahead of its turn (`getMusonicPrepare`). 10: "Recently played" kept per account (`getMusonicRecent`, `addMusonicRecent`). |
 
 A client can check for `musonicServer` (or call [`GET /v1/info`](#server-and-sign-in)) to use Musonic's extras, and keep working with any other Subsonic server.
 
@@ -185,6 +185,8 @@ Announced by the `musonicServer` extension (version 2 and later). They answer in
 | `getMusonicDiscover` | `musonicDiscover`: `forYou` (songs), `sameStyle` (up to 2 shelves `{artist, song}`), `artist` (artists to discover), drawn from up to 3 artists the account listens to; never an artist the account already plays or likes. Asked again shortly after, the same answer. Empty without the online catalog. |
 | `getMusonicTopSongs` | `topSongs`: `song` (the same songs as `getTopSongs`) and `ranked`: whether the online ranking answered. `artist` (name), `count`. |
 | `getMusonicPrepare` | Empty answer, at once. `id`, `maxBitRate`: the song the client will most likely ask next. For an online song, the server finds it and puts its first audio on disk in the background, so `stream` with the same `maxBitRate` starts at once. Nothing for a song with a file, an episode or an account without the online catalog. |
+| `getMusonicRecent` | `musonicRecent`: `play`, what the account launched lately (album, playlist, liked songs, library, Magic Mix, artist or a song alone), newest first: `kind`, `id`, `name`, `artist`, `coverArt`, `playedAt` (milliseconds). `count`: 50 at most. The same list on every device (version 10). |
+| `addMusonicRecent` | Empty answer. `kind`, `id`, `name`, `artist`, `coverArt`, `playedAt`: a launch goes on top of that list (one entry per `kind` and `id`). A launch made offline and sent later keeps its time; an empty `name` keeps the known one. |
 
 ### Not implemented
 

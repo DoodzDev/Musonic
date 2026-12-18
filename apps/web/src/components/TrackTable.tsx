@@ -93,7 +93,7 @@ export function TrackTable({ songs, sourceId, label, showAlbum = true, showCover
         {songs.slice(start, end).map((song, offset) => {
           const i = start + offset;
           const isCurrent = song.id === playingId;
-          const play = () => playSongs(songs, i, sourceId);
+          const play = () => playSongs(songs, i, sourceId, label);
           return (
             <div
               key={`${song.id}-${i}`}

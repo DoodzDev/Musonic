@@ -27,7 +27,7 @@ export const keys = {
 };
 
 /** The songs a card stands for (an album's, a playlist's, an artist's best…), and where they come from. */
-export function useItemSongs(): (item: CardItem, list?: Song[]) => Promise<{ songs: Song[]; start?: number; source: string | null }> {
+export function useItemSongs(): (item: CardItem, list?: Song[]) => Promise<{ songs: Song[]; start?: number; source: string | null; label?: string }> {
   const { client, cache, session } = useApp();
   const cached = <T,>(key: string, ttl: number, load: () => Promise<T>) => cache.get(`${session.username}|${key}`, ttl, load);
 
@@ -39,7 +39,7 @@ export function useItemSongs(): (item: CardItem, list?: Song[]) => Promise<{ son
       }
       case 'playlist': {
         const playlist = await cached(keys.playlist(item.playlist.id), TTL_SHORT, () => client.getPlaylist(item.playlist.id));
-        return { songs: playlist.entry, source: `playlist:${playlist.id}` };
+        return { songs: playlist.entry, source: `playlist:${playlist.id}`, label: playlist.name };
       }
       case 'liked': {
         const starred = await cached(keys.starred, TTL_SHORT, () => client.getStarred());
@@ -57,7 +57,9 @@ export function useItemSongs(): (item: CardItem, list?: Song[]) => Promise<{ son
         return { songs: album.song, source: `artist:${item.artist.id}` };
       }
       case 'mix':
-        return { songs: item.songs, source: item.id };
+        // A Magic Mix from "Recently played" comes without its songs: a new pick of the genre.
+        if (item.songs.length) return { songs: item.songs, source: item.id };
+        return { songs: await client.getRandomSongs({ genre: item.genre, size: 30 }), source: item.id };
       case 'song': {
         const songs = list ?? [item.song];
         return { songs, start: Math.max(0, songs.findIndex((s) => s.id === item.song.id)), source: null };
@@ -70,7 +72,7 @@ export function usePlayItem(): (item: CardItem, list?: Song[]) => Promise<void> 
   const { playSongs } = usePlayer();
   const songsOf = useItemSongs();
   return async (item, list) => {
-    const { songs, start, source } = await songsOf(item, list);
-    if (songs.length) playSongs(songs, start, source);
+    const { songs, start, source, label } = await songsOf(item, list);
+    if (songs.length) playSongs(songs, start, source, label);
   };
 }

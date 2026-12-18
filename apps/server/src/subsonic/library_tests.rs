@@ -3638,3 +3638,81 @@ async fn a_prepared_online_song_is_opened_once_and_streamed_from_there() {
         "ok"
     );
 }
+
+#[tokio::test]
+async fn recently_played_is_kept_per_account() {
+    let lib = library("musonic-recent").await;
+    assert_eq!(
+        lib.get("getMusonicRecent?").await["musonicRecent"]["play"],
+        serde_json::json!([])
+    );
+
+    lib.get("addMusonicRecent?kind=album&id=al-1&name=Takk&artist=Sigur%20R%C3%B3s&coverArt=c1&playedAt=1000")
+        .await;
+    lib.get("addMusonicRecent?kind=mix&id=Electro&name=Electro&playedAt=2000")
+        .await;
+    // Launched again, offline and earlier than what is kept: the later time stays.
+    lib.get("addMusonicRecent?kind=album&id=al-1&name=&playedAt=500")
+        .await;
+    let plays = lib.get("getMusonicRecent?").await["musonicRecent"]["play"].clone();
+    assert_eq!(plays.as_array().unwrap().len(), 2);
+    assert_eq!(plays[0]["kind"], "mix");
+    assert_eq!(plays[0]["id"], "Electro");
+    assert_eq!(plays[1]["id"], "al-1");
+    assert_eq!(
+        plays[1]["name"], "Takk",
+        "an empty name keeps the one known"
+    );
+    assert_eq!(plays[1]["artist"], "Sigur Rós");
+    assert_eq!(plays[1]["coverArt"], "c1");
+    assert_eq!(plays[1]["playedAt"], 1000);
+
+    // Launched again later: on top. A time ahead of the server counts as now.
+    lib.get("addMusonicRecent?kind=album&id=al-1&playedAt=99999999999999")
+        .await;
+    let plays = lib.get("getMusonicRecent?count=1").await["musonicRecent"]["play"].clone();
+    assert_eq!(plays.as_array().unwrap().len(), 1);
+    assert_eq!(plays[0]["id"], "al-1");
+    assert!(plays[0]["playedAt"].as_i64().unwrap() < 99999999999999);
+
+    // Another account sees its own list only.
+    lib.st
+        .users
+        .create("Alice", "battery staple", false)
+        .await
+        .unwrap();
+    let (_, _, body) = lib
+        .raw("getMusonicRecent?u=Alice&p=battery%20staple&f=json", None)
+        .await;
+    let alice: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(
+        alice["subsonic-response"]["musonicRecent"]["play"],
+        serde_json::json!([])
+    );
+
+    // Wrong kind or no id: refused.
+    for bad in [
+        "addMusonicRecent?kind=podcast&id=1",
+        "addMusonicRecent?kind=song&id=%20",
+    ] {
+        let (_, _, body) = lib.raw(&format!("{bad}&{AUTH}"), None).await;
+        let r: Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(r["subsonic-response"]["status"], "failed", "{bad}");
+    }
+}
+
+#[tokio::test]
+async fn recently_played_keeps_the_latest_fifty() {
+    let lib = library("musonic-recent-cap").await;
+    for i in 1..=55 {
+        lib.get(&format!(
+            "addMusonicRecent?kind=song&id=s{i}&name=Song%20{i}&playedAt={i}"
+        ))
+        .await;
+    }
+    let plays = lib.get("getMusonicRecent?").await["musonicRecent"]["play"].clone();
+    let plays = plays.as_array().unwrap();
+    assert_eq!(plays.len(), super::recent::KEPT);
+    assert_eq!(plays[0]["id"], "s55");
+    assert_eq!(plays[49]["id"], "s6");
+}

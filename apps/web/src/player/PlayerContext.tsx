@@ -29,7 +29,8 @@ export interface PlayerContextValue {
   playing: boolean;
   setPlaying: (playing: boolean) => void;
   /** Starts a list: `startIndex` = the track clicked; none = the Play button (shuffle picks the first). */
-  playSongs: (songs: Song[], startIndex: number | undefined, sourceId: string | null) => void;
+  /** `label`: the playlist's name, for "Recently played". */
+  playSongs: (songs: Song[], startIndex: number | undefined, sourceId: string | null, label?: string) => void;
   /**
    * Starts the radio of a song, an artist or an album (`seed`: the song, played first); it refills
    * as it plays. `false`: nothing to play.

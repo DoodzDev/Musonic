@@ -33,7 +33,7 @@ export function describe(item: CardItem): Described {
     case 'artist':
       return { key: `ar-${item.artist.id}`, title: item.artist.name, subtitle: t.artist, kind: t.artist, to: `/artist/${item.artist.id}` };
     case 'playlist':
-      return { key: `pl-${item.playlist.id}`, title: item.playlist.name, subtitle: t.playlistSub(item.playlist.songCount), kind: tr.page.playlist, to: `/playlist/${item.playlist.id}` };
+      return { key: `pl-${item.playlist.id}`, title: item.playlist.name, subtitle: Number.isFinite(item.playlist.songCount) ? t.playlistSub(item.playlist.songCount) : tr.page.playlist, kind: tr.page.playlist, to: `/playlist/${item.playlist.id}` };
     case 'liked':
       return { key: 'liked', title: tr.nav.likedSongs, subtitle: t.playlistSub(item.count), kind: tr.page.playlist, to: '/liked' };
     case 'song':

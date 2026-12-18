@@ -75,7 +75,7 @@ Un compte suspendu reçoit l'erreur `50` avec le message « This account is susp
 | `apiKeyAuthentication` | 1 | Paramètre `apiKey`, `tokenInfo` |
 | `formPost` | 1 | Paramètres dans un corps de formulaire |
 | `indexBasedQueue` | 1 | `savePlayQueueByIndex`, `getPlayQueueByIndex` |
-| `musonicServer` | 1 à 9 | Le serveur est Musonic Server. 2 : les routes en une requête `getMusonicLibrary`, `getMusonicHome`, `getMusonicHomeMore`. 3 : identifiants courts (les anciens UUID restent acceptés). 4 : podcasts (`searchPodcasts`, `savePodcastPosition`, positions d'écoute). 5 : scrobbling (`/v1/me/scrobbling`). 6 : radios (`getMusonicRadio`). 7 : étagères de découverte (`getMusonicDiscover`). 8 : titres phares d'un artiste classés par le serveur (`getMusonicTopSongs`). 9 : un titre en ligne ouvert avant son tour (`getMusonicPrepare`). |
+| `musonicServer` | 1 à 10 | Le serveur est Musonic Server. 2 : les routes en une requête `getMusonicLibrary`, `getMusonicHome`, `getMusonicHomeMore`. 3 : identifiants courts (les anciens UUID restent acceptés). 4 : podcasts (`searchPodcasts`, `savePodcastPosition`, positions d'écoute). 5 : scrobbling (`/v1/me/scrobbling`). 6 : radios (`getMusonicRadio`). 7 : étagères de découverte (`getMusonicDiscover`). 8 : titres phares d'un artiste classés par le serveur (`getMusonicTopSongs`). 9 : un titre en ligne ouvert avant son tour (`getMusonicPrepare`). 10 : « Écoutés récemment » gardé par compte (`getMusonicRecent`, `addMusonicRecent`). |
 
 Un client peut tester la présence de `musonicServer` (ou appeler [`GET /v1/info`](#serveur-et-connexion)) pour profiter des fonctions propres à Musonic, tout en restant compatible avec n'importe quel autre serveur Subsonic.
 
@@ -185,6 +185,8 @@ Annoncées par l'extension `musonicServer` (version 2 et suivantes). Elles répo
 | `getMusonicDiscover` | `musonicDiscover` : `forYou` (titres), `sameStyle` (2 étagères `{artist, song}` au plus), `artist` (artistes à découvrir), tirés de 3 artistes au plus que le compte écoute ; jamais un artiste que le compte écoute ou aime déjà. Redemandé peu après, la même réponse. Vide sans le catalogue en ligne. |
 | `getMusonicTopSongs` | `topSongs` : `song` (les mêmes titres que `getTopSongs`) et `ranked` : si le classement en ligne a répondu. `artist` (nom), `count`. |
 | `getMusonicPrepare` | Réponse vide, immédiate. `id`, `maxBitRate` : le titre que le client demandera sans doute ensuite. Pour un titre en ligne, le serveur le trouve et écrit son début sur le disque en arrière-plan, pour que `stream` avec le même `maxBitRate` démarre aussitôt. Rien pour un titre avec un fichier, un épisode ou un compte sans le catalogue en ligne. |
+| `getMusonicRecent` | `musonicRecent` : `play`, ce que le compte a lancé récemment (album, playlist, titres likés, bibliothèque, Mix Magique, artiste ou titre seul), du plus récent au plus ancien : `kind`, `id`, `name`, `artist`, `coverArt`, `playedAt` (millisecondes). `count` : 50 au plus. La même liste sur chaque appareil (version 10). |
+| `addMusonicRecent` | Réponse vide. `kind`, `id`, `name`, `artist`, `coverArt`, `playedAt` : un lancement passe en tête de cette liste (une entrée par `kind` et `id`). Un lancement fait hors ligne et envoyé plus tard garde son heure ; un `name` vide garde le nom connu. |
 
 ### Non implémenté
 

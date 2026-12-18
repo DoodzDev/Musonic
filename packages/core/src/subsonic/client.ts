@@ -8,6 +8,7 @@
  * @license CC-BY-NC-4.0
  */
 
+import { parseRecentPlay, type RecentPlay } from '../home/recentPlays.ts';
 import type {
   Album,
   AlbumListType,
@@ -444,6 +445,31 @@ export class SubsonicClient {
    */
   async prepareStream(id: string, maxBitRate?: number): Promise<void> {
     await this.request('getMusonicPrepare', maxBitRate ? { id, maxBitRate } : { id });
+  }
+
+  /**
+   * Musonic Server (`musonicServer` 10): the account's "Recently played", newest first. Null
+   * when the server does not keep it (another Subsonic server, an older Musonic Server).
+   */
+  async getRecentPlays(signal?: AbortSignal): Promise<RecentPlay[] | null> {
+    try {
+      const res = await this.request<{ musonicRecent?: { play?: unknown[] } }>('getMusonicRecent', {}, signal);
+      if (!res.musonicRecent) return null;
+      return (res.musonicRecent.play ?? []).flatMap((p) => parseRecentPlay(p) ?? []);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') throw error;
+      if (error instanceof SubsonicError && (error.isUnreachable || error.isAuthError)) throw error;
+      return null;
+    }
+  }
+
+  /** Musonic Server: a launch goes on top of the account's "Recently played". */
+  async addRecentPlay(play: RecentPlay, signal?: AbortSignal): Promise<void> {
+    await this.request(
+      'addMusonicRecent',
+      { kind: play.kind, id: play.id, name: play.name, artist: play.artist, coverArt: play.coverArt, playedAt: Math.round(play.playedAt) },
+      signal,
+    );
   }
 
   /** Cover image URL. Contains the token: keep it in memory only. */
