@@ -7,7 +7,7 @@
  */
 
 import { Fragment, useState } from 'react';
-import { type CardItem, type Shelf as ShelfData, type ShelfKind } from '@musonic/core';
+import { type CardItem, type Playlist, type RecentPlay, type Shelf as ShelfData, type ShelfKind } from '@musonic/core';
 import { ForYouCard, QuickTile } from '../components/Card.tsx';
 import { useOnlineHome } from '../hooks/useOnlineHome.ts';
 import { describe } from '../components/cardModel.ts';
@@ -15,6 +15,8 @@ import { PageStatus } from '../components/CollectionHeader.tsx';
 import { Shelf } from '../components/Shelf.tsx';
 import { useHomeFeed } from '../hooks/useHomeFeed.ts';
 import { tr } from '../i18n/index.ts';
+import { useApp } from '../context/AppContext.tsx';
+import { recentCard, useRecentPlays } from '../lib/recentPlays.ts';
 
 type Filter = 'all' | 'playlists' | 'albums' | 'artists';
 
@@ -34,6 +36,27 @@ function quickFor(filter: Filter, items: CardItem[]): CardItem[] {
   return [];
 }
 
+/** Cards of "Recently played" at most, as in the app. */
+const RECENT_SHOWN = 12;
+
+/**
+ * "Recently played" as in the app (#18): what the account launched (kept by Musonic Server for
+ * every device), then the server's recently played albums not already there.
+ */
+function withRecent(shelves: ShelfData[], plays: RecentPlay[] | null, quickAccess: CardItem[]): ShelfData[] {
+  if (!plays?.length) return shelves;
+  const liked = quickAccess.find((i) => i.type === 'liked');
+  const playlists: Playlist[] = quickAccess.flatMap((i) => (i.type === 'playlist' ? [i.playlist] : []));
+  const items = plays.flatMap((p) => recentCard(p, liked?.type === 'liked' ? liked.count : 0, playlists) ?? []);
+  const played = new Set(plays.filter((p) => p.kind === 'album').map((p) => p.id));
+  const index = shelves.findIndex((s) => s.id === 'recent');
+  for (const i of index >= 0 ? shelves[index].items : []) {
+    if (i.type === 'album' && !played.has(i.album.id)) items.push(i);
+  }
+  const recent: ShelfData = { id: 'recent', kind: 'albums', items: items.slice(0, RECENT_SHOWN) };
+  return index >= 0 ? shelves.map((s, i) => (i === index ? recent : s)) : [recent, ...shelves];
+}
+
 function dayLabel(date: Date): string {
   return new Intl.DateTimeFormat(tr.locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(date);
 }
@@ -43,12 +66,15 @@ export function HomePage() {
   const [today] = useState(() => new Date());
   const feed = useHomeFeed();
   const online = useOnlineHome(feed.status === 'ready' ? feed.data.shelves : null);
+  const { client } = useApp();
+  const plays = useRecentPlays(client);
 
   if (feed.status !== 'ready') return <PageStatus status={feed.status} />;
 
   const quick = quickFor(filter, feed.data.quickAccess);
-  const shelves: ShelfData[] = feed.data.shelves.filter((s) => SHOWN[filter].includes(s.kind));
-  const empty = feed.data.quickAccess.length === 0 && feed.data.shelves.length === 0;
+  const all = withRecent(feed.data.shelves, plays, feed.data.quickAccess);
+  const shelves: ShelfData[] = all.filter((s) => SHOWN[filter].includes(s.kind));
+  const empty = feed.data.quickAccess.length === 0 && all.length === 0;
 
   const showForYou = !!online?.forYou.length && (filter === 'all' || filter === 'albums');
   const showDiscover = !!online?.discover.length && (filter === 'all' || filter === 'artists');

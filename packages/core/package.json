@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./releases": "./src/releases/releases.ts",
+    "./recent": "./src/home/recentPlays.ts",
     "./playback": "./src/playback/buildQueue.ts",
     "./ids": "./src/ids/shortId.ts",
     "./connect": "./src/connect/connect.ts",

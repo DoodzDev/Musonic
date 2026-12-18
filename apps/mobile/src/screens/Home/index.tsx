@@ -19,10 +19,11 @@
 import React, {useCallback, useMemo, useState} from 'react';
 import {RefreshControl, ScrollView, StatusBar, StyleSheet, View} from 'react-native';
 import Animated from 'react-native-reanimated';
-import {useNavigation} from '@react-navigation/native';
+import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import type {CardItem, Shelf} from '@musonic/core/home';
 import {useHomeFeed} from '../../hooks/useHomeFeed';
 import {useRecentPlaysStore, type RecentPlay} from '../../store/recentPlaysStore';
+import {syncRecentPlays} from '../../services/home/recentPlaysSync';
 import {usePlaylistCacheStore} from '../../store/playlistCacheStore';
 import {largeDeezerCover, useOnlineRecommendations} from '../../hooks/useOnlineRecommendations';
 import {playAlbumById, playFromList, playLikedSongs, playPlaylistById} from '../../services/playback/launchers';
@@ -88,8 +89,12 @@ export default function HomeScreen() {
   }, [feed]);
   const online = useOnlineRecommendations(recentArtists, favoriteArtistIds);
 
-  // "Recently played": what was really played on this device, then the server's recent albums.
+  // "Recently played": what the account launched (kept by Musonic Server for every device, #18,
+  // else on this device), then the server's recent albums.
   const plays = useRecentPlaysStore(s => s.plays);
+  useFocusEffect(useCallback(() => {
+    syncRecentPlays().catch(() => {});
+  }, []));
   const cachedPlaylists = usePlaylistCacheStore(s => s.cachedPlaylists);
   type RecentItem = {key: string; play?: RecentPlay; album?: {id: string; name: string; artist?: string; coverArt?: string; songCount?: number}};
   const recentItems = useMemo<RecentItem[]>(() => {
@@ -104,7 +109,7 @@ export default function HomeScreen() {
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    await refresh();
+    await Promise.all([refresh(), syncRecentPlays()]);
     setRefreshing(false);
   }, [refresh]);
 

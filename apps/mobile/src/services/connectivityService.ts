@@ -26,6 +26,7 @@ import {setMusonicServer} from './onlineIds';
 import {markOnlineIdsPending} from './onlineIdsMigration';
 import {onPhoneNetworkBack} from './network';
 import {flushActivePlays} from './scrobbleQueue';
+import {syncRecentPlays} from './home/recentPlaysSync';
 
 // ─── Utils ────────────────────────────────────────────────────────────────────
 
@@ -95,8 +96,9 @@ async function tick(): Promise<boolean> {
       checkShortIds(musonic)
         .then(() => useDownloadStore.getState().backfillCovers())
         .then(syncPlaylistCovers);
-      // Plays made while the server was away (ISS-050).
+      // Plays made while the server was away (ISS-050), and "Recently played" (#18).
       flushActivePlays();
+      syncRecentPlays().catch(() => {});
     }
     const s = useSettingsStore.getState();
     if (s.isOfflineMode && s.autoOnlineMode) {

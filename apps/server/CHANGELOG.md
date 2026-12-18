@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-18
+
+### Added
+- **"Recently played" kept per account** (#18): `getMusonicRecent` lists what the account launched lately (an album, a playlist, liked songs, the library, a Magic Mix, an artist or a song alone), newest first, and `addMusonicRecent` adds a launch. Up to 50 per account, with names and covers so the list shows at once. A launch sent later (made offline) keeps its time and never pushes a newer one down. Announced as `musonicServer` version 10. New table `recent_play` (migration 15).
+
+### Security
+- **Wasmtime 51.0.2** (extensions): fixes RUSTSEC-2026-0691, -0692 and -0693, published on 2026-12-17 (a guest could abort the server or corrupt its memory). Only installed extensions run in it.
+
 ## [1.11.0] - 2026-12-16
 
 ### Added

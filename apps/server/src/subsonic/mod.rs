@@ -17,6 +17,7 @@ mod playlists;
 mod podcasts;
 mod queue;
 mod radio;
+mod recent;
 mod search;
 mod system;
 mod transcoded;
@@ -534,6 +535,8 @@ async fn dispatch(ctx: &Ctx, name: &str) -> Reply {
         "getMusonicDiscover" => discover::discover(ctx).await,
         "getMusonicTopSongs" => browse::musonic_top_songs(ctx).await,
         "getMusonicPrepare" => media::musonic_prepare(ctx).await,
+        "getMusonicRecent" => recent::get(ctx).await,
+        "addMusonicRecent" => recent::add(ctx).await,
         "getPlaylist" => playlists::get_playlist(ctx).await,
         "createPlaylist" => playlists::create_playlist(ctx).await,
         "updatePlaylist" => playlists::update_playlist(ctx).await,

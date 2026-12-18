@@ -14,6 +14,7 @@ export * from './subsonic/external.ts';
 export * from './cache.ts';
 export * from './home/random.ts';
 export * from './home/home.ts';
+export * from './home/recentPlays.ts';
 export * from './releases/releases.ts';
 export * from './lyrics/lrclib.ts';
 export * from './lyrics/lrcred.ts';

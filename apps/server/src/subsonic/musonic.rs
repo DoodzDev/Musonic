@@ -11,6 +11,8 @@
 //! | `getMusonicDiscover` | `musonicDiscover`: the shelves under the search field, a new pick on every visit: `forYou` (songs), `sameStyle` (`artist` and `song`, twice), `artist` (artists to discover) (see [`super::discover`]) |
 //! | `getMusonicTopSongs?artist=&count=` | `musonicTopSongs`: `ranked` (whether the online ranking answered) and `song`, the artist's top songs as `getTopSongs` gives them, so clients need not ask the online catalog themselves (ADR-036 B) |
 //! | `getMusonicPrepare?id=&maxBitRate=` | empty: the server opens an online song ahead of its turn (its providers, then its first audio on disk), so `stream` with the same `maxBitRate` starts it at once. A hint, answered at once; nothing for a song with a file. Clients call it for the next song of their queue. |
+//! | `getMusonicRecent?count=` | `musonicRecent`: `play`, the account's "Recently played" (what was launched: album, playlist, liked songs, library, Magic Mix, artist or song), newest first (see [`super::recent`]) |
+//! | `addMusonicRecent?kind=&id=&name=&artist=&coverArt=&playedAt=` | empty: a launch goes on top of that list |
 
 use futures_util::future::join_all;
 use serde_json::{Map, Value, json};
