@@ -69,6 +69,16 @@
         android:name=".MusonicArtworkProvider"
         android:authorities="${applicationId}.artwork"
         android:exported="true" />
+      <!-- Images shared from the app (recap cards): read access granted per share only. -->
+      <provider
+        android:name=".MusonicShareProvider"
+        android:authorities="${applicationId}.share"
+        android:exported="false"
+        android:grantUriPermissions="true">
+        <meta-data
+          android:name="android.support.FILE_PROVIDER_PATHS"
+          android:resource="@xml/share_paths" />
+      </provider>
       <meta-data
         android:name="com.google.android.gms.car.application"
         android:resource="@xml/automotive_app_desc" />

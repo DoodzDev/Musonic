@@ -31,14 +31,16 @@ jest.mock('../../src/api/client', () => {
   return {SubsonicError, subsonicGet: jest.fn()};
 });
 
+import {localTimeZone} from '@musonic/core/stats';
 import {
   enqueuePlay,
   flushPlays,
   MAX_QUEUED_PLAYS,
   queuedPlays,
+  recordPlay,
   type QueuedPlay,
 } from '../../src/services/scrobbleQueue';
-import {SubsonicError} from '../../src/api/client';
+import {SubsonicError, subsonicGet} from '../../src/api/client';
 
 beforeEach(() => mockSaved.clear());
 
@@ -54,6 +56,19 @@ describe('scrobble queue', () => {
       {id: 's2', time: 2000},
     ]);
     expect(queuedPlays('a1')).toEqual([]);
+  });
+
+  it('sends each play with the zone it was heard in (ADR-038)', async () => {
+    enqueuePlay('a1', {id: 's1', time: 1000, tz: 'Asia/Tokyo'});
+    enqueuePlay('a1', {id: 's0', time: 1500});
+    recordPlay('s2', 2000);
+    await new Promise<void>(r => setImmediate(() => r()));
+    expect(subsonicGet).toHaveBeenCalledWith('scrobble.view', {
+      id: ['s1', 's0', 's2'],
+      time: [1000, 1500, 2000],
+      tz: ['Asia/Tokyo', '', localTimeZone()],
+      submission: true,
+    });
   });
 
   it('keeps every play when the send fails', async () => {

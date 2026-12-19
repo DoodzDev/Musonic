@@ -13,7 +13,7 @@ import com.facebook.react.uimanager.ViewManager
  */
 class MusonicAutoPackage : ReactPackage {
   override fun createNativeModules(context: ReactApplicationContext): List<NativeModule> =
-      listOf(MusonicAutoModule(context), MusonicPlayerModule(context), MusonicUpdaterModule(context))
+      listOf(MusonicAutoModule(context), MusonicPlayerModule(context), MusonicUpdaterModule(context), MusonicShareModule(context))
 
   override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
 }

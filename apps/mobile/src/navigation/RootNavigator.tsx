@@ -10,7 +10,7 @@
  *   Debug builds also register the Design v2 reference screen and its
  *   track-list and large-title demos.
  * @author DoodzProg
- * @version 1.8.0
+ * @version 1.9.0
  * @license CC-BY-NC-4.0
  */
 import React, {useEffect, useRef} from 'react';
@@ -26,6 +26,7 @@ import TabNavigator from './TabNavigator';
 import ProfileProvider from '../components/ProfileProvider';
 import ServerSetupScreen from '../screens/ServerSetup';
 import SettingsScreen, {AdvancedSettingsScreen} from '../screens/Settings';
+import RecapScreen from '../screens/Recap';
 import DesignScreen from '../screens/Design';
 import DesignTrackListTest from '../screens/Design/TrackListTest';
 import DesignHeaderTest from '../screens/Design/HeaderTest';
@@ -97,6 +98,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Main" component={MainWithProfile} />
           <Stack.Screen name="Settings" component={SettingsScreen} options={{animation: 'slide_from_right'}} />
           <Stack.Screen name="SettingsAdvanced" component={AdvancedSettingsScreen} options={{animation: 'slide_from_right'}} />
+          <Stack.Screen name="Recap" component={RecapScreen} options={{animation: 'fade', presentation: 'fullScreenModal'}} />
           {/* Design v2 reference screen: debug builds (Musonic Dev) only. */}
           {__DEV__ && <Stack.Screen name="Design" component={DesignScreen} />}
           {__DEV__ && <Stack.Screen name="DesignTrackList" component={DesignTrackListTest} />}

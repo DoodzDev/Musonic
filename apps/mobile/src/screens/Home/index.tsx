@@ -12,12 +12,13 @@
  *   shared raised relief. The last feed is kept on the device, so the Home
  *   also shows offline. Playback goes through the playback engine.
  * @author DoodzProg
- * @version 2.3.0
+ * @version 2.4.0
  * @license MIT
  */
 
 import React, {useCallback, useMemo, useState} from 'react';
 import {RefreshControl, ScrollView, StatusBar, StyleSheet, View} from 'react-native';
+import RecapBanner from '../../components/home/RecapBanner';
 import Animated from 'react-native-reanimated';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import type {CardItem, Shelf} from '@musonic/core/home';
@@ -292,6 +293,8 @@ export default function HomeScreen() {
             <Chip key={f} label={t.home.filters[f]} selected={filter === f} onPress={() => setFilter(f)} />
           ))}
         </ScrollView>
+
+        <RecapBanner />
 
         {stale && feed ? (
           <Text variant="footnote" color="textSecondary" style={styles.offlineNote}>

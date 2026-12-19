@@ -3,13 +3,14 @@
  * @description Design v2 Profile sheet, replacing the side drawer (ADR-010
  *   B2-B3): the account, offline mode, storage used, Settings, the Design
  *   screen (debug builds only), About and log out (asked first; revokes the
- *   device key and forgets the account, ADR-021). One account per phone: no
+ *   device key and forgets the account, ADR-021). Listening statistics when the server
+ *   offers them (ADR-038). One account per phone: no
  *   switching. About (version, the project's and the creator's websites) is a
  *   second page of the same sheet (with « Check for updates »), kept as tall as the main page. The identity
  *   block is the sheet's fixed header, so swiping down on it closes the sheet;
  *   in landscape it moves to a column on the left.
  * @author DoodzProg
- * @version 1.7.0
+ * @version 1.8.0
  * @license CC-BY-NC-4.0
  */
 import React, {useEffect, useState} from 'react';
@@ -25,6 +26,7 @@ import {toast} from '../ui/Toast';
 import BackArrowIcon from '../icons/BackArrowIcon';
 import GearIcon from '../icons/GearIcon';
 import {useSettingsStore} from '../../store/settingsStore';
+import {useAccountRecaps, useRecapStore} from '../../store/recapStore';
 import {useIsLandscape} from '../../hooks/useIsLandscape';
 import {useDownloadStore} from '../../store/downloadStore';
 import {pingServer} from '../../api/client';
@@ -67,12 +69,18 @@ export default function ProfileSheet({visible, onClose}: Props) {
     set(Math.round(e.nativeEvent.layout.height));
 
   // Always reopen on the main page.
+  const statsAvailable = useAccountRecaps().available;
+  const refreshRecaps = useRecapStore(s => s.refresh);
+
   useEffect(() => {
     if (!visible) {
       setPage('main');
       setNavigated(false);
+    } else {
+      // Whether this server offers statistics, and the recaps ready.
+      refreshRecaps();
     }
-  }, [visible]);
+  }, [visible, refreshRecaps]);
 
   const showPage = (next: 'main' | 'about') => {
     setNavigated(true);
@@ -162,6 +170,17 @@ export default function ProfileSheet({visible, onClose}: Props) {
           toggle={{value: isOffline, onValueChange: setOffline}}
         />
         {storageBytes > 0 ? <ListItem label={t.ui.storage} value={formatBytes(storageBytes)} /> : null}
+        {statsAvailable ? (
+          <ListItem
+            label={t.stats.title}
+            accessory="chevron"
+            onPress={() => {
+              onClose();
+              // In the Home tab's stack: an artist opened from it comes back to it.
+              navigation.navigate('Main', {screen: 'Home', params: {screen: 'Stats'}});
+            }}
+          />
+        ) : null}
         <ListItem
           label={t.drawer.settings}
           icon={<GearIcon size={20} color={colors.textSecondary} />}
