@@ -4,11 +4,12 @@
  *   authentication). An account the server refuses (key revoked, suspended,
  *   password changed) is reported through `onAuthProblem`.
  * @author DoodzProg
- * @version 0.10.0
+ * @version 0.12.0
  * @license CC-BY-NC-4.0
  */
 
 import { parseRecentPlay, type RecentPlay } from '../home/recentPlays.ts';
+import { localTimeZone, parseListeningStats, parseRecaps, type ListeningStats, type RecapEntry } from '../stats/stats.ts';
 import type {
   Album,
   AlbumListType,
@@ -364,8 +365,9 @@ export class SubsonicClient {
    * Reports a play (`submission`, with its date in ms) or what is playing now
    * (`submission: false`, shown by `getNowPlaying`).
    */
-  async scrobble(id: string, options: { submission: boolean; time?: number }, signal?: AbortSignal): Promise<void> {
-    await this.request('scrobble', { id, submission: options.submission, time: options.time }, signal);
+  /** `tz`: the zone the play was heard in, kept by Musonic Server 1.13 or later (ADR-038). */
+  async scrobble(id: string, options: { submission: boolean; time?: number; tz?: string }, signal?: AbortSignal): Promise<void> {
+    await this.request('scrobble', { id, submission: options.submission, time: options.time, tz: options.tz }, signal);
   }
 
   /** Synced lyrics when the server has them (OpenSubsonic), else the plain text. */
@@ -456,6 +458,35 @@ export class SubsonicClient {
       const res = await this.request<{ musonicRecent?: { play?: unknown[] } }>('getMusonicRecent', {}, signal);
       if (!res.musonicRecent) return null;
       return (res.musonicRecent.play ?? []).flatMap((p) => parseRecentPlay(p) ?? []);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') throw error;
+      if (error instanceof SubsonicError && (error.isUnreachable || error.isAuthError)) throw error;
+      return null;
+    }
+  }
+
+  /**
+   * Musonic Server (`musonicServer` 11): the account's listening statistics for `period`
+   * (`2026-11`, `2026` or `all`), counted in the device's time zone. Null when the server does
+   * not offer them (another Subsonic server, an older Musonic Server).
+   */
+  async getListeningStats(period: string, signal?: AbortSignal): Promise<ListeningStats | null> {
+    try {
+      const res = await this.request<{ musonicStats?: unknown }>('getMusonicStats', { period, tz: localTimeZone() }, signal);
+      return parseListeningStats(res.musonicStats);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') throw error;
+      if (error instanceof SubsonicError && (error.isUnreachable || error.isAuthError)) throw error;
+      return null;
+    }
+  }
+
+  /** Musonic Server (`musonicServer` 11): the recaps ready, newest first; null when not offered. */
+  async getRecaps(signal?: AbortSignal): Promise<RecapEntry[] | null> {
+    try {
+      const res = await this.request<{ musonicRecaps?: { recap?: unknown } }>('getMusonicRecaps', { tz: localTimeZone() }, signal);
+      if (!res.musonicRecaps) return null;
+      return parseRecaps(res.musonicRecaps.recap ?? []);
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') throw error;
       if (error instanceof SubsonicError && (error.isUnreachable || error.isAuthError)) throw error;

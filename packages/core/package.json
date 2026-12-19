@@ -12,7 +12,8 @@
     "./playback": "./src/playback/buildQueue.ts",
     "./ids": "./src/ids/shortId.ts",
     "./connect": "./src/connect/connect.ts",
-    "./lrcred": "./src/lyrics/lrcred.ts"
+    "./lrcred": "./src/lyrics/lrcred.ts",
+    "./stats": "./src/stats/stats.ts"
   },
   "scripts": {
     "test": "vitest run",
