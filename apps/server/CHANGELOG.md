@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-19
+
+### Added
+- **Listening statistics and recaps** (#28): `getMusonicStats?period=&tz=` gives an account its own statistics for a month (`2026-12`), a year (`2026`) or all time: plays, minutes (estimated from song lengths), top artists, songs, albums and genres, favourite hours and days, decades, artists discovered, record day, song on repeat, top artist card, first song of the period, plays of the period before; top artists tell their listening days, top albums their different songs heard. A song with several genres counts a share for each (half each for two), so a song tagged six times does not weigh six plays. Days and hours are counted in the time zone the device sends (`tz`, IANA name), so a play at half past midnight lands on its own day, summer time included. `getMusonicRecaps` lists the recaps ready: each finished month of 20 plays or more, each finished year of 50 or more, and the current year from 1 December. Announced as `musonicServer` version 11.
+- **Genres of the online catalogue**: albums of the online catalogue get their genres from Deezer, asked in the background one album at a time (also for those stored before), so online plays count in their genre.
+
+### Changed
+- **The play history outlives the songs** (migration 16): a deleted song leaves its plays behind with its title, artists, album, length, year and genres, so statistics and recaps stay right. Before, its plays were deleted with it.
+- **A play keeps the time zone it was heard in**: `scrobble` takes `tz` (IANA name, one per `id` as `time`, or one for all), kept with the play for later statistics; an unknown name is dropped, the play still counts.
+- **A play reported twice counts once**: the same song by the same account within 30 seconds (the web player and the app, both ends of Musonic Connect) is counted, and sent to ListenBrainz / Last.fm, once.
+
 ## [1.12.0] - 2026-12-18
 
 ### Added

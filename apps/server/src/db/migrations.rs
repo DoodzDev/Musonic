@@ -67,6 +67,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0015_recent_plays",
         include_str!("../../migrations/0015_recent_plays.sql"),
     ),
+    (
+        "0016_durable_plays",
+        include_str!("../../migrations/0016_durable_plays.sql"),
+    ),
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -518,6 +522,108 @@ mod tests {
         assert_eq!(
             one("SELECT item_id FROM annotation WHERE item_type = 'album'"),
             "alShort0001"
+        );
+        assert_eq!(
+            count(&c, "SELECT count(*) FROM pragma_foreign_key_check"),
+            0
+        );
+    }
+
+    /// What a play keeps of a deleted song: id, title, artists, album, duration, year, genres.
+    type Snapshot = (Option<String>, String, String, String, i64, i64, String);
+
+    #[test]
+    fn durable_plays_survive_track_deletion() {
+        let db = Db::memory().unwrap();
+        let c = conn(&db);
+        c.execute_batch(
+            "INSERT INTO user(id, username, password_hash) VALUES ('u1', 'Doodz', 'x');
+             INSERT INTO artist(id, name, norm_name) VALUES ('dp', 'Daft Punk', 'daft punk'), ('pw', 'Pharrell Williams', 'pharrell williams');
+             INSERT INTO album(id, title, norm_title, artist_display, year) VALUES ('ram', 'Random Access Memories', 'ram', 'Daft Punk', 2013);
+             INSERT INTO track(id, title, norm_title, artist_display, album_id, duration_ms)
+                 VALUES ('gl', 'Get Lucky', 'get lucky', 'Daft Punk', 'ram', 369000);
+             INSERT INTO track_artist(track_id, artist_id, position) VALUES ('gl', 'pw', 1), ('gl', 'dp', 0);
+             INSERT INTO track_artist(track_id, artist_id, role) VALUES ('gl', 'pw', 'producer');
+             INSERT INTO genre(id, name) VALUES (1, 'Electro');
+             INSERT INTO track_genre(track_id, genre_id) VALUES ('gl', 1);
+             INSERT INTO scrobble(user_id, track_id, played_at, client) VALUES ('u1', 'gl', 10, 'web'), ('u1', 'gl', 20, 'app');
+             DELETE FROM track WHERE id = 'gl';",
+        )
+        .unwrap();
+        assert_eq!(count(&c, "SELECT count(*) FROM scrobble"), 2);
+        let row: Snapshot = c
+            .query_row(
+                "SELECT track_id, title, artists, album, duration_ms, year, genres FROM scrobble WHERE played_at = 10",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            row,
+            (
+                None,
+                "Get Lucky".into(),
+                "Daft Punk|Pharrell Williams".into(),
+                "Random Access Memories".into(),
+                369000,
+                2013,
+                "Electro".into()
+            )
+        );
+    }
+
+    /// id, user, track, played at, client.
+    type PlayRow = (i64, String, Option<String>, i64, Option<String>);
+
+    #[test]
+    fn migration_16_keeps_existing_plays() {
+        let mut c = Connection::open_in_memory().unwrap();
+        c.pragma_update(None, "foreign_keys", true).unwrap();
+        c.create_scalar_function(
+            "musonic_short_id",
+            1,
+            rusqlite::functions::FunctionFlags::SQLITE_UTF8,
+            |ctx| {
+                Ok(ctx
+                    .get::<Option<String>>(0)?
+                    .map(|id| shorten(&id).into_owned()))
+            },
+        )
+        .unwrap();
+        for (_, sql) in &MIGRATIONS[..15] {
+            c.execute_batch(sql).unwrap();
+        }
+        c.pragma_update(None, "user_version", 15).unwrap();
+        seed(&c);
+        c.execute_batch(
+            "INSERT INTO scrobble(id, user_id, track_id, played_at, client) VALUES (7, 'u1', 't1', 1000, 'web'), (9, 'u1', 't1', 2000, NULL);",
+        )
+        .unwrap();
+        // A play of a song gone while foreign keys were off (an old import): it must not
+        // stop the migration, it stays without its song.
+        c.pragma_update(None, "foreign_keys", false).unwrap();
+        c.execute_batch(
+            "INSERT INTO scrobble(id, user_id, track_id, played_at) VALUES (11, 'u1', 'gone', 3000);",
+        )
+        .unwrap();
+        c.pragma_update(None, "foreign_keys", true).unwrap();
+        apply(&mut c).unwrap();
+        let rows: Vec<PlayRow> = c
+            .prepare("SELECT id, user_id, track_id, played_at, client FROM scrobble ORDER BY id")
+            .unwrap()
+            .query_map([], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+            })
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(
+            rows,
+            vec![
+                (7, "u1".into(), Some("t1".into()), 1000, Some("web".into())),
+                (9, "u1".into(), Some("t1".into()), 2000, None),
+                (11, "u1".into(), None, 3000, None)
+            ]
         );
         assert_eq!(
             count(&c, "SELECT count(*) FROM pragma_foreign_key_check"),

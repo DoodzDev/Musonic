@@ -75,7 +75,7 @@ A suspended account gets error `50` with the message "This account is suspended"
 | `apiKeyAuthentication` | 1 | `apiKey` parameter, `tokenInfo` |
 | `formPost` | 1 | Parameters in a form body |
 | `indexBasedQueue` | 1 | `savePlayQueueByIndex`, `getPlayQueueByIndex` |
-| `musonicServer` | 1 to 10 | The server is Musonic Server. 2: the one-request routes `getMusonicLibrary`, `getMusonicHome`, `getMusonicHomeMore`. 3: short ids (old UUIDs still accepted). 4: podcasts (`searchPodcasts`, `savePodcastPosition`, listening positions). 5: scrobbling (`/v1/me/scrobbling`). 6: radios (`getMusonicRadio`). 7: discovery shelves (`getMusonicDiscover`). 8: an artist's top songs ranked by the server (`getMusonicTopSongs`). 9: an online song opened ahead of its turn (`getMusonicPrepare`). 10: "Recently played" kept per account (`getMusonicRecent`, `addMusonicRecent`). |
+| `musonicServer` | 1 to 11 | The server is Musonic Server. 2: the one-request routes `getMusonicLibrary`, `getMusonicHome`, `getMusonicHomeMore`. 3: short ids (old UUIDs still accepted). 4: podcasts (`searchPodcasts`, `savePodcastPosition`, listening positions). 5: scrobbling (`/v1/me/scrobbling`). 6: radios (`getMusonicRadio`). 7: discovery shelves (`getMusonicDiscover`). 8: an artist's top songs ranked by the server (`getMusonicTopSongs`). 9: an online song opened ahead of its turn (`getMusonicPrepare`). 10: "Recently played" kept per account (`getMusonicRecent`, `addMusonicRecent`). 11: listening statistics and recaps (`getMusonicStats`, `getMusonicRecaps`). |
 
 A client can check for `musonicServer` (or call [`GET /v1/info`](#server-and-sign-in)) to use Musonic's extras, and keep working with any other Subsonic server.
 
@@ -128,7 +128,7 @@ Any other endpoint answers error `0` "`<name>` is not implemented yet".
 |---|---|
 | `star`, `unstar` | `id`, `albumId`, `artistId`. An online id is added to the library first (and may be imported, see [Online catalogue](/docs/library/online-catalogue/)). |
 | `setRating` | |
-| `scrobble` | `submission=false` only marks "now playing"; otherwise each `id` (with its `time`, in ms) counts as played. |
+| `scrobble` | `submission=false` only marks "now playing"; otherwise each `id` (with its `time`, in ms) counts as played; the same song by the same account within 30 s counts once. Optional `tz` (IANA zone, one per `id` or one for all) is kept with the play (version 11). |
 | `getNowPlaying` | |
 | `savePlayQueue`, `getPlayQueue` | |
 | `savePlayQueueByIndex`, `getPlayQueueByIndex` | OpenSubsonic `indexBasedQueue`. |
@@ -187,6 +187,8 @@ Announced by the `musonicServer` extension (version 2 and later). They answer in
 | `getMusonicPrepare` | Empty answer, at once. `id`, `maxBitRate`: the song the client will most likely ask next. For an online song, the server finds it and puts its first audio on disk in the background, so `stream` with the same `maxBitRate` starts at once. Nothing for a song with a file, an episode or an account without the online catalog. |
 | `getMusonicRecent` | `musonicRecent`: `play`, what the account launched lately (album, playlist, liked songs, library, Magic Mix, artist or a song alone), newest first: `kind`, `id`, `name`, `artist`, `coverArt`, `playedAt` (milliseconds). `count`: 50 at most. The same list on every device (version 10). |
 | `addMusonicRecent` | Empty answer. `kind`, `id`, `name`, `artist`, `coverArt`, `playedAt`: a launch goes on top of that list (one entry per `kind` and `id`). A launch made offline and sent later keeps its time; an empty `name` keeps the known one. |
+| `getMusonicStats` | `musonicStats`: the account's own listening statistics. `period`: `2026-12` (a month), `2026` (a year) or `all`; `tz`: the device's IANA time zone (`Europe/Paris`), UTC when absent or unknown — days and hours are counted in it. Answers `totals` (`plays`, `minutes` estimated from song lengths, `tracks`, `artists`, `albums`, `days`), `topArtists`, `topTracks`, `topAlbums`, `topGenres` (with `share`), `hours` (24), `weekdays` (7, Monday first), `days` (a month) or `months` and `monthlyTopArtists` (a year), `decades` and `unknownYearShare`, `discoveries` (artists first heard in the period), `recordDay`, `onRepeat`, `topArtistCard`, `historyStart`, `from`, `to` (milliseconds), `soFar`, `firstTrack` (first song of the period), `previous` (`plays` of the month or year before; null for `all`); top artists carry `days`, top albums `tracks`; a song with several genres counts a share for each (version 11). |
+| `getMusonicRecaps` | `musonicRecaps`: `recap`, the recaps ready for the account, newest first: `period`, `kind` (`month` or `year`), `plays`, `soFar`. A month once it is over (20 plays or more), a year once it is over (50 or more), the current year from 1 December. `tz` as above (version 11). |
 
 ### Not implemented
 

@@ -24,7 +24,8 @@ pub fn open_subsonic_extensions() -> Reply {
             // version 8: an artist's top songs, ranked online by the server (`getMusonicTopSongs`).
             // version 9: an online song opened ahead of its turn (`getMusonicPrepare`).
             // version 10: "Recently played" kept per account (`getMusonicRecent`, `addMusonicRecent`).
-            { "name": "musonicServer", "versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+            // version 11: listening statistics and recaps (`getMusonicStats`, `getMusonicRecaps`).
+            { "name": "musonicServer", "versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
         ]),
     ))
 }

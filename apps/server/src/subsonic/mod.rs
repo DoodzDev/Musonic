@@ -19,6 +19,7 @@ mod queue;
 mod radio;
 mod recent;
 mod search;
+mod stats;
 mod system;
 mod transcoded;
 mod xml;
@@ -537,6 +538,8 @@ async fn dispatch(ctx: &Ctx, name: &str) -> Reply {
         "getMusonicPrepare" => media::musonic_prepare(ctx).await,
         "getMusonicRecent" => recent::get(ctx).await,
         "addMusonicRecent" => recent::add(ctx).await,
+        "getMusonicStats" => stats::get(ctx).await,
+        "getMusonicRecaps" => stats::recaps(ctx).await,
         "getPlaylist" => playlists::get_playlist(ctx).await,
         "createPlaylist" => playlists::create_playlist(ctx).await,
         "updatePlaylist" => playlists::update_playlist(ctx).await,

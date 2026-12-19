@@ -198,14 +198,31 @@ pub async fn set_rating(ctx: &Ctx) -> Reply {
     Ok(Default::default())
 }
 
-/// Counts one play of `track` at `at` for the track, its album and its artists.
+/// Two plays of the same song by the same account closer than this (seconds) are one play
+/// reported twice: the web player and the app, or both ends of Musonic Connect.
+const SAME_PLAY: i64 = 30;
+
+/// Counts one play of `track` at `at` for the track, its album and its artists. False when
+/// it is the same play reported again, then counted nowhere. `tz`: the device's zone, kept
+/// so a later version can tell the local hour of a play heard while travelling.
 fn count_play(
     tx: &Transaction,
     user: &str,
     track: &str,
     at: i64,
     client: Option<&str>,
-) -> rusqlite::Result<()> {
+    tz: Option<&str>,
+) -> rusqlite::Result<bool> {
+    let again = tx
+        .prepare_cached(
+            "SELECT 1 FROM scrobble WHERE user_id = ?1 AND track_id = ?2
+                AND played_at > ?3 - ?4 AND played_at < ?3 + ?4 LIMIT 1",
+        )?
+        .query_row(params![user, track, at, SAME_PLAY], |_| Ok(()))
+        .optional()?;
+    if again.is_some() {
+        return Ok(false);
+    }
     const UPSERT: &str = "ON CONFLICT(user_id, item_type, item_id) DO UPDATE SET
         play_count = play_count + 1,
         last_played_at = max(coalesce(last_played_at, 0), excluded.last_played_at)";
@@ -229,10 +246,11 @@ fn count_play(
     ))?
     .execute(params![user, track, at])?;
     tx.prepare_cached(
-        "INSERT INTO scrobble(user_id, track_id, played_at, client) VALUES (?1, ?2, ?3, ?4)",
+        "INSERT INTO scrobble(user_id, track_id, played_at, client, tz)
+         VALUES (?1, ?2, ?3, ?4, ?5)",
     )?
-    .execute(params![user, track, at, client])?;
-    Ok(())
+    .execute(params![user, track, at, client, tz])?;
+    Ok(true)
 }
 
 /// `scrobble`: `submission=false` says what is playing now, otherwise each `id` (with its
@@ -256,6 +274,14 @@ pub async fn scrobble(ctx: &Ctx) -> Reply {
         .map(|t| t.parse::<i64>().ok().map(|ms| ms / 1000))
         .collect();
     let client = ctx.params.get("c").unwrap_or_default().to_owned();
+    // One `tz` per play, as `time` (plays kept offline may come from several zones), or one
+    // for all. Only a zone the server knows is kept: the play counts without it otherwise.
+    let zones: Vec<Option<String>> = ctx
+        .params
+        .all("tz")
+        .into_iter()
+        .map(|z| (z.len() <= 64 && jiff::tz::TimeZone::get(z).is_ok()).then(|| z.to_owned()))
+        .collect();
     let user = ctx.user.id.clone();
 
     if ctx.params.get("submission") == Some("false") {
@@ -299,15 +325,21 @@ pub async fn scrobble(ctx: &Ctx) -> Reply {
                     return Ok(Some(id.clone()));
                 }
                 let at = times.get(i).copied().flatten().unwrap_or_else(now);
-                count_play(
+                let counted = count_play(
                     &tx,
                     &user,
                     id,
                     at,
                     Some(&client).filter(|c| !c.is_empty()).map(|c| c.as_str()),
+                    zones
+                        .get(i)
+                        .or(zones.first().filter(|_| zones.len() == 1))
+                        .and_then(Option::as_deref),
                 )?;
                 // Also to the account's ListenBrainz / Last.fm, sent in the background.
-                crate::scrobbling::enqueue(&tx, &user, id, at)?;
+                if counted {
+                    crate::scrobbling::enqueue(&tx, &user, id, at)?;
+                }
             }
             tx.commit()?;
             Ok(None)
