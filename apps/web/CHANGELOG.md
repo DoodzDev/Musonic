@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-19
+
+### Added
+- **Statistics, in beta** (#28, with Musonic Server 1.13 or later), in the profile menu: what you listened to this month, this year or since the start, moving back month by month or year by year. Minutes (with the hours) and plays, top artists, songs, albums and genres, the hours you listen, decades, artists you discovered. Days and hours follow your time zone. Only you see your statistics.
+- **Your recap, told in cards** (#28, with Musonic Server 1.13 or later), as in the app: a banner on Home announces the latest recap (older ones stay in Statistics); each card goes on by itself after about 5 seconds (longer for lists); click right or press → to go on, left or ← to go back, hold the click or press Space to pause, Escape to close. Also from the Statistics page. Each card can be shared as an image (1080 × 1920): the share sheet on phones, a download elsewhere.
+
 ## [1.9.0] - 2026-12-18
 
 ### Fixed

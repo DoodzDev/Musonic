@@ -5,11 +5,12 @@
  *   out. Sits at the top right of the page; the menu opens below it, always
  *   inside the window. Closes on Escape or a click outside.
  * @author DoodzProg
- * @version 0.3.2
+ * @version 0.4.0
  * @license CC-BY-NC-4.0
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useApp } from '../context/AppContext.tsx';
 import { tr } from '../i18n/index.ts';
 import { SettingsDialog } from './SettingsDialog.tsx';
@@ -18,6 +19,7 @@ import { CloseIcon } from './icons/CloseIcon.tsx';
 import { ChevronDownIcon } from './icons/ChevronDownIcon.tsx';
 import { GearIcon } from './icons/GearIcon.tsx';
 import { useIsPhone } from '../hooks/useIsPhone.ts';
+import { refreshRecaps, useAccountRecaps } from '../lib/recaps.ts';
 
 const Chevron = () => <span className="chevron-right"><ChevronDownIcon size={16} /></span>;
 
@@ -81,7 +83,9 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
 }
 
 export function ProfileMenu() {
-  const { session, logout, accounts, switchAccount, addAccount } = useApp();
+  const { session, logout, accounts, switchAccount, addAccount, client } = useApp();
+  const navigate = useNavigate();
+  const { account, available: statsAvailable } = useAccountRecaps();
   // Phone: a small avatar and the settings gear side by side, top left, as in the app.
   const phone = useIsPhone();
   const [open, setOpen] = useState(false);
@@ -97,6 +101,11 @@ export function ProfileMenu() {
     if (box) setPos({ left: Math.max(8, Math.min(box.left, window.innerWidth - MENU_WIDTH - 8)), top: box.bottom + 8 });
     setOpen(!open);
   }
+
+  // Whether this server offers statistics, and the recaps ready.
+  useEffect(() => {
+    if (open) void refreshRecaps(client, account);
+  }, [open, client, account]);
 
   useEffect(() => {
     if (!open) return;
@@ -175,6 +184,19 @@ export function ProfileMenu() {
           </div>
 
           <div className="menu-group">
+            {statsAvailable && (
+              <button
+                type="button"
+                className="menu-row"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  navigate('/stats');
+                }}>
+                <span>{tr.stats.title}</span>
+                <Chevron />
+              </button>
+            )}
             <button
               type="button"
               className="menu-row"

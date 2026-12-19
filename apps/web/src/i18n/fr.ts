@@ -3,7 +3,7 @@
  * @description French strings of the web client (source of truth: en.ts
  *   must have the same shape). Pick the active language through i18n/index.ts.
  * @author DoodzProg
- * @version 0.8.4
+ * @version 0.9.0
  * @license CC-BY-NC-4.0
  */
 
@@ -577,5 +577,39 @@ export const fr = {
       noLinks: 'Aucun lien de titre Spotify dans le texte collé.',
       generic: 'L’action n’a pas abouti. Vérifiez la connexion au serveur.',
     },
+  },
+  stats: {
+    title: 'Statistiques',
+    beta: 'Bêta : les chiffres et les récaps peuvent encore évoluer.',
+    month: 'Mois',
+    year: 'Année',
+    all: 'Toujours',
+    previous: 'Période précédente',
+    next: 'Période suivante',
+    minutes: 'minutes (environ)',
+    plays: 'écoutes',
+    artists: 'artistes',
+    topArtists: 'Artistes les plus écoutés',
+    topTracks: 'Titres les plus écoutés',
+    topAlbums: 'Albums les plus écoutés',
+    genres: 'Styles',
+    hours: 'Vos heures d’écoute',
+    decades: 'Décennies',
+    discoveries: 'Découvertes',
+    playsCount: (n: number) => `${n.toLocaleString('fr-FR')} écoute${n > 1 ? 's' : ''}`,
+    moment: {
+      morning: 'Plutôt le matin',
+      afternoon: 'Plutôt l’après-midi',
+      evening: 'Plutôt le soir',
+      night: 'Plutôt la nuit',
+    },
+    discovered: (n: number) => `${n} nouvel${n > 1 ? 's' : ''} artiste${n > 1 ? 's' : ''}`,
+    since: (date: string) => `Statistiques depuis le ${date}`,
+    empty: 'Pas encore d’écoutes sur cette période',
+    emptyHint: 'Un titre compte une fois écouté à moitié, ou 4 minutes.',
+    seeRecap: 'Voir le récap',
+    unknownYears: (pct: number) => `${pct} % des écoutes sans année connue`,
+    error: 'Impossible de charger les statistiques.',
+    retry: 'Réessayer',
   },
 };
