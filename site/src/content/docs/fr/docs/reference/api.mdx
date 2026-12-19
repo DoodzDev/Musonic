@@ -75,7 +75,7 @@ Un compte suspendu reçoit l'erreur `50` avec le message « This account is susp
 | `apiKeyAuthentication` | 1 | Paramètre `apiKey`, `tokenInfo` |
 | `formPost` | 1 | Paramètres dans un corps de formulaire |
 | `indexBasedQueue` | 1 | `savePlayQueueByIndex`, `getPlayQueueByIndex` |
-| `musonicServer` | 1 à 10 | Le serveur est Musonic Server. 2 : les routes en une requête `getMusonicLibrary`, `getMusonicHome`, `getMusonicHomeMore`. 3 : identifiants courts (les anciens UUID restent acceptés). 4 : podcasts (`searchPodcasts`, `savePodcastPosition`, positions d'écoute). 5 : scrobbling (`/v1/me/scrobbling`). 6 : radios (`getMusonicRadio`). 7 : étagères de découverte (`getMusonicDiscover`). 8 : titres phares d'un artiste classés par le serveur (`getMusonicTopSongs`). 9 : un titre en ligne ouvert avant son tour (`getMusonicPrepare`). 10 : « Écoutés récemment » gardé par compte (`getMusonicRecent`, `addMusonicRecent`). |
+| `musonicServer` | 1 à 11 | Le serveur est Musonic Server. 2 : les routes en une requête `getMusonicLibrary`, `getMusonicHome`, `getMusonicHomeMore`. 3 : identifiants courts (les anciens UUID restent acceptés). 4 : podcasts (`searchPodcasts`, `savePodcastPosition`, positions d'écoute). 5 : scrobbling (`/v1/me/scrobbling`). 6 : radios (`getMusonicRadio`). 7 : étagères de découverte (`getMusonicDiscover`). 8 : titres phares d'un artiste classés par le serveur (`getMusonicTopSongs`). 9 : un titre en ligne ouvert avant son tour (`getMusonicPrepare`). 10 : « Écoutés récemment » gardé par compte (`getMusonicRecent`, `addMusonicRecent`). 11 : statistiques d'écoute et récaps (`getMusonicStats`, `getMusonicRecaps`). |
 
 Un client peut tester la présence de `musonicServer` (ou appeler [`GET /v1/info`](#serveur-et-connexion)) pour profiter des fonctions propres à Musonic, tout en restant compatible avec n'importe quel autre serveur Subsonic.
 
@@ -128,7 +128,7 @@ Toute autre route répond l'erreur `0` « `<nom>` is not implemented yet ».
 |---|---|
 | `star`, `unstar` | `id`, `albumId`, `artistId`. Un identifiant en ligne est d'abord ajouté à la bibliothèque (et peut être importé, voir [Catalogue en ligne](/fr/docs/library/online-catalogue/)). |
 | `setRating` | |
-| `scrobble` | `submission=false` indique seulement « en cours de lecture » ; sinon chaque `id` (avec son `time`, en ms) compte comme écouté. |
+| `scrobble` | `submission=false` indique seulement « en cours de lecture » ; sinon chaque `id` (avec son `time`, en ms) compte comme écouté ; le même titre par le même compte à moins de 30 s ne compte qu'une fois. `tz` facultatif (fuseau IANA, un par `id` ou un pour tous) est gardé avec l'écoute (version 11). |
 | `getNowPlaying` | |
 | `savePlayQueue`, `getPlayQueue` | |
 | `savePlayQueueByIndex`, `getPlayQueueByIndex` | OpenSubsonic `indexBasedQueue`. |
@@ -187,6 +187,8 @@ Annoncées par l'extension `musonicServer` (version 2 et suivantes). Elles répo
 | `getMusonicPrepare` | Réponse vide, immédiate. `id`, `maxBitRate` : le titre que le client demandera sans doute ensuite. Pour un titre en ligne, le serveur le trouve et écrit son début sur le disque en arrière-plan, pour que `stream` avec le même `maxBitRate` démarre aussitôt. Rien pour un titre avec un fichier, un épisode ou un compte sans le catalogue en ligne. |
 | `getMusonicRecent` | `musonicRecent` : `play`, ce que le compte a lancé récemment (album, playlist, titres likés, bibliothèque, Mix Magique, artiste ou titre seul), du plus récent au plus ancien : `kind`, `id`, `name`, `artist`, `coverArt`, `playedAt` (millisecondes). `count` : 50 au plus. La même liste sur chaque appareil (version 10). |
 | `addMusonicRecent` | Réponse vide. `kind`, `id`, `name`, `artist`, `coverArt`, `playedAt` : un lancement passe en tête de cette liste (une entrée par `kind` et `id`). Un lancement fait hors ligne et envoyé plus tard garde son heure ; un `name` vide garde le nom connu. |
+| `getMusonicStats` | `musonicStats` : les statistiques d'écoute du compte, et de lui seul. `period` : `2026-12` (un mois), `2026` (une année) ou `all` ; `tz` : le fuseau IANA de l'appareil (`Europe/Paris`), UTC s'il manque ou est inconnu — jours et heures y sont comptés. Renvoie `totals` (`plays`, `minutes` estimées d'après la durée des titres, `tracks`, `artists`, `albums`, `days`), `topArtists`, `topTracks`, `topAlbums`, `topGenres` (avec `share`), `hours` (24), `weekdays` (7, lundi d'abord), `days` (un mois) ou `months` et `monthlyTopArtists` (une année), `decades` et `unknownYearShare`, `discoveries` (artistes écoutés pour la première fois dans la période), `recordDay`, `onRepeat`, `topArtistCard`, `historyStart`, `from`, `to` (millisecondes), `soFar`, `firstTrack` (premier titre de la période), `previous` (`plays` du mois ou de l'année d'avant ; null pour `all`) ; les artistes du top portent `days`, les albums `tracks` ; un titre à plusieurs genres compte une part pour chacun (version 11). |
+| `getMusonicRecaps` | `musonicRecaps` : `recap`, les récaps prêts pour le compte, du plus récent au plus ancien : `period`, `kind` (`month` ou `year`), `plays`, `soFar`. Un mois une fois terminé (20 écoutes ou plus), une année une fois terminée (50 ou plus), l'année en cours dès le 1er décembre. `tz` comme ci-dessus (version 11). |
 
 ### Non implémenté
 

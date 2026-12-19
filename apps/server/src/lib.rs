@@ -26,6 +26,7 @@ pub mod remote;
 pub mod scrobbling;
 pub mod server;
 pub mod settings;
+pub mod stats;
 pub mod stream;
 pub mod subsonic;
 pub mod users;
@@ -618,6 +619,10 @@ pub async fn run(mut config: Config, mut ext: Extensions) -> Result<()> {
         });
     }
     playlist_import::PlaylistImports::start(state.clone());
+    // Genres of online albums, for the listening statistics (ADR-038).
+    if let Some(dz) = state.online.clone() {
+        online::genres::start(state.db.clone(), dz);
+    }
     // Followed podcasts: their feeds read every hour (an unchanged feed answers « 304 »).
     let podcasts = state.podcasts.clone();
     tokio::spawn(async move {

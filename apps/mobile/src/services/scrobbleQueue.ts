@@ -8,15 +8,17 @@
  *   back, at start). At most 500 plays are kept per account (oldest dropped);
  *   a queue is only ever sent with its own account's credentials.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
 import {storage} from '../store/storage';
 import {useSettingsStore} from '../store/settingsStore';
 import {SubsonicError, subsonicGet} from '../api/client';
+import {localTimeZone} from '@musonic/core/stats';
 
 /** One play: the track id and when it was made (ms since epoch). */
-export type QueuedPlay = {id: string; time: number};
+/** `tz`: the phone's zone when heard (ADR-038); absent for plays saved before 2.10. */
+export type QueuedPlay = {id: string; time: number; tz?: string};
 
 /** Sends plays to the server; rejects when they were not recorded. */
 export type SendPlays = (plays: QueuedPlay[]) => Promise<void>;
@@ -119,6 +121,8 @@ const sendToServer: SendPlays = async plays => {
   await subsonicGet('scrobble.view', {
     id: plays.map(p => p.id),
     time: plays.map(p => p.time),
+    // One per play, '' when unknown: the server pairs them with `id` and `time` by position.
+    tz: plays.map(p => p.tz ?? ''),
     submission: true,
   });
 };
@@ -136,6 +140,6 @@ export function flushActivePlays(): Promise<void> {
 export function recordPlay(id: string, time = Date.now()): void {
   const account = activeAccount();
   if (!account) return;
-  enqueuePlay(account, {id, time});
+  enqueuePlay(account, {id, time, tz: localTimeZone()});
   flushActivePlays();
 }

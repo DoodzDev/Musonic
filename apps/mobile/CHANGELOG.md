@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-19
+
+### Added
+- **Statistics, in beta** (#28, with Musonic Server 1.13 or later), in the profile sheet: what you listened to this month, this year or since the start, moving back month by month or year by year. Minutes (with the hours) and plays, top artists, songs, albums and genres, the hours you listen, decades, artists you discovered. Days and hours follow the phone's time zone. Only you see your statistics. An artist or album opened from Statistics comes back to it.
+- **Your recap, told in cards** (#28, with Musonic Server 1.13 or later): at the end of each month (from 20 plays) and of each year (from 50 plays), and in December for the year so far, a banner on Home announces your latest recap (older ones stay in Statistics) and opens it: one card at a time, as stories: each card goes on by itself after about 5 seconds (longer for lists), tap right to go on, left to go back, hold to pause, swipe down to close; with TalkBack on, cards wait for you. The year: the first song you heard, your figures, genres, your top artist, top 5 artists, songs and albums, the year month by month, your rhythm, decades, discoveries, and a summary. A month: figures, artist and song of the month, genres, discoveries, rhythm and the change from last month. Cards with too little to say are left out. Minutes are an estimate (the length of the songs heard). Also from the Statistics screen. Each card can be shared as an image (1080 × 1920, the size of stories) through Android's share sheet.
+
 ## [2.9.0] - 2026-12-18
 
 ### Fixed

@@ -2,7 +2,7 @@
  * @file HomePage.tsx
  * @description Personalized home: quick access tiles and rotating shelves (see RMP-002 § 2).
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.2.0
  * @license CC-BY-NC-4.0
  */
 
@@ -15,6 +15,7 @@ import { PageStatus } from '../components/CollectionHeader.tsx';
 import { Shelf } from '../components/Shelf.tsx';
 import { useHomeFeed } from '../hooks/useHomeFeed.ts';
 import { tr } from '../i18n/index.ts';
+import { RecapBanner } from '../components/RecapBanner.tsx';
 import { useApp } from '../context/AppContext.tsx';
 import { recentCard, useRecentPlays } from '../lib/recentPlays.ts';
 
@@ -114,6 +115,8 @@ export function HomePage() {
           ))}
         </nav>
       </header>
+
+      <RecapBanner />
 
       {empty && <p className="muted">{t.empty}</p>}
 

@@ -5,7 +5,7 @@
  *   (tabs and mini player) replaces the sidebar, the side panel and the player bar. Logging out revokes the
  *   device key; an account the server refuses goes back to the login form, which says why.
  * @author DoodzProg
- * @version 0.7.0
+ * @version 0.8.0
  * @license CC-BY-NC-4.0
  */
 
@@ -38,6 +38,8 @@ import { clearSession, loadSession, saveSession, transportBaseUrl, transportSess
 import { AlbumPage } from './pages/AlbumPage.tsx';
 import { ArtistPage } from './pages/ArtistPage.tsx';
 import { PodcastPage } from './pages/PodcastPage.tsx';
+import { StatsPage } from './pages/StatsPage.tsx';
+import { RecapPage } from './pages/RecapPage.tsx';
 import { HomePage } from './pages/HomePage.tsx';
 import { GenrePage } from './pages/GenrePage.tsx';
 import { LibraryPage } from './pages/LibraryPage.tsx';
@@ -137,6 +139,8 @@ function Shell() {
                 <Route path="/album/:id" element={<AlbumPage />} />
                 <Route path="/artist/:id" element={<ArtistPage />} />
                 <Route path="/podcast/:id" element={<PodcastPage />} />
+                <Route path="/stats" element={<StatsPage />} />
+                <Route path="/recap/:period" element={<RecapPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>

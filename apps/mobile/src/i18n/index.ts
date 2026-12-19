@@ -5,7 +5,7 @@
  *   Language selection is driven by settingsStore.locale; `system` follows
  *   the phone's language (French, else English).
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.2.0
  * @license CC-BY-NC-4.0
  */
 import {t as fr} from './fr';
@@ -31,6 +31,11 @@ const PHONE_LOCALE: Locale = (() => {
 /** The language actually used for a stored choice. */
 export function resolveLocale(pref: LocalePref): Locale {
   return pref === 'system' ? PHONE_LOCALE : pref;
+}
+
+/** The language in use: for dates and numbers drawn outside the strings. */
+export function useLocale(): Locale {
+  return resolveLocale(useSettingsStore(s => s.locale));
 }
 
 export function useT(): Dict {

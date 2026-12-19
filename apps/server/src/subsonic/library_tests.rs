@@ -3716,3 +3716,349 @@ async fn recently_played_keeps_the_latest_fifty() {
     assert_eq!(plays[0]["id"], "s55");
     assert_eq!(plays[49]["id"], "s6");
 }
+
+#[tokio::test]
+async fn a_play_sent_twice_within_30_s_counts_once() {
+    let lib = library("musonic-play-twice").await;
+    let id = lib.song_id("Get Lucky").await;
+    let plays = || async {
+        lib.get(&format!("getSong?id={id}")).await["song"]["playCount"]
+            .as_i64()
+            .unwrap()
+    };
+    lib.get(&format!("scrobble?id={id}&time=1000000&c=web"))
+        .await;
+    // The same play sent again by another device (web player and app, Musonic Connect).
+    lib.get(&format!("scrobble?id={id}&time=1010000&c=app"))
+        .await;
+    assert_eq!(plays().await, 1);
+    lib.get(&format!("scrobble?id={id}&time=1040000&c=web"))
+        .await;
+    assert_eq!(plays().await, 2);
+    let kept: i64 = lib
+        .st
+        .db
+        .lock()
+        .query_row("SELECT count(*) FROM scrobble", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(kept, 2);
+}
+
+#[tokio::test]
+async fn a_play_keeps_the_zone_it_was_heard_in() {
+    let lib = library("musonic-play-zone").await;
+    let id = lib.song_id("Get Lucky").await;
+    lib.get(&format!("scrobble?id={id}&time=1000000&tz=Asia/Tokyo"))
+        .await;
+    // Not a zone: not kept (the play still counts).
+    lib.get(&format!("scrobble?id={id}&time=1100000&tz=Mars/Olympus"))
+        .await;
+    // Plays kept offline, sent together: one zone each.
+    lib.get(&format!(
+        "scrobble?id={id}&time=1200000&tz=Europe/Paris&id={id}&time=1300000&tz=America/Montreal"
+    ))
+    .await;
+    let zones: Vec<Option<String>> = lib
+        .st
+        .db
+        .lock()
+        .prepare("SELECT tz FROM scrobble ORDER BY played_at")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    let zone = |z: &str| Some(z.to_owned());
+    assert_eq!(
+        zones,
+        vec![
+            zone("Asia/Tokyo"),
+            None,
+            zone("Europe/Paris"),
+            zone("America/Montreal")
+        ]
+    );
+}
+
+#[tokio::test]
+async fn stats_tell_the_plays_of_the_period_before() {
+    let lib = library("musonic-stats-before").await;
+    let hop = lib.song_id("Hoppípolla").await;
+    add_plays(
+        &lib,
+        "Doodz",
+        &hop,
+        &[
+            "2026-10-10T12:00:00Z",
+            "2026-10-11T12:00:00Z",
+            "2026-11-03T12:00:00Z",
+        ],
+    );
+    let s = lib
+        .get(&format!(
+            "getMusonicStats?period=2026-11&tz=Europe/Paris&{DEC_19}"
+        ))
+        .await["musonicStats"]
+        .clone();
+    assert_eq!(s["previous"]["plays"], 2);
+    let s = lib
+        .get(&format!("getMusonicStats?period=2026&{DEC_19}"))
+        .await["musonicStats"]
+        .clone();
+    assert_eq!(s["previous"]["plays"], 0);
+    let s = lib
+        .get(&format!("getMusonicStats?period=all&{DEC_19}"))
+        .await["musonicStats"]
+        .clone();
+    assert!(s["previous"].is_null());
+}
+
+/// Plays of `user` for the song `track`, at each UTC time given.
+fn add_plays(lib: &Lib, user: &str, track: &str, times: &[&str]) {
+    let db = lib.st.db.lock();
+    for t in times {
+        let at = t.parse::<jiff::Timestamp>().unwrap().as_second();
+        db.execute(
+            "INSERT INTO scrobble(user_id, track_id, played_at)
+             SELECT id, ?2, ?3 FROM user WHERE username = ?1",
+            rusqlite::params![user, track, at],
+        )
+        .unwrap();
+    }
+}
+
+/// 2026-12-19 12:00 UTC, in milliseconds.
+const DEC_19: &str = "now=1797681600000";
+
+#[tokio::test]
+async fn stats_count_the_plays_of_the_account_only() {
+    let lib = library("musonic-stats").await;
+    let lucky = lib.song_id("Get Lucky").await;
+    let hop = lib.song_id("Hoppípolla").await;
+    add_plays(
+        &lib,
+        "Doodz",
+        &lucky,
+        &["2026-05-01T10:00:00Z", "2026-05-02T10:00:00Z"],
+    );
+    add_plays(&lib, "Doodz", &hop, &["2026-06-01T10:00:00Z"]);
+    lib.st
+        .users
+        .create("Alice", "battery staple", false)
+        .await
+        .unwrap();
+    add_plays(&lib, "Alice", &hop, &["2026-06-01T10:00:00Z"]);
+
+    let s = lib
+        .get(&format!(
+            "getMusonicStats?period=2026&tz=Europe/Paris&{DEC_19}"
+        ))
+        .await["musonicStats"]
+        .clone();
+    assert_eq!(s["period"], "2026");
+    assert_eq!(s["tz"], "Europe/Paris");
+    assert_eq!(s["soFar"], true);
+    assert_eq!(s["totals"]["plays"], 3);
+    assert_eq!(s["topTracks"][0]["title"], "Get Lucky");
+    assert_eq!(s["topTracks"][0]["plays"], 2);
+    assert_eq!(s["topTracks"][0]["id"], lucky.as_str());
+    assert!(
+        s["topArtists"][0]["name"]
+            .as_str()
+            .unwrap()
+            .starts_with("Daft Punk")
+    );
+    assert_eq!(s["topGenres"][0]["name"], "Electro");
+    assert_eq!(
+        s["historyStart"],
+        "2026-05-01T10:00:00Z"
+            .parse::<jiff::Timestamp>()
+            .unwrap()
+            .as_millisecond()
+    );
+
+    let (_, _, body) = lib
+        .raw(
+            &format!("getMusonicStats?period=2026&{DEC_19}&u=Alice&p=battery%20staple&f=json"),
+            None,
+        )
+        .await;
+    let v: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(v["subsonic-response"]["musonicStats"]["totals"]["plays"], 1);
+}
+
+#[tokio::test]
+async fn stats_follow_the_zone_sent() {
+    let lib = library("musonic-stats-zone").await;
+    let hop = lib.song_id("Hoppípolla").await;
+    add_plays(&lib, "Doodz", &hop, &["2026-11-30T23:30:00Z"]);
+    let lib = &lib;
+    let plays = |q: String| async move {
+        lib.get(&q).await["musonicStats"]["totals"]["plays"]
+            .as_i64()
+            .unwrap()
+    };
+    assert_eq!(
+        plays(format!(
+            "getMusonicStats?period=2026-12&tz=Europe/Paris&{DEC_19}"
+        ))
+        .await,
+        1
+    );
+    assert_eq!(
+        plays(format!("getMusonicStats?period=2026-12&{DEC_19}")).await,
+        0
+    );
+    assert_eq!(
+        plays(format!(
+            "getMusonicStats?period=2026-11&tz=Mars/Olympus&{DEC_19}"
+        ))
+        .await,
+        1
+    );
+}
+
+#[tokio::test]
+async fn stats_reject_a_bad_period() {
+    let lib = library("musonic-stats-bad").await;
+    let (_, _, body) = lib
+        .raw(&format!("getMusonicStats?period=2026-13&{AUTH}"), None)
+        .await;
+    let v: Value = serde_json::from_slice(&body).unwrap();
+    assert_eq!(v["subsonic-response"]["status"], "failed");
+    assert_eq!(
+        v["subsonic-response"]["error"]["message"],
+        "period must be YYYY-MM, YYYY or all"
+    );
+    assert_eq!(lib.error("getMusonicStats?").await, 0);
+}
+
+#[tokio::test]
+async fn an_empty_account_gets_an_empty_answer() {
+    let lib = library("musonic-stats-empty").await;
+    let s = lib.get("getMusonicStats?period=all").await["musonicStats"].clone();
+    assert_eq!(s["totals"]["plays"], 0);
+    assert_eq!(s["topArtists"], serde_json::json!([]));
+    assert!(s["historyStart"].is_null());
+    assert!(s["topArtistCard"].is_null());
+    assert_eq!(
+        lib.get("getMusonicRecaps?").await["musonicRecaps"]["recap"],
+        serde_json::json!([])
+    );
+}
+
+#[tokio::test]
+async fn recaps_list_finished_months_over_the_threshold() {
+    let lib = library("musonic-recaps").await;
+    let hop = lib.song_id("Hoppípolla").await;
+    let november: Vec<String> = (1..=20)
+        .map(|d| format!("2026-11-{d:02}T12:00:00Z"))
+        .collect();
+    let october: Vec<String> = (1..=5)
+        .map(|d| format!("2026-10-{d:02}T12:00:00Z"))
+        .collect();
+    let earlier: Vec<String> = (0..30)
+        .map(|i| format!("2026-0{}-{:02}T12:00:00Z", 1 + i / 28, 1 + i % 28))
+        .collect();
+    for set in [&november, &october, &earlier] {
+        add_plays(
+            &lib,
+            "Doodz",
+            &hop,
+            &set.iter().map(String::as_str).collect::<Vec<_>>(),
+        );
+    }
+    let lib = &lib;
+    let recaps = |now: &'static str| async move {
+        lib.get(&format!("getMusonicRecaps?tz=Europe/Paris&now={now}"))
+            .await["musonicRecaps"]["recap"]
+            .clone()
+    };
+    // 19 December: the year so far (55 plays, over 50), November (20); October and
+    // February have too few.
+    let r = recaps("1797681600000").await;
+    assert_eq!(
+        r,
+        serde_json::json!([
+            { "period": "2026", "kind": "year", "plays": 55, "soFar": true },
+            { "period": "2026-11", "kind": "month", "plays": 20, "soFar": false },
+            { "period": "2026-01", "kind": "month", "plays": 28, "soFar": false }
+        ])
+    );
+    // 15 November: November is not over, the year is not offered yet.
+    let r = recaps("1794744000000").await;
+    assert_eq!(r[0]["period"], "2026-01");
+}
+
+#[tokio::test]
+async fn a_deleted_song_stays_in_the_stats() {
+    let lib = library("musonic-stats-deleted").await;
+    let lucky = lib.song_id("Get Lucky").await;
+    add_plays(&lib, "Doodz", &lucky, &["2026-05-01T10:00:00Z"]);
+    lib.st
+        .db
+        .lock()
+        .execute("DELETE FROM track WHERE id = ?1", [&lucky])
+        .unwrap();
+    let s = lib
+        .get(&format!("getMusonicStats?period=2026&{DEC_19}"))
+        .await["musonicStats"]
+        .clone();
+    assert_eq!(s["topTracks"][0]["title"], "Get Lucky");
+    assert!(s["topTracks"][0].get("id").is_none());
+    assert!(
+        s["topArtists"][0]["name"]
+            .as_str()
+            .unwrap()
+            .starts_with("Daft Punk")
+    );
+    assert_eq!(s["topGenres"][0]["name"], "Electro");
+}
+
+/// A busy year: 20 000 plays. Run with `cargo test --release -- --ignored stats_of_a_busy_year`.
+#[tokio::test]
+#[ignore]
+async fn stats_of_a_busy_year_are_fast() {
+    let lib = library("musonic-stats-busy").await;
+    let songs = [
+        lib.song_id("Get Lucky").await,
+        lib.song_id("Hoppípolla").await,
+        lib.song_id("Takk").await,
+    ];
+    {
+        let mut db = lib.st.db.lock();
+        let tx = db.transaction().unwrap();
+        let start = "2026-01-01T00:00:00Z"
+            .parse::<jiff::Timestamp>()
+            .unwrap()
+            .as_second();
+        for i in 0..20_000i64 {
+            tx.execute(
+                "INSERT INTO scrobble(user_id, track_id, played_at)
+                 SELECT id, ?1, ?2 FROM user WHERE username = 'Doodz'",
+                rusqlite::params![songs[(i % 3) as usize], start + i * 1500],
+            )
+            .unwrap();
+        }
+        tx.commit().unwrap();
+    }
+    for period in ["2026", "all", "2026-06"] {
+        let t = std::time::Instant::now();
+        let s = lib
+            .get(&format!(
+                "getMusonicStats?period={period}&tz=Europe/Paris&{DEC_19}"
+            ))
+            .await;
+        let took = t.elapsed();
+        eprintln!("getMusonicStats?period={period}: {took:?}");
+        assert!(s["musonicStats"]["totals"]["plays"].as_i64().unwrap() > 0);
+        assert!(
+            took < std::time::Duration::from_millis(300),
+            "{period}: {took:?}"
+        );
+    }
+    let t = std::time::Instant::now();
+    lib.get(&format!("getMusonicRecaps?tz=Europe/Paris&{DEC_19}"))
+        .await;
+    eprintln!("getMusonicRecaps: {:?}", t.elapsed());
+}

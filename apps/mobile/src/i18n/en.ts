@@ -3,7 +3,7 @@
  * @description English UI strings. Mirrors the structure of fr.ts exactly.
  *   Swap the active locale in i18n/index.ts to enable English.
  * @author DoodzProg
- * @version 1.7.1
+ * @version 1.8.0
  * @license CC-BY-NC-4.0
  */
 export const en = {
@@ -827,6 +827,42 @@ export const en = {
       const length = h > 0 ? `${h} h ${String(min % 60).padStart(2, '0')}` : `${min} minute${min !== 1 ? 's' : ''}`;
       return `${n} song${n !== 1 ? 's' : ''}, ${length}`;
     },
+  },
+
+  // ─── Listening statistics (ADR-038) ────────────────────────────────────────
+  stats: {
+    title: 'Statistics',
+    beta: 'Beta: the figures and recaps may still change.',
+    month: 'Month',
+    year: 'Year',
+    all: 'All time',
+    previous: 'Previous period',
+    next: 'Next period',
+    minutes: 'minutes (about)',
+    plays: 'plays',
+    artists: 'artists',
+    topArtists: 'Top artists',
+    topTracks: 'Top songs',
+    topAlbums: 'Top albums',
+    genres: 'Genres',
+    hours: 'When you listen',
+    decades: 'Decades',
+    discoveries: 'Discoveries',
+    playsCount: (n: number) => `${n.toLocaleString('en-US')} play${n !== 1 ? 's' : ''}`,
+    moment: {
+      morning: 'Mostly in the morning',
+      afternoon: 'Mostly in the afternoon',
+      evening: 'Mostly in the evening',
+      night: 'Mostly at night',
+    },
+    discovered: (n: number) => `${n} new artist${n !== 1 ? 's' : ''}`,
+    since: (date: string) => `Statistics since ${date}`,
+    empty: 'No plays in this period yet',
+    emptyHint: 'A song counts once half of it, or 4 minutes, has played.',
+    seeRecap: 'See the recap',
+    unknownYears: (pct: number) => `${pct}% of plays without a known year`,
+    error: 'Could not load the statistics',
+    retry: 'Try again',
   },
 
 };

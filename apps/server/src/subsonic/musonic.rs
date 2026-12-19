@@ -13,6 +13,8 @@
 //! | `getMusonicPrepare?id=&maxBitRate=` | empty: the server opens an online song ahead of its turn (its providers, then its first audio on disk), so `stream` with the same `maxBitRate` starts it at once. A hint, answered at once; nothing for a song with a file. Clients call it for the next song of their queue. |
 //! | `getMusonicRecent?count=` | `musonicRecent`: `play`, the account's "Recently played" (what was launched: album, playlist, liked songs, library, Magic Mix, artist or song), newest first (see [`super::recent`]) |
 //! | `addMusonicRecent?kind=&id=&name=&artist=&coverArt=&playedAt=` | empty: a launch goes on top of that list |
+//! | `getMusonicStats?period=&tz=` | `musonicStats`: the account's listening statistics for a month, a year or all time, counted in the device's time zone (see [`super::stats`]) |
+//! | `getMusonicRecaps?tz=` | `musonicRecaps`: the monthly and yearly recaps ready for the account |
 
 use futures_util::future::join_all;
 use serde_json::{Map, Value, json};

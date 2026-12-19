@@ -2,7 +2,7 @@
  * @file index.ts
  * @description Public entry point of @musonic/core.
  * @author DoodzProg
- * @version 0.10.0
+ * @version 0.11.0
  * @license CC-BY-NC-4.0
  */
 
@@ -15,6 +15,7 @@ export * from './cache.ts';
 export * from './home/random.ts';
 export * from './home/home.ts';
 export * from './home/recentPlays.ts';
+export * from './stats/stats.ts';
 export * from './releases/releases.ts';
 export * from './lyrics/lrclib.ts';
 export * from './lyrics/lrcred.ts';

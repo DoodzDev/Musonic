@@ -6,6 +6,7 @@
 //! imported, lands on that same track: likes and playlists stay where they are.
 
 pub mod deezer;
+pub mod genres;
 pub mod render;
 pub mod store;
 

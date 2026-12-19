@@ -6,12 +6,12 @@
  *   lists and the top songs. Online tracks (`ext-…`) are only reported once
  *   imported into the library: a scrobble never starts an import.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.2.0
  * @license CC-BY-NC-4.0
  */
 
 import { useEffect, useRef } from 'react';
-import { ListenTracker, resolveLibraryId, type Song } from '@musonic/core';
+import { ListenTracker, localTimeZone, resolveLibraryId, type Song } from '@musonic/core';
 import { useApp } from '../context/AppContext.tsx';
 import { keys } from './usePlayItem.ts';
 
@@ -38,7 +38,7 @@ export function useScrobbler(song: Song | undefined, entry: string | undefined):
     void resolveLibraryId(client, s, { timeoutMs: 0 })
       .then((id) => {
         if (!id) return;
-        return client.scrobble(id, { submission, time: submission ? Date.now() : undefined }).then(() => {
+        return client.scrobble(id, { submission, time: submission ? Date.now() : undefined, tz: submission ? localTimeZone() : undefined }).then(() => {
           // The home's "Recently played" shows it on the next visit.
           if (submission) cache.invalidate(`${session.username}|${keys.home(new Date().toDateString())}`);
         });

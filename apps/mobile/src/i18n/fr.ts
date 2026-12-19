@@ -4,7 +4,7 @@
  *   Add keys here first, then mirror them in en.ts. The i18n/index.ts hook
  *   selects the active locale based on settingsStore.language.
  * @author DoodzProg
- * @version 1.7.1
+ * @version 1.8.0
  * @license CC-BY-NC-4.0
  */
 // French UI strings — single source of truth for all user-visible text.
@@ -835,6 +835,42 @@ export const t = {
       const length = h > 0 ? `${h} h ${String(min % 60).padStart(2, '0')}` : `${min} minute${min !== 1 ? 's' : ''}`;
       return `${n} titre${n !== 1 ? 's' : ''}, ${length}`;
     },
+  },
+
+  // ─── Statistiques d'écoute (ADR-038) ───────────────────────────────────────
+  stats: {
+    title: 'Statistiques',
+    beta: 'Bêta : les chiffres et les récaps peuvent encore évoluer.',
+    month: 'Mois',
+    year: 'Année',
+    all: 'Toujours',
+    previous: 'Période précédente',
+    next: 'Période suivante',
+    minutes: 'minutes (environ)',
+    plays: 'écoutes',
+    artists: 'artistes',
+    topArtists: 'Artistes les plus écoutés',
+    topTracks: 'Titres les plus écoutés',
+    topAlbums: 'Albums les plus écoutés',
+    genres: 'Styles',
+    hours: 'Vos heures d’écoute',
+    decades: 'Décennies',
+    discoveries: 'Découvertes',
+    playsCount: (n: number) => `${n.toLocaleString('fr-FR')} écoute${n > 1 ? 's' : ''}`,
+    moment: {
+      morning: 'Plutôt le matin',
+      afternoon: 'Plutôt l’après-midi',
+      evening: 'Plutôt le soir',
+      night: 'Plutôt la nuit',
+    },
+    discovered: (n: number) => `${n} nouvel${n > 1 ? 's' : ''} artiste${n > 1 ? 's' : ''}`,
+    since: (date: string) => `Statistiques depuis le ${date}`,
+    empty: 'Pas encore d’écoutes sur cette période',
+    emptyHint: 'Un titre compte une fois écouté à moitié, ou 4 minutes.',
+    seeRecap: 'Voir le récap',
+    unknownYears: (pct: number) => `${pct} % des écoutes sans année connue`,
+    error: 'Impossible de charger les statistiques',
+    retry: 'Réessayer',
   },
 
 } as const;
