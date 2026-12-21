@@ -581,6 +581,8 @@ mod tests {
         assert_eq!(delta(20, 100), 20, "a counter reset counts from zero");
     }
 
+    // Reads /proc: Linux only (the server runs on Linux).
+    #[cfg(target_os = "linux")]
     #[test]
     fn reads_the_process_and_the_disk() {
         assert!(memory() > 0);

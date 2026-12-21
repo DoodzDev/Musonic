@@ -127,7 +127,8 @@ fn watch(root: &Path, wake: Arc<Notify>, quiet: Duration) -> notify::Result<Reco
     Ok(watcher)
 }
 
-#[cfg(test)]
+// inotify ignores reads; macOS FSEvents reports some: Linux only.
+#[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::*;
 
