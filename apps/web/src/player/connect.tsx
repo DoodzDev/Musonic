@@ -7,7 +7,7 @@
  *   devices, what plays elsewhere, remote control and transfer (« Listen on »).
  *   Its name and « plays alone » are kept in this browser.
  * @author DoodzProg
- * @version 1.0.1
+ * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
 
@@ -30,6 +30,7 @@ import { usePlayer, type PlayerContextValue } from './PlayerContext.tsx';
 import { currentPosition, setStartAt, setStartPaused, subscribePosition } from './position.ts';
 import { useTransport, type Transport } from './transport.ts';
 import { ConnectContext, type ConnectValue } from './ConnectContext.ts';
+import { avatarChanged } from '../lib/avatar.ts';
 
 const ID_KEY = 'musonic.connect.device';
 const NAME_KEY = 'musonic.connect.name';
@@ -188,6 +189,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
           sync: settings.connectSync,
           onCommand: obey,
           onCommandFailed: () => setFailed(Date.now()),
+          onAvatar: (avatar) => avatarChanged(session, avatar),
           onChange: (s) => {
             setSnapshot(s);
             // Another device started after this one: it takes over (synced playback).
