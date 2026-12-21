@@ -45,6 +45,7 @@ const player = (over: Partial<Player>): Player => ({ device: 'phone', playing: t
 function client(now = () => 50_000) {
   const sockets: FakeSocket[] = [];
   const onCommand = vi.fn();
+  const onAvatar = vi.fn();
   const changes: ConnectSnapshot[] = [];
   const c = new ConnectClient({
     baseUrl: 'https://music.example.org',
@@ -52,6 +53,7 @@ function client(now = () => 50_000) {
     deviceId: 'pc',
     device,
     onCommand,
+    onAvatar,
     onChange: (s) => changes.push(s),
     createSocket: (url) => {
       const s = new FakeSocket(url);
@@ -60,7 +62,7 @@ function client(now = () => 50_000) {
     },
     now,
   });
-  return { c, sockets, onCommand, changes };
+  return { c, sockets, onCommand, onAvatar, changes };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -104,6 +106,16 @@ describe('ConnectClient', () => {
     expect(c.state.players).toEqual({});
     sockets[0].receive({ type: 'settings', connectSync: false });
     expect(c.state.sync).toBe(false);
+  });
+
+  it('passes on the avatar chosen on another device', () => {
+    const { c, sockets, onAvatar } = client();
+    c.start();
+    sockets[0].open();
+    const avatar = { kind: 'letter', letter: 'DZ', color: 'blue' };
+    sockets[0].receive({ type: 'avatar', avatar });
+    sockets[0].receive({ type: 'avatar', avatar: null });
+    expect(onAvatar.mock.calls).toEqual([[avatar], [null]]);
   });
 
   it('keeps only the commands meant for this device', () => {
