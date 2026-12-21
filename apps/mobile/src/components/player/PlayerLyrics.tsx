@@ -6,14 +6,16 @@
  *   the user scrolls, and a tap on a line seeks to it. Plain lyrics are shown
  *   whole, without following. The list fades out at its top and bottom edges
  *   (gradient mask). Progress is read 4 times a second, only while the lyrics
- *   are on screen.
+ *   are on screen: from the phone's player, or from the device playing
+ *   elsewhere when the phone controls it (Musonic Connect).
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.2.0
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef} from 'react';
 import {ActivityIndicator, Animated, Linking, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {useForegroundProgress} from '../../hooks/useForegroundProgress';
+import {useRemotePosition} from '../../services/connect/useConnect';
 import MaskedView from '@react-native-masked-view/masked-view';
 import LinearGradient from 'react-native-linear-gradient';
 import type {LyricLine, LyricWord, LyricsData} from '../../api/endpoints/library';
@@ -111,7 +113,10 @@ type Props = {
 
 export default function PlayerLyrics({lyrics, onSeek, compact}: Props) {
   const t = useT();
-  const {position} = useForegroundProgress(PROGRESS_INTERVAL_MS);
+  // Musonic Connect: another device plays, the phone only controls it, its player stands still.
+  const remotePosition = useRemotePosition(PROGRESS_INTERVAL_MS);
+  const local = useForegroundProgress(PROGRESS_INTERVAL_MS, remotePosition == null);
+  const position = remotePosition ?? local.position;
   const lines = useMemo(() => lyrics?.lines ?? [], [lyrics]);
   const synced = !!lyrics?.synced;
 

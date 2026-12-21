@@ -4,17 +4,23 @@
  *   scroll to it; clicking a line seeks there. Plain lyrics are shown as text.
  *   Word-synced lyrics (lrc.red) fill each word of the line as it is sung, then
  *   credit lrc.red under the lines, as it asks. Used by the side panel and the
- *   full-screen player.
+ *   full-screen player. While this browser controls another device (Musonic
+ *   Connect), they follow that device's position and a click seeks it.
  * @author DoodzProg
- * @version 0.2.0
+ * @version 0.3.0
  * @license CC-BY-NC-4.0
  */
 
 import { useEffect, useRef } from 'react';
-import { LRC_RED_PAGE, type LyricWord, type StructuredLyrics } from '@musonic/core';
+import { LRC_RED_PAGE, positionOf, type LyricWord, type RemotePlayer, type StructuredLyrics } from '@musonic/core';
 import { tr } from '../i18n/index.ts';
+import { useConnect, useRemotePosition } from '../player/ConnectContext.ts';
 import { usePlayer } from '../player/PlayerContext.tsx';
 import { currentPosition, requestSeek, subscribePosition, usePosition } from '../player/position.ts';
+import { useTransport } from '../player/transport.ts';
+
+/** Musonic Connect: how often the lines read the position of the device playing elsewhere (ms). */
+const REMOTE_TICK_MS = 250;
 
 /** After a manual scroll, following resumes this long after the last wheel or touch move (ms). */
 const RESUME_FOLLOW_MS = 2000;
@@ -28,7 +34,7 @@ interface Props {
  * The words of the line being sung. The position comes about four times a second: between two,
  * it runs on with the clock, so each word fills smoothly (one style change per frame, no render).
  */
-function SungWords({ words, playing }: { words: LyricWord[]; playing: boolean }) {
+function SungWords({ words, playing, remote }: { words: LyricWord[]; playing: boolean; remote: RemotePlayer | null }) {
   const spans = useRef<(HTMLSpanElement | null)[]>([]);
   useEffect(() => {
     let at = currentPosition();
@@ -39,7 +45,8 @@ function SungWords({ words, playing }: { words: LyricWord[]; playing: boolean })
     });
     let frame = 0;
     const paint = () => {
-      const ms = (at + (playing ? (performance.now() - since) / 1000 : 0)) * 1000;
+      // The device playing elsewhere: its position already moves with the clock.
+      const ms = remote ? positionOf(remote) : (at + (playing ? (performance.now() - since) / 1000 : 0)) * 1000;
       words.forEach((w, i) => {
         const el = spans.current[i];
         if (!el) return;
@@ -54,7 +61,7 @@ function SungWords({ words, playing }: { words: LyricWord[]; playing: boolean })
       unsubscribe();
       cancelAnimationFrame(frame);
     };
-  }, [words, playing]);
+  }, [words, playing, remote]);
   return (
     <>
       {words.map((w, i) => (
@@ -67,8 +74,15 @@ function SungWords({ words, playing }: { words: LyricWord[]; playing: boolean })
 }
 
 export function LyricsView({ lyrics, className }: Props) {
-  const position = usePosition();
+  const transport = useTransport();
+  // Only under RemoteControl (full player): there the track shown is the remote one too.
+  const remote = useConnect()?.elsewhere ?? null;
+  const elsewhere = transport.remoteDevice && remote?.track ? remote : null;
+  const remotePosition = useRemotePosition(elsewhere, REMOTE_TICK_MS);
+  const localPosition = usePosition();
+  const position = elsewhere ? remotePosition : localPosition;
   const { playing } = usePlayer();
+  const seekTo = (seconds: number) => (elsewhere ? transport.seek(seconds) : requestSeek(seconds));
   const activeRef = useRef<HTMLButtonElement>(null);
   const { line: lines, synced } = lyrics;
   const ms = position * 1000;
@@ -110,8 +124,8 @@ export function LyricsView({ lyrics, className }: Props) {
             type="button"
             ref={i === active ? activeRef : undefined}
             className={'lyrics-line' + (i === active ? ' is-active' : i < active ? ' is-past' : '')}
-            onClick={() => requestSeek((line.start ?? 0) / 1000)}>
-            {i === active && line.words ? <SungWords words={line.words} playing={playing} /> : line.value || '♪'}
+            onClick={() => seekTo((line.start ?? 0) / 1000)}>
+            {i === active && line.words ? <SungWords words={line.words} playing={playing} remote={elsewhere} /> : line.value || '♪'}
           </button>
         ) : (
           <p key={i} className="lyrics-line">{line.value || ' '}</p>
