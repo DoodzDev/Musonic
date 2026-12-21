@@ -71,6 +71,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0016_durable_plays",
         include_str!("../../migrations/0016_durable_plays.sql"),
     ),
+    (
+        "0017_avatar",
+        include_str!("../../migrations/0017_avatar.sql"),
+    ),
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;

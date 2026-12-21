@@ -928,3 +928,60 @@ async fn synced_playback_is_an_account_setting() {
         StatusCode::UNAUTHORIZED
     );
 }
+
+#[tokio::test]
+async fn the_avatar_is_kept_with_the_account() {
+    let app = router(state());
+    let (_, r) = call(
+        &app,
+        "POST",
+        "/v1/setup",
+        None,
+        Some(json!({"username": "Doodz", "password": "correct horse"})),
+    )
+    .await;
+    let admin = r["token"].as_str().unwrap().to_owned();
+    // None chosen: the clients draw the initial on orange.
+    assert_eq!(
+        call(&app, "GET", "/v1/me", Some(&admin), None).await.1["avatar"],
+        Value::Null
+    );
+    let (s, r) = call(
+        &app,
+        "PUT",
+        "/v1/me/avatar",
+        Some(&admin),
+        Some(json!({"kind": "motif", "letter": "dz", "color": "blue", "motif": "hat"})),
+    )
+    .await;
+    let saved = json!({"kind": "motif", "letter": "DZ", "color": "blue", "motif": "hat"});
+    assert_eq!((s, r["avatar"].clone()), (StatusCode::OK, saved.clone()));
+    assert_eq!(
+        call(&app, "GET", "/v1/me", Some(&admin), None).await.1["avatar"],
+        saved
+    );
+    // What the clients cannot draw is refused, and the saved one stays.
+    let (s, _) = call(
+        &app,
+        "PUT",
+        "/v1/me/avatar",
+        Some(&admin),
+        Some(json!({"kind": "letter", "letter": "D", "color": "purple"})),
+    )
+    .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    assert_eq!(
+        call(&app, "GET", "/v1/me", Some(&admin), None).await.1["avatar"],
+        saved
+    );
+    let (s, r) = call(&app, "DELETE", "/v1/me/avatar", Some(&admin), None).await;
+    assert_eq!((s, r["avatar"].clone()), (StatusCode::OK, Value::Null));
+    assert_eq!(
+        call(&app, "GET", "/v1/me", Some(&admin), None).await.1["avatar"],
+        Value::Null
+    );
+    assert_eq!(
+        call(&app, "DELETE", "/v1/me/avatar", None, None).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+}

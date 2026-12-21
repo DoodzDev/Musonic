@@ -136,6 +136,7 @@ pub fn router() -> Router<AppState> {
         .route("/v1/me", get(me))
         .route("/v1/me/password", put(change_password))
         .route("/v1/me/settings", get(my_settings).put(set_my_settings))
+        .route("/v1/me/avatar", put(set_my_avatar).delete(reset_my_avatar))
         .route("/v1/me/player", get(my_player))
         .route("/v1/admin/connect", get(connect_overview))
         .route("/v1/me/api-keys", get(list_keys).post(create_key))
@@ -440,6 +441,41 @@ async fn set_my_settings(
         crate::events::Event::Settings { connect_sync: sync },
     );
     Ok(Json(json!({ "connectSync": sync })))
+}
+
+/// `PUT /v1/me/avatar`: `{kind, letter, color, motif?}` (ADR-039); the account's other devices
+/// learn it at once.
+async fn set_my_avatar(
+    State(state): State<AppState>,
+    auth: Auth,
+    Json(body): Json<crate::users::avatar::Avatar>,
+) -> Reply {
+    let avatar = body.checked().map_err(ApiError::bad)?;
+    save_avatar(&state, &auth, Some(avatar)).await
+}
+
+/// `DELETE /v1/me/avatar`: back to the default (the initial of the name on orange).
+async fn reset_my_avatar(State(state): State<AppState>, auth: Auth) -> Reply {
+    save_avatar(&state, &auth, None).await
+}
+
+async fn save_avatar(
+    state: &AppState,
+    auth: &Auth,
+    avatar: Option<crate::users::avatar::Avatar>,
+) -> Reply {
+    state
+        .users
+        .set_avatar(&auth.user.id, avatar.as_ref())
+        .await?;
+    state.events.emit(
+        &auth.user.id,
+        None,
+        crate::events::Event::Avatar {
+            avatar: avatar.clone(),
+        },
+    );
+    Ok(Json(json!({ "avatar": avatar })))
 }
 
 /// `GET /v1/admin/connect`: every account with a device online (console, ADR-019 § 7).
