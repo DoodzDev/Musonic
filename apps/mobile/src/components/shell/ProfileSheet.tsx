@@ -8,9 +8,11 @@
  *   switching. About (version, the project's and the creator's websites) is a
  *   second page of the same sheet (with « Check for updates »), kept as tall as the main page. The identity
  *   block is the sheet's fixed header, so swiping down on it closes the sheet;
- *   in landscape it moves to a column on the left.
+ *   in landscape it moves to a column on the left. The account's avatar (ADR-039):
+ *   a pencil on the large avatar opens the Avatar page (letters or motif, colour),
+ *   on a server that keeps avatars.
  * @author DoodzProg
- * @version 1.8.0
+ * @version 1.9.0
  * @license CC-BY-NC-4.0
  */
 import React, {useEffect, useState} from 'react';
@@ -21,12 +23,15 @@ import {useNavigation} from '@react-navigation/native';
 import Sheet from '../ui/Sheet';
 import Text from '../ui/Text';
 import AccountAvatar from './AccountAvatar';
+import AvatarEditor from './AvatarEditor';
+import PencilIcon from '../icons/PencilIcon';
 import {ListGroup, ListItem} from '../ui/ListGroup';
 import {toast} from '../ui/Toast';
 import BackArrowIcon from '../icons/BackArrowIcon';
 import GearIcon from '../icons/GearIcon';
 import {useSettingsStore} from '../../store/settingsStore';
 import {useAccountRecaps, useRecapStore} from '../../store/recapStore';
+import {useAccountAvatar} from '../../store/avatarStore';
 import {useIsLandscape} from '../../hooks/useIsLandscape';
 import {useDownloadStore} from '../../store/downloadStore';
 import {pingServer} from '../../api/client';
@@ -43,6 +48,8 @@ import {version as APP_VERSION} from '../../../package.json';
 
 const PAGE_MS = 220;
 
+type Page = 'main' | 'about' | 'avatar';
+
 type Props = {visible: boolean; onClose: () => void};
 
 export default function ProfileSheet({visible, onClose}: Props) {
@@ -57,7 +64,7 @@ export default function ProfileSheet({visible, onClose}: Props) {
   const storageBytes = useDownloadStore(s => s.getTotalSizeBytes());
   const [pinging, setPinging] = useState(false);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
-  const [page, setPage] = useState<'main' | 'about'>('main');
+  const [page, setPage] = useState<Page>('main');
   /** Set after the first page change, so the first opening does not slide. */
   const [navigated, setNavigated] = useState(false);
   const isLandscape = useIsLandscape();
@@ -82,7 +89,9 @@ export default function ProfileSheet({visible, onClose}: Props) {
     }
   }, [visible, refreshRecaps]);
 
-  const showPage = (next: 'main' | 'about') => {
+  const {avatar, editable} = useAccountAvatar();
+
+  const showPage = (next: Page) => {
     setNavigated(true);
     setPage(next);
   };
@@ -133,7 +142,20 @@ export default function ProfileSheet({visible, onClose}: Props) {
 
   const identity = active ? (
     <View style={[styles.identity, isLandscape && styles.identitySide]} onLayout={measure(setIdentityH)}>
-      <AccountAvatar name={active.username} size={72} />
+      {editable ? (
+        <Pressable
+          onPress={() => showPage('avatar')}
+          accessibilityRole="button"
+          accessibilityLabel={t.avatar.edit}
+          hitSlop={8}>
+          <AccountAvatar name={active.username} size={72} avatar={avatar} />
+          <View style={styles.pencil}>
+            <PencilIcon size={14} color={colors.textPrimary} />
+          </View>
+        </Pressable>
+      ) : (
+        <AccountAvatar name={active.username} size={72} avatar={avatar} />
+      )}
       <Text variant="title2" numberOfLines={1}>
         {active.username}
       </Text>
@@ -143,8 +165,8 @@ export default function ProfileSheet({visible, onClose}: Props) {
     </View>
   ) : null;
 
-  const aboutHeader = (
-    <View style={styles.pageHeader} onLayout={measure(setAboutHeaderH)}>
+  const subHeader = (
+    <View style={styles.pageHeader} onLayout={page === 'about' ? measure(setAboutHeaderH) : undefined}>
       <Pressable
         onPress={() => showPage('main')}
         hitSlop={8}
@@ -157,7 +179,7 @@ export default function ProfileSheet({visible, onClose}: Props) {
         </Text>
       </Pressable>
       <Text variant="headline" accessibilityRole="header" style={styles.pageTitle}>
-        {t.ui.about}
+        {page === 'avatar' ? t.avatar.title : t.ui.about}
       </Text>
     </View>
   );
@@ -221,7 +243,7 @@ export default function ProfileSheet({visible, onClose}: Props) {
   const aboutMinH = isLandscape ? mainH : Math.max(0, identityH + mainH - aboutHeaderH - styles.pageHeader.marginBottom);
 
   const entering = navigated
-    ? (page === 'about' ? SlideInRight : SlideInLeft).duration(PAGE_MS)
+    ? (page === 'main' ? SlideInLeft : SlideInRight).duration(PAGE_MS)
     : undefined;
 
   return (
@@ -232,7 +254,7 @@ export default function ProfileSheet({visible, onClose}: Props) {
       headerSide={isLandscape}
       header={
         <Animated.View key={page} entering={entering}>
-          {page === 'main' ? identity : aboutHeader}
+          {page === 'main' ? identity : subHeader}
         </Animated.View>
       }>
       <ScrollView contentContainerStyle={styles.body}>
@@ -241,7 +263,11 @@ export default function ProfileSheet({visible, onClose}: Props) {
           entering={entering}
           onLayout={page === 'main' ? measure(setMainH) : undefined}
           style={[styles.page, page === 'about' && {minHeight: aboutMinH}]}>
-          {page === 'main' ? mainPage : aboutPage}
+          {page === 'main' ? mainPage : null}
+          {page === 'about' ? aboutPage : null}
+          {page === 'avatar' && active ? (
+            <AvatarEditor name={active.username} avatar={avatar} onDone={() => showPage('main')} />
+          ) : null}
         </Animated.View>
       </ScrollView>
     </Sheet>
@@ -253,6 +279,19 @@ const styles = StyleSheet.create({
   page: {gap: spacing.l},
   identity: {alignItems: 'center', gap: spacing.xs, paddingTop: spacing.s, paddingBottom: spacing.l},
   identitySide: {paddingHorizontal: spacing.m},
+  pencil: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface2,
+    borderWidth: 2,
+    borderColor: colors.surface1,
+  },
   pageHeader: {
     flexDirection: 'row',
     alignItems: 'center',

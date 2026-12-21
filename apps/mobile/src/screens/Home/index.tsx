@@ -12,7 +12,7 @@
  *   shared raised relief. The last feed is kept on the device, so the Home
  *   also shows offline. Playback goes through the playback engine.
  * @author DoodzProg
- * @version 2.4.0
+ * @version 2.4.1
  * @license MIT
  */
 
@@ -373,7 +373,7 @@ export default function HomeScreen() {
         {otherShelves.map(renderShelf)}
       </Animated.ScrollView>
 
-      <LargeTitleHeader title={t.home.title} scrollY={scrollY} align="left" left={<HeaderStart />} />
+      <LargeTitleHeader title={t.home.title} scrollY={scrollY} align="left" right={<HeaderStart />} />
     </View>
   );
 }

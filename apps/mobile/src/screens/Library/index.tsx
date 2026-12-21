@@ -7,7 +7,7 @@
  *   a grid. Pinned items stay on top of their tab. Long press opens the
  *   options of an item. Offline, only what was downloaded is listed.
  * @author DoodzProg
- * @version 2.3.0
+ * @version 2.3.1
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -478,7 +478,6 @@ export default function LibraryScreen() {
         title={t.library.title}
         scrollY={scrollY}
         align="left"
-        left={<HeaderStart />}
         right={
           <View style={styles.actions}>
             <Button
@@ -504,6 +503,7 @@ export default function LibraryScreen() {
                 icon={<PlusIcon size={18} color={colors.accent} strokeWidth={2.6} />}
               />
             ) : null}
+            <HeaderStart />
           </View>
         }
       />

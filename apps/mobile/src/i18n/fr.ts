@@ -4,7 +4,7 @@
  *   Add keys here first, then mirror them in en.ts. The i18n/index.ts hook
  *   selects the active locale based on settingsStore.language.
  * @author DoodzProg
- * @version 1.8.0
+ * @version 1.9.0
  * @license CC-BY-NC-4.0
  */
 // French UI strings — single source of truth for all user-visible text.
@@ -102,6 +102,20 @@ export const t = {
   },
 
   // ─── Drawer / Navigation ───────────────────────────────────────────────────
+  avatar: {
+    title: 'Avatar',
+    edit: 'Changer l’avatar',
+    preview: 'Aperçu de l’avatar',
+    letters: 'Lettres',
+    lettersHint: 'Une ou deux lettres ou chiffres.',
+    motif: 'Motif',
+    color: 'Couleur',
+    colors: {orange: 'Orange', blue: 'Bleu', green: 'Vert', pink: 'Rose', yellow: 'Jaune', grey: 'Gris'},
+    motifs: {note: 'Note', vinyl: 'Vinyle', headphones: 'Casque', wave: 'Onde', hat: 'Chapeau'},
+    save: 'Enregistrer',
+    reset: 'Par défaut',
+    failed: 'Le serveur n’a pas pu enregistrer l’avatar. Réessayez.',
+  },
   drawer: {
     settings: 'Réglages',
     logout: 'Se déconnecter',
@@ -767,7 +781,7 @@ export const t = {
     previous: 'Titre précédent',
     next: 'Titre suivant',
     queue: "File d'attente",
-    shuffleOff: 'Lecture aléatoire désactivée',
+    shuffleOff: 'Aléatoire désactivé, dans l’ordre',
     shuffleOn: 'Lecture aléatoire activée',
     shuffleMagic: 'Lecture aléatoire magique',
     repeatOff: 'Répétition désactivée',

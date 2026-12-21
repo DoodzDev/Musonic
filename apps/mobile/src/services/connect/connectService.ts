@@ -9,7 +9,7 @@
  *   own, paused where it stopped. Started by the playback service, so it also
  *   runs with the screen off.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
 import {Platform} from 'react-native';
@@ -28,6 +28,7 @@ import {skipNext, skipPrev} from '../playerActions';
 import {onJump} from './jumps';
 import {usePlayerStore, type Track} from '../../store/playerStore';
 import {useSettingsStore, type Server} from '../../store/settingsStore';
+import {useAvatarStore} from '../../store/avatarStore';
 import {storage} from '../../store/storage';
 import {songToTrack} from '../../utils/songToTrack';
 
@@ -208,6 +209,8 @@ function connect(): void {
     onCommand: command => {
       obey(command).catch(() => {});
     },
+    // The account's avatar, changed on another device (ADR-039).
+    onAvatar: avatar => useAvatarStore.getState().changed(avatar),
     onChange: s => {
       snapshot = s;
       emit();
