@@ -3,12 +3,14 @@
  * @description The screens' view of Musonic Connect (ADR-019): the account's
  *   devices, and the remote mode: while another device plays and the phone
  *   does not, the mini player and the full player show that device's track and
- *   position (moving with it) and their buttons control it.
+ *   position (moving with it) and their buttons control it. The lyrics read
+ *   that position more often (useRemotePosition).
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.2.0
  * @license CC-BY-NC-4.0
  */
 import {useEffect, useMemo, useState, useSyncExternalStore} from 'react';
+import {AppState} from 'react-native';
 import {positionOf} from '@musonic/core/connect';
 import {State, usePlaybackState} from '../player';
 import {connectSnapshot, elsewhereNow, sendConnectCommand, subscribeConnect} from './connectService';
@@ -35,13 +37,41 @@ export type RemotePlayback = {
   skipBy: (seconds: number) => void;
 };
 
-/** The device playing elsewhere to show and control, or null (the phone shows its own). */
-export function useRemotePlayback(): RemotePlayback | null {
-  const snapshot = useConnectSnapshot();
+/** The device playing elsewhere that the screens follow, or null while the phone plays (or synced playback is off). */
+function useRemotePlayer(snapshot: ReturnType<typeof connectSnapshot>) {
   const {state} = usePlaybackState();
   const here = state === State.Playing;
   // Synced playback off: each device plays on its own, no remote mode.
-  const remote = here || !snapshot.sync ? null : elsewhereNow(snapshot);
+  return here || !snapshot.sync ? null : elsewhereNow(snapshot);
+}
+
+/**
+ * Where the device playing elsewhere is now (seconds), read every `intervalMs` while the app is
+ * in the foreground; null when the phone shows its own playback. For the lyrics, which need
+ * more than the once-a-second tick of useRemotePlayback.
+ */
+export function useRemotePosition(intervalMs: number): number | null {
+  const snapshot = useConnectSnapshot();
+  const remote = useRemotePlayer(snapshot);
+  const [, tick] = useState(0);
+  const [active, setActive] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', next => setActive(next === 'active'));
+    return () => sub.remove();
+  }, []);
+  const moving = !!remote?.track && remote.playing && active;
+  useEffect(() => {
+    if (!moving) return;
+    const id = setInterval(() => tick(n => n + 1), intervalMs);
+    return () => clearInterval(id);
+  }, [moving, intervalMs]);
+  return remote?.track ? positionOf(remote) / 1000 : null;
+}
+
+/** The device playing elsewhere to show and control, or null (the phone shows its own). */
+export function useRemotePlayback(): RemotePlayback | null {
+  const snapshot = useConnectSnapshot();
+  const remote = useRemotePlayer(snapshot);
   const [, tick] = useState(0);
   useEffect(() => {
     if (!remote?.playing) return;

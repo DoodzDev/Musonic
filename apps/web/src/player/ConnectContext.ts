@@ -38,13 +38,13 @@ export function useConnect(): ConnectValue | null {
 }
 
 
-/** Where the device playing elsewhere is now, seconds, moving with it. */
-export function useRemotePosition(player: RemotePlayer | null): number {
+/** Where the device playing elsewhere is now, seconds, moving with it (read every `intervalMs`). */
+export function useRemotePosition(player: RemotePlayer | null, intervalMs = 1000): number {
   const [, tick] = useState(0);
   useEffect(() => {
     if (!player?.playing) return;
-    const id = setInterval(() => tick((n) => n + 1), 1000);
+    const id = setInterval(() => tick((n) => n + 1), intervalMs);
     return () => clearInterval(id);
-  }, [player?.playing]);
+  }, [player?.playing, intervalMs]);
   return player ? positionOf(player) / 1000 : 0;
 }
