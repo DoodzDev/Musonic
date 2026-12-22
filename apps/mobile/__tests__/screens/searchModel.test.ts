@@ -39,8 +39,14 @@ describe('bestResult', () => {
   it('then a name that starts with the query', () => {
     expect(bestResult(results, 'da fu')).toEqual({type: 'song', song: results.songs[0]});
   });
+  it('then the first artist when the query is its name with a typo', () => {
+    expect(bestResult(results, 'daft pnk')).toEqual({type: 'artist', artist: results.artists[0]});
+  });
+  it('else the first song, as the server ranks them', () => {
+    expect(bestResult(results, 'zzz')).toEqual({type: 'song', song: results.songs[0]});
+  });
   it('else the first result, or nothing', () => {
-    expect(bestResult(results, 'zzz')).toEqual({type: 'artist', artist: results.artists[0]});
+    expect(bestResult({...results, songs: []}, 'zzz')).toEqual({type: 'artist', artist: results.artists[0]});
     expect(bestResult({artists: [], albums: [], songs: []}, 'x')).toBeNull();
   });
 });

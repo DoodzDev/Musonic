@@ -23,4 +23,5 @@ export * from './playback/listenTracker.ts';
 export * from './ids/shortId.ts';
 export * from './connect/connect.ts';
 export * from './playback/crossfade.ts';
+export * from './search/best.ts';
 export type * from './server/index.ts';

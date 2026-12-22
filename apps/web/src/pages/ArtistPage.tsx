@@ -1,8 +1,9 @@
 /**
  * @file ArtistPage.tsx
- * @description Artist page: popular tracks, discography and similar artists; its radio.
+ * @description Artist page: popular tracks, discography (all, albums, singles, compilations),
+ *   albums of others it appears on and similar artists; its radio.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.2.0
  * @license CC-BY-NC-4.0
  */
 
@@ -31,14 +32,19 @@ import { ItemMoreButton } from '../components/ItemMoreButton.tsx';
 const POPULAR_SHOWN = 5;
 const POPULAR_MORE = 10;
 
-type Releases = 'all' | 'albums' | 'singles';
+type Releases = 'all' | 'albums' | 'singles' | 'compilations';
 
 const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const isOnline = (id: string) => id.startsWith('dz-') || id.startsWith('ext-');
 
+/** A compilation (its flag, or the online catalog's release type). */
+function isCompilation(a: Album): boolean {
+  return !!a.isCompilation || (a.releaseTypes ?? []).some((t) => ['compile', 'compilation'].includes(t.toLowerCase()));
+}
+
 /** A single or EP (from its release type, else from its size). */
 function isSingle(a: Album): boolean {
-  const types = ((a as { releaseTypes?: string[] }).releaseTypes ?? []).map((t) => t.toLowerCase());
+  const types = (a.releaseTypes ?? []).map((t) => t.toLowerCase());
   if (types.length) return types.some((t) => t === 'single' || t === 'ep');
   return (a.songCount ?? 99) <= 3;
 }
@@ -52,7 +58,7 @@ function releases(albums: readonly Album[], kind: Releases): Album[] {
       || (isOnline(had.id) === isOnline(a.id) && (a.songCount ?? 0) > (had.songCount ?? 0))) byTitle.set(fold(a.name), a);
   }
   return [...byTitle.values()]
-    .filter((a) => kind === 'all' || (kind === 'singles') === isSingle(a))
+    .filter((a) => kind === 'all' || kind === (isCompilation(a) ? 'compilations' : isSingle(a) ? 'singles' : 'albums'))
     .sort((a, b) => (b.year ?? 0) - (a.year ?? 0));
 }
 
@@ -77,6 +83,9 @@ export function ArtistPage() {
   const ranking = top.status === 'ready' ? top.data : [];
   const popular = ranking.slice(0, shown);
   const hasSingles = artist.album.some(isSingle);
+  const hasCompilations = artist.album.some(isCompilation);
+  const kinds: Releases[] = ['all', 'albums', 'singles', ...(hasCompilations ? ['compilations' as const] : [])];
+  const appearsOn: CardItem[] = (artist.appearsOn ?? []).map((a) => ({ type: 'album', album: a }));
   const own = artist.album.filter((a) => !isOnline(a.id)).length;
   const similar: CardItem[] = info.status === 'ready'
     ? info.data.similarArtist.filter((a) => a.id).map((a) => ({ type: 'artist', artist: a }))
@@ -170,9 +179,9 @@ export function ArtistPage() {
           items={albums.map((a) => ({ type: 'album', album: a }))}
           wrap={!phone}
           subOf={phone ? (item) => (item.type === 'album' && item.album.year ? String(item.album.year) : '') : undefined}
-          action={hasSingles && artist.album.length > 1 ? (
+          action={(hasSingles || hasCompilations) && artist.album.length > 1 ? (
             <div className="chips" role="radiogroup" aria-label={tr.page.discography}>
-              {(['all', 'albums', 'singles'] as const).map((k) => (
+              {kinds.map((k) => (
                 <button key={k} type="button" role="radio" aria-checked={kind === k} className={'chip' + (kind === k ? ' is-on' : '')} onClick={() => setKind(k)}>
                   {tr.page.releaseKinds[k]}
                 </button>
@@ -181,6 +190,7 @@ export function ArtistPage() {
           ) : undefined}
         />
       )}
+      {appearsOn.length > 0 && <Shelf title={tr.page.appearsOn} items={appearsOn} />}
       {similar.length > 0 && <Shelf title={tr.page.similarArtists} items={similar} />}
     </div>
   );

@@ -6,7 +6,7 @@
  * @version 1.0.0
  * @license CC-BY-NC-4.0
  */
-import {isSingle, mergePopular, releases} from '../../src/screens/ArtistDetail/artistModel';
+import {isCompilation, isSingle, mergePopular, releases} from '../../src/screens/ArtistDetail/artistModel';
 import type {DeezerTrack} from '../../src/api/deezer';
 import type {SubsonicAlbum, SubsonicSong} from '../../src/api/types';
 
@@ -43,15 +43,18 @@ describe('releases', () => {
     album('dz-album-3', 'Instinct', 2026, 14, ['album']),
     album('dz-album-4', 'Nonante-Cinq', 2021, 12, ['album']),
     album('dz-album-5', 'Nonante-Cinq', 2022, 16, ['album']),
+    album('dz-album-6', 'Best Of', 2024, 20, ['compile']),
   ];
 
   it('lists each title once, the library copy first, then the fullest edition, newest first', () => {
-    expect(releases(all, 'all').map(a => a.id)).toEqual(['dz-album-2', 'dz-album-3', 'dz-album-5', 'lib-1']);
+    expect(releases(all, 'all').map(a => a.id)).toEqual(['dz-album-2', 'dz-album-3', 'dz-album-6', 'dz-album-5', 'lib-1']);
   });
 
-  it('filters albums and singles', () => {
+  it('filters albums, singles and compilations', () => {
     expect(releases(all, 'singles').map(a => a.id)).toEqual(['dz-album-2']);
     expect(releases(all, 'albums').map(a => a.id)).toEqual(['dz-album-3', 'dz-album-5', 'lib-1']);
+    expect(releases(all, 'compilations').map(a => a.id)).toEqual(['dz-album-6']);
+    expect(isCompilation({...all[1], isCompilation: true} as never)).toBe(true);
   });
 
   it('tells a single by its type, else by its size', () => {

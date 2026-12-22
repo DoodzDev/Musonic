@@ -4,11 +4,12 @@
  *   the background with the name and "N albums · M songs in your library";
  *   Play and Shuffle; the popular tracks (the server's, else the online
  *   ranking, played from the server copy when the song is on it); the
- *   albums; similar artists. Landscape:
+ *   releases (all, albums, singles, compilations); albums of others it appears on;
+ *   similar artists. Landscape:
  *   photo and actions in a fixed column, the rest scrolls on the right.
  *   Playback goes through the playback engine (playFromList).
  * @author DoodzProg
- * @version 2.4.0
+ * @version 2.5.0
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -50,7 +51,7 @@ import {colors, spacing} from '../../theme';
 import {useT, getT} from '../../i18n';
 import type {SubsonicAlbum, SubsonicSong} from '../../api/types';
 import type {LibraryStackParams} from '../../navigation/types';
-import {isSingle, mergePopular, releases, fold, type Popular, type Releases} from './artistModel';
+import {isCompilation, isSingle, mergePopular, releases, fold, type Popular, type Releases} from './artistModel';
 import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 
 const HERO_HEIGHT = 380;
@@ -88,6 +89,8 @@ export default function ArtistDetailScreen() {
   const [serverId, setServerId] = useState<string | undefined>(routeId);
   const [photo, setPhoto] = useState<string | null>(null);
   const [albums, setAlbums] = useState<SubsonicAlbum[]>([]);
+  // Albums of others the artist is credited on (Musonic Server's `appearsOn`).
+  const [appearsOn, setAppearsOn] = useState<SubsonicAlbum[]>([]);
   const [popular, setPopular] = useState<Popular[]>([]);
   // How many popular songs are shown: POPULAR, POPULAR_MORE, or all.
   const [popularShown, setPopularShown] = useState(POPULAR);
@@ -151,6 +154,7 @@ export default function ArtistDetailScreen() {
           if (!cancelled) {
             setServerId(id);
             setAlbums(artistAlbums);
+            setAppearsOn(artist.appearsOn || []);
           }
           librarySongs = await (early && artistName === routeName ? early : libraryOf(artistName));
         }
@@ -301,6 +305,8 @@ export default function ArtistDetailScreen() {
   ) : null;
 
   const hasSingles = albums.some(isSingle);
+  const hasCompilations = albums.some(isCompilation);
+  const kinds: Releases[] = ['all', 'albums', 'singles', ...(hasCompilations ? ['compilations' as const] : [])];
   const footer = (
     <View>
       {more}
@@ -308,9 +314,9 @@ export default function ArtistDetailScreen() {
       {shownReleases.length || releaseKind !== 'all' ? (
         <View style={styles.sectionHeader}><SectionHeader title={t.artistDetail.releases} /></View>
       ) : null}
-      {hasSingles && albums.length > 1 ? (
+      {(hasSingles || hasCompilations) && albums.length > 1 ? (
         <View style={styles.chips}>
-          {(['all', 'albums', 'singles'] as const).map(k => (
+          {kinds.map(k => (
             <Chip key={k} label={t.artistDetail.releaseKinds[k]} selected={releaseKind === k} onPress={() => setReleaseKind(k)} />
           ))}
         </View>
@@ -323,6 +329,17 @@ export default function ArtistDetailScreen() {
           <AlbumCard
             name={a.name}
             subtitle={[a.year, String(a.id).startsWith('ext-') ? t.ui.badgeOnline : ''].filter(Boolean).join(' · ') || undefined}
+            coverId={a.coverArt} onPress={() => navigation.push('AlbumDetail', {albumId: a.id})} />
+        )}
+      />
+      <HomeShelf
+        title={t.artistDetail.appearsOn}
+        data={appearsOn}
+        keyOf={a => `on-${a.id}`}
+        renderItem={a => (
+          <AlbumCard
+            name={a.name}
+            subtitle={[a.artist, a.year].filter(Boolean).join(' · ') || undefined}
             coverId={a.coverArt} onPress={() => navigation.push('AlbumDetail', {albumId: a.id})} />
         )}
       />

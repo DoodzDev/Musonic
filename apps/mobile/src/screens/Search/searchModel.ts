@@ -4,10 +4,11 @@
  *   (all, my library, online), the best result and the rows of the results
  *   list. No React, for the tests.
  * @author DoodzProg
- * @version 1.0.1
+ * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
 import type {SubsonicAlbum, SubsonicArtist, SubsonicSong} from '../../api/types';
+import {isTypoOf} from '@musonic/core/search';
 import {isOnlineId} from '../../services/onlineIds';
 
 /** `podcasts`: the podcast directories instead of the music (ADR-023). */
@@ -44,15 +45,17 @@ function plain(text: string | undefined): string {
   return (text ?? '').trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
-/**
- * The best result: an exact name match (artist, then album, then song), else
- * a name that starts with the query, else the first artist, album or song.
- */
 /** Whether two names are the same artist's, accents and case aside. */
 export function sameName(a: string | undefined, b: string | undefined): boolean {
   return plain(a) === plain(b);
 }
 
+/**
+ * The best result: an exact name match (artist, then album, then song), else a
+ * name that starts with the query, else the first artist when the query is its
+ * name with a typo ("stromea": Stromae), else the first song (the server ranks
+ * them: "one more" -> One More Time), else the first artist or album.
+ */
 export function bestResult(results: SearchResults, query: string): BestResult | null {
   const q = plain(query);
   const candidates: BestResult[] = [
@@ -65,6 +68,8 @@ export function bestResult(results: SearchResults, query: string): BestResult | 
   return (
     candidates.find(c => nameOf(c) === q) ??
     candidates.find(c => q.length > 0 && nameOf(c).startsWith(q)) ??
+    (results.artists[0] && isTypoOf(q, results.artists[0].name) ? {type: 'artist', artist: results.artists[0]} : undefined) ??
+    (results.songs[0] ? {type: 'song', song: results.songs[0]} : undefined) ??
     candidates[0]
   );
 }

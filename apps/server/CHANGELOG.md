@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Search puts the most relevant first** (#23). Library results were in alphabetical order: "hans zim" listed "A Family Affair" before the songs played most, and "angele" listed songs "Live from Los Angeles" before Angèle's. Now a name or title that starts with the words comes first, then an album or song by an artist whose name starts with them, then a name or title that holds them, then the rest; within each, the most played on the server first, and for artists the shortest name ("Daft Punk" before "Daft Punk Experience").
+- **A typo finds the library** (#23): when the library finds nothing ("stromea") and the online catalog's first artist is the name with a typo or two ("Stromae"), the library's results for that name come first, so its songs play from their files instead of online.
+
+### Added
+- **`appearsOn` on an artist** (#23): `getArtist` lists, besides the artist's own albums, the library albums of others it is credited on (a featuring, a soundtrack). A Musonic field: other clients leave it aside.
+
+### Fixed
+- **`search3` keeps to the count asked.** Online results were added after the library's at the full count, so `songCount=20` could answer 40 songs (and an album or artist count twice its size); the next page also showed again online songs of the page before. Online results now only fill what the library left.
+- **The same online artist or album once in search results**: the online catalogue can answer the same name twice (three artists "PNL").
+
 ## [1.13.0] - 2026-12-19
 
 ### Added

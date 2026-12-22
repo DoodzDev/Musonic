@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Search: a top result for more searches** (#23). It was shown only for an artist named exactly as typed; now also for an artist whose name starts with the text ("hans zim") or with a typo ("stromea": Stromae), with its popular songs. With Musonic Server, results come most relevant first and a typo finds the library.
+
+### Added
+- **Artist page: compilations and "Appears on"** (#23). A Compilations filter beside Albums and Singles when the artist has some; "Appears on" lists the albums of others the artist is credited on (Musonic Server).
+
 ## [1.10.0] - 2026-12-19
 
 ### Added

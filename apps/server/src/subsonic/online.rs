@@ -404,6 +404,30 @@ pub async fn search_more(
             }
         },
     );
+    let artists = artists
+        .unwrap_or_else(|e| {
+            tracing::debug!("online artist search: {e:#}");
+            vec![]
+        })
+        .iter()
+        .map(|a| render::artist(a, None))
+        .collect();
+    let albums = albums
+        .unwrap_or_default()
+        .iter()
+        .map(|a| render::album(a, None))
+        .collect();
+    let tracks = tracks.unwrap_or_default();
+    let songs = songs(ctx, &tracks, None).await.unwrap_or_default();
+    without_local((artists, albums, songs), local)
+}
+
+/// Online search results without those already in the library's (`local`), and each artist or
+/// album once: the catalog can answer the same name twice (three artists "PNL").
+pub fn without_local(
+    online: (Vec<Value>, Vec<Value>, Vec<Value>),
+    local: (&[Value], &[Value], &[Value]),
+) -> (Vec<Value>, Vec<Value>, Vec<Value>) {
     // Title and main artist: online search results credit the main artist only.
     let key = |v: &Value, name: &str| {
         let artist = v["artist"].as_str().unwrap_or_default();
@@ -414,40 +438,31 @@ pub async fn search_more(
         )
     };
     let (local_artists, local_albums, local_songs) = local;
-    let seen_artists: HashSet<String> = local_artists.iter().map(|a| key(a, "name")).collect();
-    let seen_albums: HashSet<String> = local_albums.iter().map(|a| key(a, "name")).collect();
+    let mut seen_artists: HashSet<String> = local_artists.iter().map(|a| key(a, "name")).collect();
+    let mut seen_albums: HashSet<String> = local_albums.iter().map(|a| key(a, "name")).collect();
     let seen_songs: HashSet<&str> = local_songs
         .iter()
         .filter_map(|s| s["id"].as_str())
         .collect();
     let same_songs: HashSet<String> = local_songs.iter().map(|s| key(s, "title")).collect();
-
-    let artists = artists
-        .unwrap_or_else(|e| {
-            tracing::debug!("online artist search: {e:#}");
-            vec![]
-        })
-        .iter()
-        .map(|a| render::artist(a, None))
-        .filter(|a| !seen_artists.contains(&key(a, "name")))
-        .collect();
-    let albums = albums
-        .unwrap_or_default()
-        .iter()
-        .map(|a| render::album(a, None))
-        .filter(|a| !seen_albums.contains(&key(a, "name")))
-        .collect();
-    let tracks = tracks.unwrap_or_default();
-    let songs = songs(ctx, &tracks, None)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|s| {
-            !s["id"].as_str().is_some_and(|id| seen_songs.contains(id))
-                && !same_songs.contains(&key(s, "title"))
-        })
-        .collect();
-    (artists, albums, songs)
+    let (artists, albums, songs) = online;
+    (
+        artists
+            .into_iter()
+            .filter(|a| seen_artists.insert(key(a, "name")))
+            .collect(),
+        albums
+            .into_iter()
+            .filter(|a| seen_albums.insert(key(a, "name")))
+            .collect(),
+        songs
+            .into_iter()
+            .filter(|s| {
+                !s["id"].as_str().is_some_and(|id| seen_songs.contains(id))
+                    && !same_songs.contains(&key(s, "title"))
+            })
+            .collect(),
+    )
 }
 
 /// The online artist of a radio seed (the artist of an online track, album or artist) and the

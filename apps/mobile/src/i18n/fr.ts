@@ -797,7 +797,8 @@ export const t = {
     showMore: 'Afficher plus',
     showLess: 'Afficher moins',
     releases: 'Sorties',
-    releaseKinds: {all: 'Tout', albums: 'Albums', singles: 'Singles et EP'},
+    releaseKinds: {all: 'Tout', albums: 'Albums', singles: 'Singles et EP', compilations: 'Compilations'},
+    appearsOn: 'Apparaît sur',
     empty: 'Rien à écouter pour cet artiste pour le moment.',
   },
 

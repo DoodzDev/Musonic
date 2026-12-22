@@ -415,7 +415,8 @@ export const fr = {
   page: {
     showMore: 'Afficher plus',
     showLess: 'Afficher moins',
-    releaseKinds: { all: 'Tout', albums: 'Albums', singles: 'Singles et EP' },
+    releaseKinds: { all: 'Tout', albums: 'Albums', singles: 'Singles et EP', compilations: 'Compilations' },
+    appearsOn: 'Apparaît sur',
     loading: 'Chargement…',
     error: 'Impossible de charger cette page.',
     play: 'Lecture',

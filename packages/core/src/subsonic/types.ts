@@ -85,6 +85,10 @@ export interface Album {
   created?: string;
   /** Each credited artist (OpenSubsonic); `artist` joins their names with " • ". */
   artists?: ArtistRef[];
+  /** A compilation (OpenSubsonic). */
+  isCompilation?: boolean;
+  /** Release types (OpenSubsonic): album, single, ep, compile… */
+  releaseTypes?: string[];
 }
 
 export interface Artist {
@@ -106,6 +110,8 @@ export interface AlbumWithSongs extends Album {
 
 export interface ArtistWithAlbums extends Artist {
   album: Album[];
+  /** Albums of others the artist is credited on (Musonic Server). */
+  appearsOn?: Album[];
 }
 
 export interface ArtistInfo {

@@ -334,6 +334,80 @@ async fn lists_search_genres() {
 }
 
 #[tokio::test]
+async fn search_puts_the_most_relevant_first() {
+    let lib = library("search-rank").await;
+    let titles = |r: &Value, kind: &str, field: &str| -> Vec<String> {
+        r["searchResult3"][kind]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s[field].as_str().unwrap().to_owned())
+            .collect()
+    };
+    // A title that starts with the words before a song found by its artist only.
+    let r = lib.get("search3?query=takk").await;
+    assert_eq!(titles(&r, "song", "title"), ["Takk..."]);
+    assert_eq!(titles(&r, "album", "name"), ["Takk..."]);
+    // Found by the artist alone: the most played on the server first.
+    let r = lib.get("search3?query=sigur").await;
+    assert_eq!(titles(&r, "song", "title"), ["Hoppípolla", "Takk..."]);
+    let takk = lib.song_id("Takk").await;
+    for time in [1760905800000_i64, 1760906000000] {
+        lib.get(&format!("scrobble?id={takk}&time={time}&c=web"))
+            .await;
+    }
+    let r = lib.get("search3?query=sigur").await;
+    assert_eq!(titles(&r, "song", "title"), ["Takk...", "Hoppípolla"]);
+    // The count asked holds.
+    let r = lib.get("search3?query=sigur&songCount=1").await;
+    assert_eq!(titles(&r, "song", "title"), ["Takk..."]);
+    let r = lib
+        .get("search3?query=sigur&songCount=1&songOffset=1")
+        .await;
+    assert_eq!(titles(&r, "song", "title"), ["Hoppípolla"]);
+}
+
+#[tokio::test]
+async fn an_artist_page_tells_the_albums_of_others_it_appears_on() {
+    let lib = library("appears").await;
+    // Sigur Rós, an album artist of the library, is also credited on Jónsi's album.
+    write_song(
+        &lib.root,
+        "Jónsi/Go/01 - Boy Lilikoi.wav",
+        &Song {
+            title: "Boy Lilikoi",
+            artist: "Jónsi feat. Sigur Rós",
+            album: "Go",
+            track: 1,
+            ..SONG
+        },
+    );
+    rescan(&lib).await;
+    let r = lib.get("search3?query=sigur").await;
+    let sigur = r["searchResult3"]["artist"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let r = lib.get(&format!("getArtist?id={sigur}")).await;
+    let appears = r["artist"]["appearsOn"].as_array().unwrap();
+    assert_eq!(appears.len(), 1);
+    assert_eq!(appears[0]["name"], "Go");
+    assert_eq!(
+        r["artist"]["album"].as_array().unwrap().len(),
+        1,
+        "Takk... alone"
+    );
+    // Daft Punk appears on no album of others.
+    let r = lib.get("search3?query=daft%20punk").await;
+    let daft = r["searchResult3"]["artist"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let r = lib.get(&format!("getArtist?id={daft}")).await;
+    assert!(r["artist"].get("appearsOn").is_none());
+}
+
+#[tokio::test]
 async fn likes_and_playlists_are_read_per_user() {
     let lib = library("likes").await;
     let id = lib.song_id("hoppipolla").await;
@@ -839,6 +913,31 @@ async fn fake_deezer() -> (Arc<Deezer>, Arc<AtomicUsize>) {
         ));
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
     (Arc::new(Deezer::new(&base).unwrap()), hits)
+}
+
+#[tokio::test]
+async fn a_typo_finds_the_library_through_the_online_catalog() {
+    let (dz, _) = fake_deezer().await;
+    let lib = library_with("online-typo", Some(dz)).await;
+    // The library knows no "pnk"; the online catalog answers "Daft Punk", one letter away: the
+    // library's Daft Punk comes first, its song played from its file.
+    let r = lib.get("search3?query=daft%20pnk").await;
+    let res = &r["searchResult3"];
+    assert_eq!(res["artist"][0]["name"], "Daft Punk");
+    assert!(!res["artist"][0]["id"].as_str().unwrap().starts_with("dz-"));
+    assert_eq!(res["song"][0]["title"], "Get Lucky");
+    assert!(!res["song"][0]["id"].as_str().unwrap().starts_with("dz-"));
+    assert!(
+        res["artist"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|a| a["id"] != "dz-artist-27"),
+        "the online twin is left out"
+    );
+    // Not a typo: the online results alone, as before.
+    let r = lib.get("search3?query=one%20more").await;
+    assert_eq!(r["searchResult3"]["song"][0]["id"], "dz-track-1001");
 }
 
 #[tokio::test]

@@ -13,7 +13,8 @@
     "./ids": "./src/ids/shortId.ts",
     "./connect": "./src/connect/connect.ts",
     "./lrcred": "./src/lyrics/lrcred.ts",
-    "./stats": "./src/stats/stats.ts"
+    "./stats": "./src/stats/stats.ts",
+    "./search": "./src/search/best.ts"
   },
   "scripts": {
     "test": "vitest run",

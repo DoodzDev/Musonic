@@ -10,6 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Search: a better top result** (#23). After a name typed exactly or its beginning, the first artist when the text is its name with a typo ("stromea": Stromae), else the first song as the server ranks them ("one more": One More Time), instead of the first artist found. With Musonic Server, results come most relevant first and a typo finds the library.
+
+### Added
+- **Artist page: compilations and "Appears on"** (#23). A Compilations filter beside Albums and Singles when the artist has some; "Appears on" lists the albums of others the artist is credited on (Musonic Server), before similar artists.
+
 ## [2.10.0] - 2026-12-19
 
 ### Added

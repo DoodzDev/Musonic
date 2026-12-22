@@ -7,13 +7,13 @@
  *   ("michael") goes as far as the server has results. A track found plays
  *   alone, then autoplay follows (same rule as the mobile app, A8).
  * @author DoodzProg
- * @version 0.6.0
+ * @version 0.7.0
  * @license CC-BY-NC-4.0
  */
 
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { type Album, type Artist, type CardItem, type SearchResult, type Song } from '@musonic/core';
+import { bestArtist, foldName, type Album, type Artist, type CardItem, type SearchResult, type Song } from '@musonic/core';
 import { Shelf } from '../components/Shelf.tsx';
 import { TrackTable } from '../components/TrackTable.tsx';
 import { SearchIcon } from '../components/icons/SearchIcon.tsx';
@@ -33,7 +33,6 @@ const t = tr.search;
 type Filter = 'all' | 'songs' | 'albums' | 'artists' | 'podcasts';
 /** Hits of the artist found shown under it (as streaming services do). */
 const HITS = 4;
-const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const FILTERS: Filter[] = ['all', 'songs', 'albums', 'artists', 'podcasts'];
 const DEBOUNCE_MS = 250;
 const PAGE = { songs: 100, albums: 50, artists: 50 };
@@ -134,11 +133,14 @@ export function SearchPage() {
     }
   }
 
-  // The artist named exactly as typed: shown first, with its hits and its radio.
-  const best = filter === 'all' ? lists?.artists.find((a) => fold(a.name) === fold(query)) ?? null : null;
+  // The artist the search most likely means (named as typed, else whose name starts with it,
+  // else with a typo): shown first, with its hits and its radio.
+  const best = filter === 'all' && lists ? bestArtist(lists.artists, query) : null;
   // Its hits: Musonic Server ranks them while it searches, so they are asked with the search
-  // (ADR-036 B); other servers only once the artist is found.
-  const hitsOf = musonic && query ? query : best?.name;
+  // (ADR-036 B), for the text typed; for another name ("hans zim", "stromea") and with other
+  // servers, once the artist is found.
+  const typedIsBest = !best || foldName(best.name) === foldName(query);
+  const hitsOf = musonic && query && typedIsBest ? query : best?.name;
   const hits = useCachedQuery(hitsOf ? keys.topSongs(hitsOf) : null, TTL_LONG, () => client.getTopSongs(hitsOf ?? '', ARTIST_TOP));
   const bestSongs = best && hits.status === 'ready' ? hits.data.slice(0, HITS) : [];
 

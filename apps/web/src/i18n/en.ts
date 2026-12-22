@@ -414,7 +414,8 @@ export const en: typeof fr = {
   page: {
     showMore: 'Show more',
     showLess: 'Show less',
-    releaseKinds: { all: 'All', albums: 'Albums', singles: 'Singles and EPs' },
+    releaseKinds: { all: 'All', albums: 'Albums', singles: 'Singles and EPs', compilations: 'Compilations' },
+    appearsOn: 'Appears on',
     loading: 'Loading…',
     error: 'Could not load this page.',
     play: 'Play',
