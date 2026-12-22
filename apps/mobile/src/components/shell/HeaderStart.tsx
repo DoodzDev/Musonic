@@ -1,26 +1,15 @@
 /**
  * @file HeaderStart.tsx
- * @description Start of a tab header: the profile initial, then the Settings gear
- *   right beside it, both pinned in the compact bar.
+ * @description The account button of a tab header: the avatar alone (ADR-039), at the
+ *   end of the compact bar, right of the title, as in the approved mock-up. The
+ *   Settings gear is gone: Settings is in the Profile sheet.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 2.0.0
  * @license CC-BY-NC-4.0
  */
 import React from 'react';
-import {StyleSheet, View} from 'react-native';
 import ProfileButton from './ProfileButton';
-import SettingsButton from './SettingsButton';
-import {spacing} from '../../theme';
 
 export default function HeaderStart() {
-  return (
-    <View style={styles.row}>
-      <ProfileButton />
-      <SettingsButton />
-    </View>
-  );
+  return <ProfileButton />;
 }
-
-const styles = StyleSheet.create({
-  row: {flexDirection: 'row', alignItems: 'center', gap: spacing.m},
-});

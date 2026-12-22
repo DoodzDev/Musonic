@@ -5,7 +5,7 @@
  *   the icon set, rendered on the device, with pressables to try the
  *   animations and vibrations by hand.
  * @author DoodzProg
- * @version 1.2.0
+ * @version 1.2.1
  * @license CC-BY-NC-4.0
  */
 import React, {useState} from 'react';
@@ -139,7 +139,8 @@ const ICONS: {name: string; render: () => React.ReactNode}[] = [
   {name: 'Pause', render: () => <PauseIcon size={ICON_SIZE} color={colors.textPrimary} />},
   {name: 'Prev', render: () => <PrevIcon size={ICON_SIZE} color={colors.textPrimary} />},
   {name: 'Next', render: () => <NextIcon size={ICON_SIZE} color={colors.textPrimary} />},
-  {name: 'Shuffle', render: () => <ShuffleIcon size={ICON_SIZE} color={colors.textPrimary} />},
+  {name: 'Shuffle', render: () => <ShuffleIcon mode="on" indicator={false} size={ICON_SIZE} color={colors.textPrimary} />},
+  {name: 'In order', render: () => <ShuffleIcon mode="off" size={ICON_SIZE} color={colors.textPrimary} />},
   {name: 'ShuffleMagic', render: () => <ShuffleMagicIcon size={ICON_SIZE} />},
   {name: 'Repeat', render: () => <RepeatIcon size={ICON_SIZE} color={colors.textPrimary} />},
   {name: 'QueueAdd', render: () => <QueueAddIcon size={ICON_SIZE} color={colors.textPrimary} />},

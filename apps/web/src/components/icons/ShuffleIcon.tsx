@@ -1,8 +1,9 @@
 /**
  * @file ShuffleIcon.tsx
- * @description Web port of the mobile icon (same artwork). Three-state shuffle: off, on (dot), magic (sparkle + dot).
+ * @description Web port of the mobile icon (same artwork). Three-state shuffle: off (« in order »: two
+ *   straight arrows, #21), on (dot), magic (sparkle + dot). Each state has its own drawing, as Repeat.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
 
@@ -33,12 +34,16 @@ export function ShuffleIcon({ mode = 'off', size = 22, color }: Props) {
           </g>
           <path d={STAR} fill={col} />
         </svg>
-      ) : (
+      ) : isActive ? (
         <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24">
           <path d="m18 14 4 4-4 4m0-20 4 4-4 4" stroke={col} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" stroke={col} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" stroke={col} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
           <path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" stroke={col} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        </svg>
+      ) : (
+        <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24">
+          <path d="m18 14 4 4-4 4m0-20 4 4-4 4M2 6h20M2 18h20" stroke={col} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
         </svg>
       )}
       {isActive && <span className="icon-dot" />}

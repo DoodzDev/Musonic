@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Your own avatar** (#22, ADR-039, with Musonic Server 1.14 or later): in the Profile sheet, touch the pencil on your avatar to choose one or two letters or a musical motif (note, vinyl, headphones, wave, hat) on one of six colours. It is kept with your account: the web player and your other devices show the same one, at once. "Default" goes back to your initial on orange. Musonic's own orange stays the app's colour.
+
+### Changed
+- **One button for your account** (#22): the avatar alone, at the top right of Home, Search and Library; the settings gear is gone, Settings stays in the Profile sheet.
+- **Shuffle off reads "in order"** (#21): two straight arrows instead of a greyed shuffle icon, in the player, the queue, on albums, playlists and artists, and on Android Auto. Each state of the button has its own drawing, as Repeat.
+
+### Fixed
+- **Lyrics follow the device that plays** (#16): when the phone controls another device through Musonic Connect, the lyrics scroll with that device's song, and touching a line moves its playback there.
+
 ## [2.10.0] - 2026-12-19
 
 ### Added

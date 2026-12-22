@@ -8,7 +8,7 @@
  *   another). A tapped song plays alone, then autoplay (ADR-009 A8). Same
  *   page as the web.
  * @author DoodzProg
- * @version 3.0.0
+ * @version 3.0.1
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useRef, useState} from 'react';
@@ -145,7 +145,7 @@ export default function SearchHome() {
         ) : null}
       </Animated.ScrollView>
 
-      <LargeTitleHeader title={t.search.headerTitle} scrollY={scrollY} align="left" left={<HeaderStart />} />
+      <LargeTitleHeader title={t.search.headerTitle} scrollY={scrollY} align="left" right={<HeaderStart />} />
     </View>
   );
 }

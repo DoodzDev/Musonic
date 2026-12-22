@@ -25,6 +25,7 @@ module.exports = {
           '@musonic/core/connect': '../../packages/core/src/connect/connect.ts',
           '@musonic/core/lrcred': '../../packages/core/src/lyrics/lrcred.ts',
           '@musonic/core/stats': '../../packages/core/src/stats/stats.ts',
+          '@musonic/core/avatar': '../../packages/core/src/account/avatar.ts',
         },
       },
     ],

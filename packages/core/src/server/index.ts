@@ -4,7 +4,7 @@
  *   generated from the server's Rust code (`apps/server`, `cargo test`; see ADR-018).
  *   Never edit `generated/` by hand.
  * @author DoodzProg
- * @version 1.7.0
+ * @version 1.8.0
  * @license CC-BY-NC-4.0
  */
 
@@ -15,6 +15,7 @@ export type { LikeItem } from './generated/LikeItem.ts';
 export type { PlaylistAction } from './generated/PlaylistAction.ts';
 export type { ImportState } from './generated/ImportState.ts';
 export type { UserRef } from './generated/UserRef.ts';
+export type { Avatar } from './generated/Avatar.ts';
 export type { ConnectDevice } from './generated/ConnectDevice.ts';
 export type { Player } from './generated/Player.ts';
 export type { Command } from './generated/Command.ts';

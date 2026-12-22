@@ -1,9 +1,11 @@
 /**
  * @file ShuffleIcon.tsx
- * @description SVG shuffle icon with three states: off (grey, no dot), on (orange,
- *   dot below), magic (ShuffleMagic design with star, orange, dot below).
+ * @description SVG shuffle icon with three states: off (« in order »: two straight
+ *   arrows, the shuffle's own arrowheads, grey, no dot; #21), on (orange, dot below),
+ *   magic (ShuffleMagic design with star, orange, dot below). Each state has its own
+ *   drawing, as Repeat: shuffle off reads without knowing that grey means off.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.2.0
  * @license CC-BY-NC-4.0
  */
 import React from 'react';
@@ -64,7 +66,7 @@ export default function ShuffleIcon({active = false, mode, size = 22, color, ind
               fill={col}
             />
           </Svg>
-        ) : (
+        ) : isActive ? (
           <Svg width={size} height={size} viewBox="0 0 24 24">
             <Path
               d="m18 14 4 4-4 4m0-20 4 4-4 4"
@@ -92,6 +94,17 @@ export default function ShuffleIcon({active = false, mode, size = 22, color, ind
             />
             <Path
               d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"
+              stroke={col}
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </Svg>
+        ) : (
+          <Svg width={size} height={size} viewBox="0 0 24 24">
+            <Path
+              d="m18 14 4 4-4 4m0-20 4 4-4 4M2 6h20M2 18h20"
               stroke={col}
               strokeWidth={2}
               strokeLinecap="round"
