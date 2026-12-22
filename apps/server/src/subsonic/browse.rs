@@ -129,6 +129,20 @@ pub async fn get_artist(ctx: &Ctx) -> Reply {
                 &[&user, &id],
             )?;
             artist["album"] = json!(albums);
+            // Albums of others the artist sings or plays on (a featuring, a compilation): a
+            // Musonic field, other clients leave it aside.
+            let appears = model::albums(
+                c,
+                "al.id IN (SELECT t3.album_id FROM track_artist ta JOIN track t3 ON t3.id = ta.track_id
+                            WHERE ta.artist_id = ?2)
+                 AND al.id NOT IN (SELECT album_id FROM album_artist WHERE artist_id = ?2)",
+                "al.year DESC, al.title",
+                "",
+                &[&user, &id],
+            )?;
+            if !appears.is_empty() {
+                artist["appearsOn"] = json!(appears);
+            }
             Ok(Some(artist))
         })
         .await?;

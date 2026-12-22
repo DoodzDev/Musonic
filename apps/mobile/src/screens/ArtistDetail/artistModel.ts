@@ -2,16 +2,16 @@
  * @file artistModel.ts
  * @description Artist page model: the popular songs (the online ranking, each song played
  *   from the library copy when there is one) and the releases (newest first, one per title,
- *   filtered by albums or singles).
+ *   filtered by albums, singles or compilations).
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
 import {deezerSongId, isOnlineId} from '../../services/onlineIds';
 import type {DeezerTrack} from '../../api/deezer';
 import type {SubsonicAlbum, SubsonicSong} from '../../api/types';
 
-export type Releases = 'all' | 'albums' | 'singles';
+export type Releases = 'all' | 'albums' | 'singles' | 'compilations';
 
 /** A popular track: from the server, or online (Deezer) when the artist is not on it. */
 export type Popular = {song: SubsonicSong; online: boolean};
@@ -44,6 +44,12 @@ export function mergePopular(ranking: readonly DeezerTrack[], serverSongs: reado
   return out;
 }
 
+/** A compilation (its flag, or the online catalog's release type), for the Compilations filter. */
+export function isCompilation(a: SubsonicAlbum): boolean {
+  if ((a as {isCompilation?: boolean}).isCompilation) return true;
+  return ((a as {releaseTypes?: string[]}).releaseTypes ?? []).some(t => ['compile', 'compilation'].includes(t.toLowerCase()));
+}
+
 /** A single or EP (from its release type, else from its size), for the Singles filter. */
 export function isSingle(a: SubsonicAlbum): boolean {
   const types = ((a as {releaseTypes?: string[]}).releaseTypes ?? []).map(t => t.toLowerCase());
@@ -67,6 +73,10 @@ export function releases(albums: readonly SubsonicAlbum[], kind: Releases): Subs
   }
   const year = (a: SubsonicAlbum) => a.year ?? 0;
   return [...byTitle.values()]
-    .filter(a => kind === 'all' || (kind === 'singles') === isSingle(a))
+    .filter(a => {
+      if (kind === 'all') return true;
+      if (isCompilation(a)) return kind === 'compilations';
+      return kind === (isSingle(a) ? 'singles' : 'albums');
+    })
     .sort((a, b) => year(b) - year(a));
 }

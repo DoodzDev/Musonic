@@ -803,7 +803,8 @@ export const en = {
     showMore: 'Show more',
     showLess: 'Show less',
     releases: 'Releases',
-    releaseKinds: {all: 'All', albums: 'Albums', singles: 'Singles and EPs'},
+    releaseKinds: {all: 'All', albums: 'Albums', singles: 'Singles and EPs', compilations: 'Compilations'},
+    appearsOn: 'Appears on',
     empty: 'Nothing to play for this artist yet.',
   },
 

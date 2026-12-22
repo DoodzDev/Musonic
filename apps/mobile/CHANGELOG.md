@@ -12,10 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Your own avatar** (#22, ADR-039, with Musonic Server 1.14 or later): in the Profile sheet, touch the pencil on your avatar to choose one or two letters or a musical motif (note, vinyl, headphones, wave, hat) on one of six colours. It is kept with your account: the web player and your other devices show the same one, at once. "Default" goes back to your initial on orange. Musonic's own orange stays the app's colour.
+- **Artist page: compilations and "Appears on"** (#23). A Compilations filter beside Albums and Singles when the artist has some; "Appears on" lists the albums of others the artist is credited on (Musonic Server), before similar artists.
 
 ### Changed
 - **One button for your account** (#22): the avatar alone, at the top right of Home, Search and Library; the settings gear is gone, Settings stays in the Profile sheet.
 - **Shuffle off reads "in order"** (#21): two straight arrows instead of a greyed shuffle icon, in the player, the queue, on albums, playlists and artists, and on Android Auto. Each state of the button has its own drawing, as Repeat.
+- **Search: a better top result** (#23). After a name typed exactly or its beginning, the first artist when the text is its name with a typo ("stromea": Stromae), else the first song as the server ranks them ("one more": One More Time), instead of the first artist found. With Musonic Server, results come most relevant first and a typo finds the library.
 
 ### Fixed
 - **Lyrics follow the device that plays** (#16): when the phone controls another device through Musonic Connect, the lyrics scroll with that device's song, and touching a line moves its playback there.
