@@ -3,13 +3,16 @@
  * @description Account avatar (orange, like the mobile app) opening the profile
  *   menu: account and server, switch account, settings, about links and log
  *   out. Sits at the top right of the page; the menu opens below it, always
- *   inside the window. Closes on Escape or a click outside.
+ *   inside the window. Closes on Escape or a click outside. The one entry point
+ *   (ADR-039): no separate settings button, on the phone either. The account's
+ *   own avatar (letters or motif, colour) is chosen from the menu's head.
  * @author DoodzProg
- * @version 0.4.0
+ * @version 0.5.0
  * @license CC-BY-NC-4.0
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router';
 import { useApp } from '../context/AppContext.tsx';
 import { tr } from '../i18n/index.ts';
@@ -17,9 +20,11 @@ import { SettingsDialog } from './SettingsDialog.tsx';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { CloseIcon } from './icons/CloseIcon.tsx';
 import { ChevronDownIcon } from './icons/ChevronDownIcon.tsx';
-import { GearIcon } from './icons/GearIcon.tsx';
 import { useIsPhone } from '../hooks/useIsPhone.ts';
 import { refreshRecaps, useAccountRecaps } from '../lib/recaps.ts';
+import { refreshAvatar, useAccountAvatar } from '../lib/avatar.ts';
+import { AccountAvatar } from './AccountAvatar.tsx';
+import { AvatarDialog } from './AvatarDialog.tsx';
 
 const Chevron = () => <span className="chevron-right"><ChevronDownIcon size={16} /></span>;
 
@@ -33,14 +38,6 @@ function serverName(baseUrl: string): string {
   } catch {
     return baseUrl;
   }
-}
-
-function Avatar({ name, size }: { name: string; size: number }) {
-  return (
-    <span className="avatar" style={{ width: size, height: size, borderRadius: size / 2, fontSize: Math.round(size * 0.44) }} aria-hidden="true">
-      {name.slice(0, 1).toUpperCase()}
-    </span>
-  );
 }
 
 function LinkRow({ href, label }: { href: string; label: string }) {
@@ -86,8 +83,10 @@ export function ProfileMenu() {
   const { session, logout, accounts, switchAccount, addAccount, client } = useApp();
   const navigate = useNavigate();
   const { account, available: statsAvailable } = useAccountRecaps();
-  // Phone: a small avatar and the settings gear side by side, top left, as in the app.
+  // Phone: a smaller avatar, top right.
   const phone = useIsPhone();
+  const { avatar, editable } = useAccountAvatar(session);
+  const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState(false);
   const [about, setAbout] = useState(false);
@@ -101,6 +100,11 @@ export function ProfileMenu() {
     if (box) setPos({ left: Math.max(8, Math.min(box.left, window.innerWidth - MENU_WIDTH - 8)), top: box.bottom + 8 });
     setOpen(!open);
   }
+
+  // The account's avatar, as its server keeps it.
+  useEffect(() => {
+    void refreshAvatar(session);
+  }, [session]);
 
   // Whether this server offers statistics, and the recaps ready.
   useEffect(() => {
@@ -134,18 +138,33 @@ export function ProfileMenu() {
         aria-expanded={open}
         aria-label={t.open}
         title={session.username}>
-        <Avatar name={session.username} size={phone ? 32 : 48} />
+        <AccountAvatar name={session.username} size={phone ? 36 : 48} avatar={avatar} />
       </button>
-      {phone && (
-        <button type="button" className="settings-btn" onClick={() => setSettings(true)} aria-label={t.settings} title={t.settings}>
-          <GearIcon size={24} />
-        </button>
-      )}
 
       {open && (
         <div className="profile-menu" role="menu" aria-label={t.title} style={{ ...pos, width: MENU_WIDTH }}>
           <div className="profile-head">
-            <Avatar name={session.username} size={56} />
+            {editable ? (
+              <button
+                type="button"
+                className="avatar-edit"
+                aria-label={tr.avatar.edit}
+                title={tr.avatar.edit}
+                onClick={() => {
+                  setOpen(false);
+                  setEditing(true);
+                }}>
+                <AccountAvatar name={session.username} size={56} avatar={avatar} />
+                <span className="avatar-edit-badge" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                  </svg>
+                </span>
+              </button>
+            ) : (
+              <AccountAvatar name={session.username} size={56} avatar={avatar} />
+            )}
             <span className="profile-name">{session.username}</span>
             <span className="profile-server">{serverName(session.baseUrl)}</span>
           </div>
@@ -163,7 +182,7 @@ export function ProfileMenu() {
                   setOpen(false);
                   switchAccount(a);
                 }}>
-                <Avatar name={a.username} size={28} />
+                <AccountAvatar name={a.username} size={28} avatar={a.baseUrl === session.baseUrl && a.username === session.username ? avatar : null} />
                 <span className="account-text">
                   <span>{a.username}</span>
                   <span className="profile-server">{serverName(a.baseUrl)}</span>
@@ -236,15 +255,18 @@ export function ProfileMenu() {
         </div>
       )}
       {settings && <SettingsDialog onClose={() => setSettings(false)} />}
-      {about && <AboutDialog onClose={() => setAbout(false)} />}
-      {leaving && (
+      {/* Out of the top bar: it fades out on scroll and sits below the phone's tab bar. */}
+      {editing && createPortal(<AvatarDialog avatar={avatar} onClose={() => setEditing(false)} />, document.body)}
+      {about && createPortal(<AboutDialog onClose={() => setAbout(false)} />, document.body)}
+      {leaving && createPortal(
         <ConfirmDialog title={t.logoutTitle} confirm={t.logout} warning onConfirm={() => {
             // Another account may take over: this dialog must not stay open on it.
             setLeaving(false);
             logout();
           }} onClose={() => setLeaving(false)}>
           {t.logoutMessage(session.username, serverName(session.baseUrl))}
-        </ConfirmDialog>
+        </ConfirmDialog>,
+        document.body,
       )}
     </div>
   );

@@ -10,11 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Your own avatar** (#22, ADR-039, with Musonic Server 1.14 or later): click your avatar, then the small pencil, to choose one or two letters or a musical motif (note, vinyl, headphones, wave, hat) on one of six colours. It is kept with your account: the app and your other browsers show the same one, at once. "Default" goes back to your initial on orange. Musonic's own orange stays the app's colour.
+- **Artist page: compilations and "Appears on"** (#23). A Compilations filter beside Albums and Singles when the artist has some; "Appears on" lists the albums of others the artist is credited on (Musonic Server).
+
 ### Changed
+- **One button for your account** (#22): on phones, the avatar alone, top left; the settings gear is gone, Settings stays in the profile menu, as on the computer.
+- **Shuffle off reads "in order"** (#21): two straight arrows instead of a greyed shuffle icon, in the player, the queue and on albums, playlists and artists. Each state of the button has its own drawing, as Repeat.
 - **Search: a top result for more searches** (#23). It was shown only for an artist named exactly as typed; now also for an artist whose name starts with the text ("hans zim") or with a typo ("stromea": Stromae), with its popular songs. With Musonic Server, results come most relevant first and a typo finds the library.
 
-### Added
-- **Artist page: compilations and "Appears on"** (#23). A Compilations filter beside Albums and Singles when the artist has some; "Appears on" lists the albums of others the artist is credited on (Musonic Server).
+### Fixed
+- **Lyrics follow the device that plays** (#16): when the web player controls another device through Musonic Connect, the lyrics scroll with that device's song, and clicking a line moves its playback there.
+- **The profile menu's windows** (About, log out) open above the phone's tab bar, even after scrolling.
 
 ## [1.10.0] - 2026-12-19
 

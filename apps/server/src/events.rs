@@ -109,6 +109,10 @@ pub enum Event {
     Settings {
         connect_sync: bool,
     },
+    /// The account's avatar changed (ADR-039); none: back to the default.
+    Avatar {
+        avatar: Option<crate::users::avatar::Avatar>,
+    },
     /// Keep-alive, every 30 seconds.
     Ping,
     /// Some events were missed: reload what is shown.

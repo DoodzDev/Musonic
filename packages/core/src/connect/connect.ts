@@ -9,10 +9,11 @@
  *   decided here too (`shouldYield`): the last one to start takes over, unless
  *   synced playback is off or either device plays alone.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
 
+import type { Avatar } from '../server/generated/Avatar.ts';
 import type { Command } from '../server/generated/Command.ts';
 import type { ConnectDevice } from '../server/generated/ConnectDevice.ts';
 import type { Player } from '../server/generated/Player.ts';
@@ -63,6 +64,8 @@ export type ConnectOptions = {
   onCommandFailed?: (command: Command, reason: string) => void;
   /** Anything shown changed. */
   onChange: (snapshot: ConnectSnapshot) => void;
+  /** The account's avatar changed on another device (ADR-039); null: back to the default. */
+  onAvatar?: (avatar: Avatar | null) => void;
   /** Injected in tests. */
   createSocket?: (url: string) => Socket;
   now?: () => number;
@@ -242,6 +245,9 @@ export class ConnectClient {
         break;
       case 'settings':
         if (typeof message.connectSync === 'boolean') this.update({ sync: message.connectSync });
+        break;
+      case 'avatar':
+        this.options.onAvatar?.((message.avatar as Avatar | null | undefined) ?? null);
         break;
       default:
         break;

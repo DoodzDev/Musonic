@@ -5,6 +5,7 @@
 //! API keys and session tokens are random and stored as SHA-256 hashes only.
 
 pub mod admin;
+pub mod avatar;
 pub mod limiter;
 pub mod secret;
 
@@ -44,6 +45,8 @@ pub struct User {
     pub last_login_at: Option<i64>,
     /// Cannot sign in (set from the administration console).
     pub suspended: bool,
+    /// Chosen by the account (ADR-039); none: the initial of the name on orange.
+    pub avatar: Option<avatar::Avatar>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -183,11 +186,15 @@ fn row_user(r: &rusqlite::Row) -> rusqlite::Result<User> {
         created_at: r.get(4)?,
         last_login_at: r.get(5)?,
         suspended: r.get::<_, i64>(6)? != 0,
+        // A value this server cannot read (written by a newer one) shows as the default.
+        avatar: r
+            .get::<_, Option<String>>(7)?
+            .and_then(|json| serde_json::from_str(&json).ok()),
     })
 }
 
 const USER_COLUMNS: &str =
-    "id, username, display_name, is_admin, created_at, last_login_at, suspended";
+    "id, username, display_name, is_admin, created_at, last_login_at, suspended, avatar";
 
 impl Users {
     /// A secret kept for an account (a service's token), sealed with the server's key.
@@ -354,11 +361,26 @@ impl Users {
                 Ok(c.query_row(
                     &format!("SELECT {USER_COLUMNS}, password_hash, legacy_password_enc FROM user WHERE username = ?1"),
                     [&username],
-                    |r| Ok((row_user(r)?, r.get(7)?, r.get(8)?)),
+                    |r| Ok((row_user(r)?, r.get(8)?, r.get(9)?)),
                 )
                 .optional()?)
             })
             .await
+    }
+
+    /// Replaces the account's avatar; `None` goes back to the default.
+    pub async fn set_avatar(&self, user_id: &str, avatar: Option<&avatar::Avatar>) -> Result<()> {
+        let id = user_id.to_owned();
+        let json = avatar.map(serde_json::to_string).transpose()?;
+        self.db
+            .call(move |c| {
+                Ok(c.execute(
+                    "UPDATE user SET avatar = ?2 WHERE id = ?1",
+                    params![id, json],
+                )?)
+            })
+            .await?;
+        Ok(())
     }
 
     async fn touch_login(&self, user_id: &str) {

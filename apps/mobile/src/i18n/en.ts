@@ -3,7 +3,7 @@
  * @description English UI strings. Mirrors the structure of fr.ts exactly.
  *   Swap the active locale in i18n/index.ts to enable English.
  * @author DoodzProg
- * @version 1.8.0
+ * @version 1.9.0
  * @license CC-BY-NC-4.0
  */
 export const en = {
@@ -99,6 +99,20 @@ export const en = {
   },
 
   // ─── Drawer / Navigation ───────────────────────────────────────────────────
+  avatar: {
+    title: 'Avatar',
+    edit: 'Change avatar',
+    preview: 'Avatar preview',
+    letters: 'Letters',
+    lettersHint: 'One or two letters or digits.',
+    motif: 'Motif',
+    color: 'Colour',
+    colors: {orange: 'Orange', blue: 'Blue', green: 'Green', pink: 'Pink', yellow: 'Yellow', grey: 'Grey'},
+    motifs: {note: 'Note', vinyl: 'Vinyl', headphones: 'Headphones', wave: 'Wave', hat: 'Hat'},
+    save: 'Save',
+    reset: 'Default',
+    failed: 'The server could not save the avatar. Try again.',
+  },
   drawer: {
     settings: 'Settings',
     logout: 'Log out',
@@ -759,7 +773,7 @@ export const en = {
     previous: 'Previous track',
     next: 'Next track',
     queue: 'Queue',
-    shuffleOff: 'Shuffle off',
+    shuffleOff: 'Shuffle off, in order',
     shuffleOn: 'Shuffle on',
     shuffleMagic: 'Magic shuffle',
     repeatOff: 'Repeat off',
