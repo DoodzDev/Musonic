@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-22
+
 ### Added
 - **Your own avatar** (#22, ADR-039, with Musonic Server 1.14 or later): click your avatar, then the small pencil, to choose one or two letters or a musical motif (note, vinyl, headphones, wave, hat) on one of six colours. It is kept with your account: the app and your other browsers show the same one, at once. "Default" goes back to your initial on orange. Musonic's own orange stays the app's colour.
 - **Artist page: compilations and "Appears on"** (#23). A Compilations filter beside Albums and Singles when the artist has some; "Appears on" lists the albums of others the artist is credited on (Musonic Server).
