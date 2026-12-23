@@ -211,6 +211,10 @@ function connect(): void {
     },
     // The account's avatar, changed on another device (ADR-039).
     onAvatar: avatar => useAvatarStore.getState().changed(avatar),
+    // A playlist changed on another device, or by someone it is shared with (ADR-034).
+    onPlaylist: id => {
+      usePlayerStore.getState().playlistChangedElsewhere(id);
+    },
     onChange: s => {
       snapshot = s;
       emit();

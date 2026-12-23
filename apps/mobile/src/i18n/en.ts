@@ -458,6 +458,22 @@ export const en = {
   },
 
   // ─── Playlist Options Sheet ────────────────────────────────────────────────
+  playlistMembers: {
+    title: 'Members',
+    share: 'Share with accounts',
+    help: 'The people you invite see this playlist in their library, and can add, move and remove songs. The name and the cover stay yours.',
+    name: 'Account name on this server',
+    invite: 'Invite',
+    owner: 'Owner',
+    remove: (name: string) => `Remove ${name}`,
+    leave: 'Leave this playlist',
+    left: 'You left the playlist',
+    unknown: 'No account of this server has this name.',
+    notAllowed: 'Your account cannot share playlists. Ask the administrator of the server.',
+    failed: 'The server did not answer. Try again.',
+    addedBy: (name: string) => `Added by ${name}`,
+    by: (owner: string, n: number) => `${owner} + ${n}`,
+  },
   playlistOptions: {
     removeDownloads: 'Delete downloads',
     addToQueue: 'Add to queue',

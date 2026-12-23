@@ -3,7 +3,7 @@
  * @description Bottom sheet for adding one or more tracks to existing playlists
  *   or creating a new one. Updates the playlist membership cache on success.
  * @author DoodzProg
- * @version 1.0.5
+ * @version 1.0.6
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useRef, useState} from 'react';
@@ -124,7 +124,8 @@ export default function AddToPlaylistSheet({
     if (!trackId && !isMultiMode) return;
     setLoading(true);
     try {
-      const raw = await getPlaylists();
+      // Someone else's playlist is not offered, unless it is shared with this account.
+      const raw = (await getPlaylists()).filter(p => !p.readonly);
       if (isMultiMode) {
         setPlaylists(raw.map(p => ({...p, containsTrack: false, trackIndex: -1})));
       } else {
@@ -198,7 +199,7 @@ export default function AddToPlaylistSheet({
         onToast(getT().addToPlaylist.removedFrom(item.name));
         try {
           if (item.trackIndex >= 0) {
-            await updatePlaylist(item.id, undefined, undefined, [item.trackIndex]);
+            await updatePlaylist(item.id, undefined, undefined, [item.trackIndex], undefined, [String(trackId)]);
             bumpPlaylistVersion();
             const stillInAny = playlists.some(
               p => p.id !== item.id && p.containsTrack,

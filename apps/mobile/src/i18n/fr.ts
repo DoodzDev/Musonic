@@ -464,6 +464,22 @@ export const t = {
   },
 
   // ─── Playlist Options Sheet ────────────────────────────────────────────────
+  playlistMembers: {
+    title: 'Membres',
+    share: 'Partager avec des comptes',
+    help: 'Les personnes invitées voient cette playlist dans leur bibliothèque, et peuvent ajouter, déplacer et retirer des titres. Le nom et la pochette restent les vôtres.',
+    name: 'Nom du compte sur ce serveur',
+    invite: 'Inviter',
+    owner: 'Propriétaire',
+    remove: (name: string) => `Retirer ${name}`,
+    leave: 'Quitter cette playlist',
+    left: 'Vous avez quitté la playlist',
+    unknown: 'Aucun compte de ce serveur ne porte ce nom.',
+    notAllowed: "Votre compte ne peut pas partager de playlists. Demandez à l'administrateur du serveur.",
+    failed: "Le serveur n'a pas répondu. Réessayez.",
+    addedBy: (name: string) => `Ajouté par ${name}`,
+    by: (owner: string, n: number) => `${owner} + ${n}`,
+  },
   playlistOptions: {
     addToQueue: "Ajouter à la file d'attente",
     download: 'Télécharger',

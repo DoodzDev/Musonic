@@ -46,6 +46,7 @@ function client(now = () => 50_000) {
   const sockets: FakeSocket[] = [];
   const onCommand = vi.fn();
   const onAvatar = vi.fn();
+  const onPlaylist = vi.fn();
   const changes: ConnectSnapshot[] = [];
   const c = new ConnectClient({
     baseUrl: 'https://music.example.org',
@@ -54,6 +55,7 @@ function client(now = () => 50_000) {
     device,
     onCommand,
     onAvatar,
+    onPlaylist,
     onChange: (s) => changes.push(s),
     createSocket: (url) => {
       const s = new FakeSocket(url);
@@ -62,7 +64,7 @@ function client(now = () => 50_000) {
     },
     now,
   });
-  return { c, sockets, onCommand, onAvatar, changes };
+  return { c, sockets, onCommand, onAvatar, onPlaylist, changes };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -116,6 +118,15 @@ describe('ConnectClient', () => {
     sockets[0].receive({ type: 'avatar', avatar });
     sockets[0].receive({ type: 'avatar', avatar: null });
     expect(onAvatar.mock.calls).toEqual([[avatar], [null]]);
+  });
+
+  it('says which playlist changed elsewhere', () => {
+    const { c, sockets, onPlaylist } = client();
+    c.start();
+    sockets[0].open();
+    sockets[0].receive({ type: 'playlist', id: 'p1', action: 'updated' });
+    sockets[0].receive({ type: 'playlist' });
+    expect(onPlaylist.mock.calls).toEqual([['p1']]);
   });
 
   it('keeps only the commands meant for this device', () => {

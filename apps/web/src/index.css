@@ -225,6 +225,12 @@ h1, h2, p { margin: 0; }
 .picker-row:hover:not(:disabled) { background: var(--hover); }
 .picker-row:disabled { opacity: 1; cursor: progress; }
 .picker-row .item-title { font-weight: 600; }
+.member-row { cursor: default; }
+.member-row .icon-btn { margin-left: auto; }
+.member-invite { display: flex; flex-direction: column; gap: 12px; }
+.member-invite p { margin: 0; font-size: 14px; }
+.member-field { display: flex; gap: 8px; align-items: center; }
+.member-field .field { flex: 1; min-width: 0; }
 .picker-new { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); box-shadow: var(--rim); }
 .picker-state { flex: none; display: flex; color: var(--text-3); }
 .picker-note { padding: 8px; font-size: 14px; }

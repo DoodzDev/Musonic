@@ -6,7 +6,7 @@
  *   playlist" creates one with the track. An online track is imported into
  *   the library first. Escape or a click outside closes.
  * @author DoodzProg
- * @version 0.2.0
+ * @version 0.2.1
  * @license CC-BY-NC-4.0
  */
 
@@ -94,7 +94,7 @@ export function PlaylistPicker({ song, onClose }: { song: Song; onClose: () => v
           </li>
           {playlists.status === 'loading' && <li className="muted picker-note">{tr.page.loading}</li>}
           {playlists.status === 'ready' &&
-            playlists.data.map((p) => {
+            playlists.data.filter((p) => !p.readonly).map((p) => {
               const holds = !!membership?.get(song.id)?.has(p.id);
               return (
                 <li key={p.id}>

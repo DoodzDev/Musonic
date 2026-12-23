@@ -64,6 +64,8 @@ type PlayerState = {
   currentSourceKey: string | null;
   lastPlayedPlaylists: Record<string, number>;
   playlistVersion: number;
+  /** Last playlist changed from another device, or by someone it is shared with. */
+  remotePlaylist: {id: string; at: number} | null;
   isFetchingMagic: boolean;
   localImportedIds: Record<string, string>;
 
@@ -94,6 +96,7 @@ type PlayerState = {
   removeFromQueue: (ids: string[]) => void;
   moveToTop: (ids: string[]) => void;
   bumpPlaylistVersion: () => void;
+  playlistChangedElsewhere: (id: string) => void;
   setFetchingMagic: (v: boolean) => void;
   setShuffleMode: (mode: ShuffleMode) => void;
 };
@@ -142,6 +145,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   currentSourceKey: null,
   lastPlayedPlaylists: {},
   playlistVersion: 0,
+  remotePlaylist: null,
   isFetchingMagic: false,
   localImportedIds: {} as Record<string, string>,
 
@@ -410,6 +414,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   bumpPlaylistVersion: () => set(s => ({playlistVersion: s.playlistVersion + 1})),
+  playlistChangedElsewhere: id => set(s => ({playlistVersion: s.playlistVersion + 1, remotePlaylist: {id, at: Date.now()}})),
   setFetchingMagic: v => set({isFetchingMagic: v}),
   setShuffleMode: mode => {
     set({shuffleMode: mode, isShuffled: mode !== 'off'});

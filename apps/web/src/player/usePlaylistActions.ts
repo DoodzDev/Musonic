@@ -5,7 +5,7 @@
  *   and are reported to the user by the caller. Online tracks (`ext-…`) are
  *   first imported into the library, then handled under their library id.
  * @author DoodzProg
- * @version 0.4.0
+ * @version 0.4.1
  * @license CC-BY-NC-4.0
  */
 
@@ -61,10 +61,10 @@ export function usePlaylistActions() {
      * Saves the edit mode: name and description (Subsonic "comment", shared with every client),
      * and, when given, the songs in their new order (moves and removals in one request).
      */
-    edit: (id: string, changes: { name: string; comment: string; songIds?: string[] }) =>
+    edit: (id: string, changes: { name: string; comment: string; songIds?: string[]; seen?: string }) =>
       attempt(
         async () => {
-          if (changes.songIds) await client.replacePlaylistSongs(id, changes.songIds);
+          if (changes.songIds) await client.replacePlaylistSongs(id, changes.songIds, changes.seen);
           await client.updatePlaylist(id, { name: changes.name, comment: changes.comment });
         },
         () => refresh(keys.playlists, keys.playlist(id)),
@@ -75,7 +75,7 @@ export function usePlaylistActions() {
         async () => {
           const playlist = await client.getPlaylist(id);
           const indexes = playlist.entry.flatMap((s, i) => (s.id === songId ? [i] : []));
-          if (indexes.length) await client.updatePlaylist(id, { removeIndexes: indexes });
+          if (indexes.length) await client.updatePlaylist(id, { removeIndexes: indexes, removeIds: indexes.map(() => songId) });
         },
         () => refresh(keys.playlists, keys.playlist(id)),
       ),
@@ -88,8 +88,8 @@ export function usePlaylistActions() {
         async () => client.updatePlaylist(id, { add: [await libraryId(song, true)] }),
         () => refresh(keys.playlists, keys.playlist(id)),
       ),
-    removeAt: (id: string, index: number) =>
-      attempt(() => client.updatePlaylist(id, { removeIndexes: [index] }), () => refresh(keys.playlists, keys.playlist(id))),
+    removeAt: (id: string, index: number, songId: string) =>
+      attempt(() => client.updatePlaylist(id, { removeIndexes: [index], removeIds: [songId] }), () => refresh(keys.playlists, keys.playlist(id))),
     /** Adds an album or an artist to the library (a server favorite), or takes it out. */
     setInLibrary: (kind: 'album' | 'artist', id: string, on: boolean) => {
       const ids = kind === 'album' ? { albums: [id] } : { artists: [id] };

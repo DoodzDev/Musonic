@@ -31,6 +31,7 @@ import { currentPosition, setStartAt, setStartPaused, subscribePosition } from '
 import { useTransport, type Transport } from './transport.ts';
 import { ConnectContext, type ConnectValue } from './ConnectContext.ts';
 import { avatarChanged } from '../lib/avatar.ts';
+import { keys } from './usePlayItem.ts';
 
 const ID_KEY = 'musonic.connect.device';
 const NAME_KEY = 'musonic.connect.name';
@@ -111,7 +112,7 @@ function stateOf(player: PlayerContextValue, transport: Transport): PlayerUpdate
 }
 
 export function ConnectProvider({ children }: { children: ReactNode }) {
-  const { session } = useApp();
+  const { session, cache } = useApp();
   const musonic = useMusonicServer(session);
   const player = usePlayer();
   const transport = useTransport();
@@ -190,6 +191,10 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
           onCommand: obey,
           onCommandFailed: () => setFailed(Date.now()),
           onAvatar: (avatar) => avatarChanged(session, avatar),
+          onPlaylist: (id) => {
+            for (const key of [keys.playlists, keys.playlist(id)]) cache.invalidate(`${session.username}|${key}`);
+            window.dispatchEvent(new Event('musonic:library-changed'));
+          },
           onChange: (s) => {
             setSnapshot(s);
             // Another device started after this one: it takes over (synced playback).

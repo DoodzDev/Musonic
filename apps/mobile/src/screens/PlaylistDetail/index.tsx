@@ -39,6 +39,7 @@ import CoverArt from '../../components/CoverArt';
 import SongOptionsSheet from '../../components/SongOptionsSheet';
 import PlaylistOptionsSheet from '../../components/PlaylistOptionsSheet';
 import AddToPlaylistSheet from '../../components/AddToPlaylistSheet';
+import PlaylistMembersSheet from '../../components/PlaylistMembersSheet';
 import PlaylistInfoModal from '../../components/PlaylistInfoModal';
 import {showToast} from '../../components/Toast';
 import {DotsHorizontalIcon, DragHandleIcon, MinusCircleIcon, PencilIcon, PlusIcon} from '../../components/icons';
@@ -57,6 +58,7 @@ import {colors, radii, spacing} from '../../theme';
 import {useT, getT} from '../../i18n';
 import type {SubsonicSong} from '../../api/types';
 import type {LibraryStackParams} from '../../navigation/types';
+import {useIsMusonicServer} from '../../hooks/useIsMusonicServer';
 import {useDownloadStatuses} from '../../hooks/useDownloadStatuses';
 
 const COVER = 232;
@@ -169,6 +171,12 @@ export default function PlaylistDetailScreen() {
 
   const [name, setName] = useState('');
   const [owner, setOwner] = useState('');
+  const [members, setMembers] = useState(0);
+  const [member, setMember] = useState(false);
+  const [membersVisible, setMembersVisible] = useState(false);
+  /** Date of the playlist shown: what others add while it is edited is kept. */
+  const seen = useRef<string | undefined>(undefined);
+  const musonic = useIsMusonicServer();
   const [description, setDescription] = useState('');
   const [songs, setSongs] = useState<SubsonicSong[]>([]);
   const [coverArtId, setCoverArtId] = useState<string | undefined>();
@@ -210,6 +218,9 @@ export default function PlaylistDetailScreen() {
   const activeDownloads = useDownloadStatuses();
 
   const isThisPlaylist = currentPlaylistId === playlistId;
+  // Another account's playlist is read-only, unless it is shared with this one (ADR-034).
+  const mine = !owner || owner === username;
+  const canEdit = mine || member;
 
   // Track the playing entry by queue index (the same song may appear twice), by id under shuffle.
   const active = useActiveTrack();
@@ -230,6 +241,8 @@ export default function PlaylistDetailScreen() {
       const {isDownloaded} = useDownloadStore.getState();
       setName(cached?.name ?? '');
       setOwner(cached?.owner ?? username);
+      setMembers(cached?.musonicMembers ?? 0);
+      setMember(cached?.musonicMember === true);
       setCoverArtId(cached?.coverArt);
       setSongs(cache.getOfflineSongs(playlistId).filter(s => isDownloaded(String(s.id))));
       setLoading(false);
@@ -239,6 +252,9 @@ export default function PlaylistDetailScreen() {
       .then(({playlist, songs: s}) => {
         setName(playlist.name);
         setOwner(playlist.owner ?? username);
+        setMembers(playlist.musonicMembers ?? 0);
+        setMember(playlist.musonicMember === true);
+        seen.current = playlist.changed;
         setDescription(playlist.comment ?? '');
         setCoverArtId(playlist.coverArt);
         setSongs(s);
@@ -248,6 +264,28 @@ export default function PlaylistDetailScreen() {
   }, [playlistId, isOfflineMode, username]);
 
   useEffect(load, [load]);
+
+  // Changed from another device, or by someone it is shared with: read again, without the
+  // loading state; not while it is being edited (the save merges both).
+  const remote = usePlayerStore(s => (s.remotePlaylist?.id === playlistId ? s.remotePlaylist.at : 0));
+  const reload = useCallback(() => {
+    getPlaylist(playlistId)
+      .then(({playlist, songs: s}) => {
+        setName(playlist.name);
+        setDescription(playlist.comment ?? '');
+        setMembers(playlist.musonicMembers ?? 0);
+        setMember(playlist.musonicMember === true);
+        setCoverArtId(playlist.coverArt);
+        setSongs(s);
+        seen.current = playlist.changed;
+      })
+      .catch(() => {});
+  }, [playlistId]);
+  const editingNow = useRef(false);
+  editingNow.current = editing;
+  useEffect(() => {
+    if (remote && !editingNow.current && !isOfflineMode) reload();
+  }, [remote, reload, isOfflineMode]);
 
   // Online recommendations: top tracks of the playlist's first artists.
   useEffect(() => {
@@ -431,11 +469,11 @@ export default function PlaylistDetailScreen() {
 
   const autoEditDone = useRef(false);
   useEffect(() => {
-    if (autoEdit && !autoEditDone.current && songs.length > 0 && !loading) {
+    if (autoEdit && canEdit && !autoEditDone.current && songs.length > 0 && !loading) {
       autoEditDone.current = true;
       startEdit();
     }
-  }, [autoEdit, songs, loading, startEdit]);
+  }, [autoEdit, canEdit, songs, loading, startEdit]);
 
   const removeFromEdit = useCallback((key: string) => setEditSongs(prev => prev.filter(e => e.key !== key)), []);
   const reorderEdit = useCallback(({from, to}: ReorderableListReorderEvent) => setEditSongs(prev => reorderItems(prev, from, to)), []);
@@ -444,11 +482,12 @@ export default function PlaylistDetailScreen() {
   const saveEdit = useCallback(async () => {
     setSaving(true);
     try {
-      await replacePlaylist(playlistId, editSongs.map(e => String(e.song.id)));
+      await replacePlaylist(playlistId, editSongs.map(e => String(e.song.id)), seen.current);
       const {playlist, songs: fresh} = await getPlaylist(playlistId);
       setName(playlist.name);
       setCoverArtId(playlist.coverArt);
       setSongs(fresh);
+      seen.current = playlist.changed;
       setEditing(false);
       setEditSongs([]);
       showToast(getT().playlistDetail.savedToast);
@@ -462,10 +501,8 @@ export default function PlaylistDetailScreen() {
 
   const reloadAfterRemoval = useCallback(() => {
     setMenuSong(null);
-    getPlaylist(playlistId)
-      .then(({playlist, songs: s}) => { setName(playlist.name); setCoverArtId(playlist.coverArt); setSongs(s); })
-      .catch(() => {});
-  }, [playlistId]);
+    reload();
+  }, [reload]);
 
   const openInfo = useCallback((view: 'info' | 'cover') => { setInfoView(view); setInfoVisible(true); }, []);
 
@@ -475,7 +512,7 @@ export default function PlaylistDetailScreen() {
     <View style={styles.metaRow}>
       {allDownloaded ? <Badge kind="downloaded" size="small" /> : null}
       <Text variant="footnote" color="textSecondary" numberOfLines={1} style={styles.meta}>
-        {[owner ? t.playlistDetail.byOwner(owner) : '', t.playlistDetail.trackCount(songs.length), totalSeconds > 0 ? lengthLabel(totalSeconds) : '']
+        {[owner ? t.playlistDetail.byOwner(members ? t.playlistMembers.by(owner, members) : owner) : '', t.playlistDetail.trackCount(songs.length), totalSeconds > 0 ? lengthLabel(totalSeconds) : '']
           .filter(Boolean).join(' · ')}
       </Text>
     </View>
@@ -489,7 +526,7 @@ export default function PlaylistDetailScreen() {
       loading={starting}
       disabled={!songs.length}
       playing={isThisPlaylist && isPlaying}
-      extra={isOfflineMode ? null : (
+      extra={isOfflineMode || !canEdit ? null : (
         <SquareButton icon={<PencilIcon size={18} color={colors.textPrimary} strokeWidth={2} />} onPress={startEdit} accessibilityLabel={t.playlistDetail.edit} />
       )}
     />
@@ -537,7 +574,7 @@ export default function PlaylistDetailScreen() {
         ))}
       </View>
     ) : null
-  ) : shownRecos.length || recoLoading ? (
+  ) : canEdit && (shownRecos.length || recoLoading) ? (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
         <SectionHeader title={t.playlistDetail.recommendations.title} subtitle={t.playlistDetail.recommendations.subtitle} />
@@ -561,7 +598,7 @@ export default function PlaylistDetailScreen() {
         visible={!!menuSong}
         onClose={() => setMenuSong(null)}
         track={menuSong?.song ?? null}
-        playlistId={playlistId}
+        playlistId={canEdit ? playlistId : undefined}
         trackIndex={menuSong?.index ?? 0}
         onToast={showToast}
         onRemoved={reloadAfterRemoval}
@@ -571,14 +608,15 @@ export default function PlaylistDetailScreen() {
       <PlaylistOptionsSheet
         visible={optionsVisible}
         onClose={() => setOptionsVisible(false)}
-        playlist={name ? {id: playlistId, name, coverArt: coverArtId, songCount: songs.length} : null}
+        playlist={name ? {id: playlistId, name, coverArt: coverArtId, songCount: songs.length, owner: mine ? undefined : owner} : null}
         isPinned={pinnedIds.includes(playlistId)}
         onTogglePin={() => togglePinned(playlistId)}
         onToast={showToast}
-        onDeleted={() => navigation.goBack()}
-        onStartEdit={startEdit}
-        onOpenInfo={() => openInfo('info')}
-        onOpenCover={() => openInfo('cover')}
+        onDeleted={mine ? () => navigation.goBack() : undefined}
+        onMembers={musonic && canEdit && !isOfflineMode ? () => setMembersVisible(true) : undefined}
+        onStartEdit={canEdit ? startEdit : undefined}
+        onOpenInfo={mine ? () => openInfo('info') : undefined}
+        onOpenCover={mine ? () => openInfo('cover') : undefined}
         onAddAll={() => setAddAllVisible(true)}
         onDownload={isOfflineMode ? undefined : download}
         onDeleteDownloads={someDownloaded ? deleteDownloads : undefined}
@@ -590,6 +628,14 @@ export default function PlaylistDetailScreen() {
         trackId={addTo ? String(addTo.id) : undefined}
         trackTitle={addTo?.title}
         onToast={showToast}
+      />
+      <PlaylistMembersSheet
+        visible={membersVisible}
+        playlistId={playlistId}
+        owner={mine}
+        onClose={() => setMembersVisible(false)}
+        onChanged={() => { if (mine) reload(); usePlayerStore.getState().bumpPlaylistVersion(); }}
+        onLeft={() => { setMembersVisible(false); showToast(getT().playlistMembers.left); navigation.goBack(); }}
       />
       <PlaylistInfoModal
         visible={infoVisible}

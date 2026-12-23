@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Less memory: about 46 MB on a small phone** (428 to 382 MB on a Galaxy A05s). The full player, kept ready to open at once, held several large pictures for its background; the same background is now drawn by the graphics chip. It looks the same.
 ### Added
 - **Volume normalization** (#27), in Settings under Playback, off by default: songs play equally loud, by song or by album. The loudest are turned down, none is turned up. Works with the crossfade, with the screen off and on downloaded songs. Levels come from the server (Musonic Server 1.15, or any server that sends `replayGain`).
+### Added
+- **Shared playlists** (#24, ADR-034, with a Musonic Server that has them): "Share with accounts" in a playlist's menu invites people of your server by their account name. They add, move and remove songs; everyone sees the change at once, and a song's menu says who added it. A member can leave from the same menu.
+
+### Changed
+- "Add to a playlist" no longer lists other people's public playlists, which refused the song.
+
+### Fixed
+- Someone else's public playlist no longer offers to rename, edit or delete it, and its menu names its owner instead of "by you".
 
 ## [2.11.0] - 2026-12-22
 

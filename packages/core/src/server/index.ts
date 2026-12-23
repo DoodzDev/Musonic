@@ -80,3 +80,5 @@ export type { PlaylistImport } from './generated/PlaylistImport.ts';
 export type { PlaylistImportTrack } from './generated/PlaylistImportTrack.ts';
 export type { PlaylistImportDetail } from './generated/PlaylistImportDetail.ts';
 export type { Playback } from './generated/Playback.ts';
+export type { PlaylistMember } from './generated/PlaylistMember.ts';
+export type { PlaylistMembers } from './generated/PlaylistMembers.ts';

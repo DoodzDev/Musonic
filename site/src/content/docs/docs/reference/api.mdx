@@ -138,7 +138,7 @@ Any other endpoint answers error `0` "`<name>` is not implemented yet".
 | Endpoint | Notes |
 |---|---|
 | `getPlaylists`, `getPlaylist` | |
-| `createPlaylist`, `updatePlaylist`, `deletePlaylist` | Only the owner edits a playlist. Making it public needs the right to do so (set per account in the console). Online ids can be added. |
+| `createPlaylist`, `updatePlaylist`, `deletePlaylist` | The owner edits a playlist; the members it is shared with edit its songs only. Making it public needs the right to do so (set per account in the console). Online ids can be added. Musonic parameters: `seen` on `createPlaylist` (the `changed` read before) keeps what others added since; `songIdRemoved` on `updatePlaylist`, one per `songIndexToRemove`, removes that song even if it moved. |
 
 #### Media
 
@@ -263,6 +263,14 @@ A few routes cannot send a header (a WebSocket, an `<img>`, an `<audio>`): they 
 | `PUT /v1/me/scrobbling/listenbrainz` | user | `{token}`: connects ListenBrainz; a refused token answers 422. |
 | `POST /v1/me/scrobbling/lastfm` | user | `{serverUrl}` (the server's address as the app uses it) → `{url}`, the Last.fm sign-in page to open; Last.fm sends the browser back to `GET /v1/scrobbling/lastfm/callback`. 409 when Last.fm is not set up. |
 | `DELETE /v1/me/scrobbling/{service}` | user | `listenbrainz` or `lastfm`: disconnects it. Plays waiting to be sent are dropped. |
+
+### Shared playlists
+
+| Route | Who | What it does |
+|---|---|---|
+| `GET /v1/playlists/{id}/members` | owner, member | `{owner, members}`, each with `id`, `username`, `displayName`, `avatar`. |
+| `PUT /v1/playlists/{id}/members` | owner | `{username}`: invites an account of the server. `422` when it does not exist, `403` when the account may not share, `409` beyond 50 members. |
+| `DELETE /v1/playlists/{id}/members/{userId}` | owner, member | The owner removes a member; a member removes itself (leaves). |
 
 ### Playlist imports
 

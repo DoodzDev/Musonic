@@ -4,7 +4,7 @@
  *   authentication). An account the server refuses (key revoked, suspended,
  *   password changed) is reported through `onAuthProblem`.
  * @author DoodzProg
- * @version 0.12.0
+ * @version 0.12.1
  * @license CC-BY-NC-4.0
  */
 
@@ -331,22 +331,28 @@ export class SubsonicClient {
     return { ...res.playlist, entry: res.playlist.entry ?? [] };
   }
 
-  /** Renames, edits the comment, adds songs at the end and removes songs by position. */
+  /**
+   * Renames, edits the comment, adds songs at the end and removes songs by position. `removeIds`:
+   * the song at each position, so that Musonic Server finds it if the playlist changed meanwhile.
+   */
   async updatePlaylist(
     id: string,
-    changes: { name?: string; comment?: string; add?: readonly string[]; removeIndexes?: readonly number[] },
+    changes: { name?: string; comment?: string; add?: readonly string[]; removeIndexes?: readonly number[]; removeIds?: readonly string[] },
     signal?: AbortSignal,
   ): Promise<void> {
     await this.request(
       'updatePlaylist',
-      { playlistId: id, name: changes.name, comment: changes.comment, songIdToAdd: changes.add, songIndexToRemove: changes.removeIndexes },
+      { playlistId: id, name: changes.name, comment: changes.comment, songIdToAdd: changes.add, songIndexToRemove: changes.removeIndexes, songIdRemoved: changes.removeIds },
       signal,
     );
   }
 
-  /** Replaces all the songs of a playlist, in this order (how Subsonic clients reorder and remove). */
-  async replacePlaylistSongs(id: string, songIds: readonly string[], signal?: AbortSignal): Promise<void> {
-    await this.request('createPlaylist', { playlistId: id, songId: songIds }, signal);
+  /**
+   * Replaces all the songs of a playlist, in this order (how Subsonic clients reorder and remove).
+   * `seen`: its `changed` when it was read; Musonic Server then keeps what others added since.
+   */
+  async replacePlaylistSongs(id: string, songIds: readonly string[], seen?: string, signal?: AbortSignal): Promise<void> {
+    await this.request('createPlaylist', { playlistId: id, songId: songIds, seen }, signal);
   }
 
   async deletePlaylist(id: string, signal?: AbortSignal): Promise<void> {

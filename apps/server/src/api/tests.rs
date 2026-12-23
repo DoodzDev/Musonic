@@ -985,3 +985,74 @@ async fn the_avatar_is_kept_with_the_account() {
         StatusCode::UNAUTHORIZED
     );
 }
+
+#[tokio::test]
+async fn the_owner_invites_accounts_to_a_playlist() {
+    let (app, st, admin) = admin_app().await;
+    let mut tokens = Vec::new();
+    for name in ["Alice", "Bob"] {
+        st.users.create(name, "long password", false).await.unwrap();
+        let body = json!({"username": name, "password": "long password"});
+        let (_, r) = call(&app, "POST", "/v1/auth/login", None, Some(body)).await;
+        tokens.push(r["token"].as_str().unwrap().to_owned());
+    }
+    let (alice, bob) = (&tokens[0], &tokens[1]);
+    let alice_id = call(&app, "GET", "/v1/me", Some(alice), None).await.1["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    st.db
+        .call(|c| {
+            c.execute(
+                "INSERT INTO playlist(id, owner_id, name) SELECT 'p1', id, 'Mix' FROM user WHERE username = 'Doodz'",
+                [],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let uri = "/v1/playlists/p1/members";
+    let invite = |name: &str| Some(json!({ "username": name }));
+    // A private playlist says nothing to others, and only its owner invites.
+    assert_eq!(
+        call(&app, "GET", uri, Some(alice), None).await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        call(&app, "PUT", uri, Some(alice), invite("Bob")).await.0,
+        StatusCode::NOT_FOUND
+    );
+    for nobody in ["Nobody", "", "Doodz"] {
+        assert_eq!(
+            call(&app, "PUT", uri, Some(&admin), invite(nobody)).await.0,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{nobody:?}"
+        );
+    }
+    let (s, r) = call(&app, "PUT", uri, Some(&admin), invite(" alice ")).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(r["owner"]["username"], "Doodz");
+    assert_eq!(r["members"][0]["username"], "Alice");
+    call(&app, "PUT", uri, Some(&admin), invite("Alice")).await;
+    let (s, r) = call(&app, "GET", uri, Some(alice), None).await;
+    assert_eq!(s, StatusCode::OK);
+    assert_eq!(r["members"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        call(&app, "PUT", uri, Some(alice), invite("Bob")).await.0,
+        StatusCode::FORBIDDEN
+    );
+    // Bob is not in it; Alice leaves by herself.
+    let of_alice = format!("{uri}/{alice_id}");
+    assert_eq!(
+        call(&app, "DELETE", &of_alice, Some(bob), None).await.0,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        call(&app, "DELETE", &of_alice, Some(alice), None).await.0,
+        StatusCode::OK
+    );
+    assert_eq!(
+        call(&app, "GET", uri, Some(alice), None).await.0,
+        StatusCode::NOT_FOUND
+    );
+}

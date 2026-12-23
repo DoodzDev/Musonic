@@ -9,7 +9,7 @@
  *   decided here too (`shouldYield`): the last one to start takes over, unless
  *   synced playback is off or either device plays alone.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.1.1
  * @license CC-BY-NC-4.0
  */
 
@@ -66,6 +66,8 @@ export type ConnectOptions = {
   onChange: (snapshot: ConnectSnapshot) => void;
   /** The account's avatar changed on another device (ADR-039); null: back to the default. */
   onAvatar?: (avatar: Avatar | null) => void;
+  /** A playlist of the account changed, from another device or by someone it is shared with. */
+  onPlaylist?: (id: string) => void;
   /** Injected in tests. */
   createSocket?: (url: string) => Socket;
   now?: () => number;
@@ -248,6 +250,9 @@ export class ConnectClient {
         break;
       case 'avatar':
         this.options.onAvatar?.((message.avatar as Avatar | null | undefined) ?? null);
+        break;
+      case 'playlist':
+        if (typeof message.id === 'string') this.options.onPlaylist?.(message.id);
         break;
       default:
         break;

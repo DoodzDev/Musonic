@@ -7,7 +7,7 @@
  *   delete it. An imported playlist (Musonic Server) opens its import report.
  *   Its "⋯" is the app's playlist sheet (edit, cover, queue, add to a playlist, delete).
  * @author DoodzProg
- * @version 0.6.0
+ * @version 0.6.1
  * @license CC-BY-NC-4.0
  */
 
@@ -22,6 +22,7 @@ import { ImportPlaylistDialog } from '../components/ImportPlaylistDialog.tsx';
 import { toast } from '../lib/toast.ts';
 import { TrackTable } from '../components/TrackTable.tsx';
 import { PlaylistMenu } from '../components/PlaylistMenu.tsx';
+import { PlaylistMembersDialog } from '../components/PlaylistMembersDialog.tsx';
 import { DotsHorizontalIcon } from '../components/icons/DotsHorizontalIcon.tsx';
 import { Icon } from '@musonic/icons';
 import { useIsPhone } from '../hooks/useIsPhone.ts';
@@ -30,7 +31,7 @@ import { useApp } from '../context/AppContext.tsx';
 import { TTL_SHORT, useCachedQuery } from '../hooks/useCachedQuery.ts';
 import { tr } from '../i18n/index.ts';
 import { formatTotal } from '../lib/format.ts';
-import { isMusonicServer, v1 } from '../lib/musonicApi.ts';
+import { isMusonicServer, useMusonicServer, v1 } from '../lib/musonicApi.ts';
 import { usePlayer } from '../player/PlayerContext.tsx';
 import { keys } from '../player/usePlayItem.ts';
 import { usePlaylistActions } from '../player/usePlaylistActions.ts';
@@ -59,15 +60,19 @@ interface Draft {
   name: string;
   comment: string;
   items: EditItem[];
+  /** The playlist's date when the edit began: what others add meanwhile is kept. */
+  seen?: string;
 }
 
 function draftOf(playlist: PlaylistWithSongs): Draft {
-  return { id: playlist.id, name: playlist.name, comment: playlist.comment ?? '', items: playlist.entry.map((song, key) => ({ key, song })) };
+  return { seen: playlist.changed, id: playlist.id, name: playlist.name, comment: playlist.comment ?? '', items: playlist.entry.map((song, key) => ({ key, song })) };
 }
 
 export function PlaylistPage() {
   const { id = '' } = useParams();
-  const { client, session } = useApp();
+  const { client, session, cache } = useApp();
+  const musonic = useMusonicServer(session);
+  const [members, setMembers] = useState(false);
   const { playSongs } = usePlayer();
   const actions = usePlaylistActions();
   const navigate = useNavigate();
@@ -92,8 +97,13 @@ export function PlaylistPage() {
   if (query.status !== 'ready') return <PageStatus status={query.status} />;
   const playlist = query.data;
   const source = `playlist:${playlist.id}`;
-  // Playlists shared by another account are read-only.
+  // Another account's playlist is read-only, unless it is shared with this one (ADR-034).
   const mine = !playlist.owner || playlist.owner === session.username;
+  const canEdit = mine || playlist.musonicMember === true;
+  const refresh = () => {
+    for (const key of [keys.playlists, keys.playlist(playlist.id)]) cache.invalidate(`${session.username}|${key}`);
+    window.dispatchEvent(new Event('musonic:library-changed'));
+  };
 
   async function save(current: Draft) {
     const name = current.name.trim();
@@ -104,7 +114,7 @@ export function PlaylistPage() {
     const ids = current.items.map((it) => it.song.id);
     const songsChanged = ids.length !== playlist.entry.length || ids.some((songId, i) => songId !== playlist.entry[i].id);
     setSaving(true);
-    const done = await actions.edit(playlist.id, { name, comment: current.comment.trim(), songIds: songsChanged ? ids : undefined });
+    const done = await actions.edit(playlist.id, { name, comment: current.comment.trim(), songIds: songsChanged ? ids : undefined, seen: current.seen });
     setSaving(false);
     if (done === null) toast(tr.library.failed);
     else {
@@ -120,11 +130,12 @@ export function PlaylistPage() {
         eyebrow={tr.page.playlist}
         title={playlist.name}
         description={playlist.comment}
-        meta={tr.page.meta([playlist.owner, tr.page.titles(playlist.songCount), formatTotal(playlist.duration)])}
+        meta={tr.page.meta([playlist.musonicMembers ? tr.playlistMembers.by(playlist.owner ?? '', playlist.musonicMembers) : playlist.owner, tr.page.titles(playlist.songCount), formatTotal(playlist.duration)])}
         onPlay={draft ? undefined : () => playSongs(playlist.entry, undefined, source, playlist.name)}
         canPlay={playlist.entry.length > 0}
         edit={
-          draft
+          // The name and the description stay the owner's.
+          draft && mine
             ? {
                 title: draft.name,
                 description: draft.comment,
@@ -150,7 +161,7 @@ export function PlaylistPage() {
               {mine && imported && <button type="button" className="btn-quiet" onClick={() => setReport(true)}>{tr.importPlaylist.report}</button>}
               {phone ? (
                 // As the app: a square Edit next to Play and Shuffle, the "⋯" in the top bar.
-                mine && (
+                canEdit && (
                   <button type="button" className="btn-square" onClick={() => setDraft(draftOf(playlist))} aria-label={tr.playlist.edit} title={tr.playlist.edit}>
                     <Icon name="pencil" size={18} />
                   </button>
@@ -193,6 +204,8 @@ export function PlaylistPage() {
         <PlaylistMenu
           playlist={playlist}
           mine={mine}
+          canEdit={canEdit}
+          onMembers={musonic && canEdit ? () => setMembers(true) : undefined}
           x={menuAt.x}
           y={menuAt.y}
           onClose={() => setMenuAt(null)}
@@ -221,6 +234,18 @@ export function PlaylistPage() {
           toast((await setPlaylistCover(playlist.id, file)) ? tr.playlistMenu.coverSaved : tr.playlistMenu.coverFailed);
         }}
       />
+      {members && (
+        <PlaylistMembersDialog
+          playlistId={playlist.id}
+          owner={mine}
+          onChanged={refresh}
+          onLeft={() => {
+            toast(tr.playlistMembers.left);
+            navigate('/library');
+          }}
+          onClose={() => setMembers(false)}
+        />
+      )}
       {report && imported && <ImportPlaylistDialog importId={imported.id} onClose={() => setReport(false)} />}
       {draft ? (
         <PlaylistEditor items={draft.items} onChange={(items) => setDraft({ ...draft, items })} />

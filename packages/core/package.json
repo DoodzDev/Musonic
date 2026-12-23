@@ -16,7 +16,8 @@
     "./stats": "./src/stats/stats.ts",
     "./loudness": "./src/playback/loudness.ts",
     "./search": "./src/search/best.ts",
-    "./avatar": "./src/account/avatar.ts"
+    "./avatar": "./src/account/avatar.ts",
+    "./server": "./src/server/index.ts"
   },
   "scripts": {
     "test": "vitest run",

@@ -52,6 +52,7 @@ mod journal;
 mod library_admin;
 mod measures;
 mod playlist_imports;
+mod playlist_members;
 mod podcasts;
 mod scrobbling;
 mod security;
@@ -157,6 +158,7 @@ pub fn router() -> Router<AppState> {
         .merge(security::router())
         .merge(system::router())
         .merge(playlist_imports::router())
+        .merge(playlist_members::router())
         .merge(podcasts::router())
         .merge(scrobbling::router())
 }

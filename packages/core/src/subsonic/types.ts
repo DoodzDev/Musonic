@@ -36,9 +36,17 @@ export interface Playlist {
   coverArt?: string;
   /** ISO date of the last change. */
   changed?: string;
+  /** The account cannot edit it (OpenSubsonic): someone else's public playlist. */
+  readonly?: boolean;
+  /** Musonic Server: accounts invited to it (absent: not shared). */
+  musonicMembers?: number;
+  /** Musonic Server: the account is one of them. */
+  musonicMember?: boolean;
 }
 
 export interface Song {
+  /** Musonic Server: who added it, in a shared playlist. */
+  musonicAddedBy?: string;
   id: string;
   title: string;
   artist?: string;

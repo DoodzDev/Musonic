@@ -138,7 +138,7 @@ Toute autre route répond l'erreur `0` « `<nom>` is not implemented yet ».
 | Route | Remarques |
 |---|---|
 | `getPlaylists`, `getPlaylist` | |
-| `createPlaylist`, `updatePlaylist`, `deletePlaylist` | Seul le propriétaire modifie une playlist. La rendre publique demande le droit correspondant (réglé par compte dans la console). On peut y ajouter des identifiants en ligne. |
+| `createPlaylist`, `updatePlaylist`, `deletePlaylist` | Le propriétaire modifie une playlist ; les membres avec qui elle est partagée n'en modifient que les titres. La rendre publique demande le droit correspondant (réglé par compte dans la console). Les identifiants en ligne peuvent être ajoutés. Paramètres Musonic : `seen` sur `createPlaylist` (le `changed` lu avant) garde ce que les autres ont ajouté depuis ; `songIdRemoved` sur `updatePlaylist`, un par `songIndexToRemove`, retire ce titre même s'il a bougé. |
 
 #### Médias
 
@@ -263,6 +263,14 @@ Quelques routes ne peuvent pas envoyer d'en-tête (un WebSocket, une balise `<im
 | `PUT /v1/me/scrobbling/listenbrainz` | compte | `{token}` : connecte ListenBrainz ; un jeton refusé répond 422. |
 | `POST /v1/me/scrobbling/lastfm` | compte | `{serverUrl}` (l'adresse du serveur telle que l'appli l'utilise) → `{url}`, la page de connexion Last.fm à ouvrir ; Last.fm renvoie ensuite le navigateur vers `GET /v1/scrobbling/lastfm/callback`. 409 si Last.fm n'est pas configuré. |
 | `DELETE /v1/me/scrobbling/{service}` | compte | `listenbrainz` ou `lastfm` : le déconnecte. Les écoutes en attente d'envoi sont abandonnées. |
+
+### Playlists partagées
+
+| Route | Qui | Ce qu'elle fait |
+|---|---|---|
+| `GET /v1/playlists/{id}/members` | propriétaire, membre | `{owner, members}`, chacun avec `id`, `username`, `displayName`, `avatar`. |
+| `PUT /v1/playlists/{id}/members` | propriétaire | `{username}` : invite un compte du serveur. `422` s'il n'existe pas, `403` si le compte n'a pas le droit de partager, `409` au-delà de 50 membres. |
+| `DELETE /v1/playlists/{id}/members/{userId}` | propriétaire, membre | Le propriétaire retire un membre ; un membre se retire lui-même (il quitte). |
 
 ### Import de playlists
 

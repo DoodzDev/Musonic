@@ -740,6 +740,132 @@ async fn playlists_are_edited_by_the_positions_clients_see() {
 }
 
 #[tokio::test]
+async fn members_edit_the_songs_of_a_shared_playlist() {
+    let lib = library("shared").await;
+    let a = lib.song_id("hoppipolla").await;
+    let b = lib.song_id("takk").await;
+    let c = lib.song_id("lucky").await;
+    let alice = lib
+        .st
+        .users
+        .create("Alice", "alice password", false)
+        .await
+        .unwrap();
+    lib.st
+        .users
+        .create("Bob", "other password", false)
+        .await
+        .unwrap();
+    let call = async |who: &str, q: String| -> Value {
+        let auth = match who {
+            "Alice" => "u=Alice&p=alice%20password",
+            _ => "u=Bob&p=other%20password",
+        };
+        let (_, _, body) = lib.raw(&format!("{q}&{auth}&f=json"), None).await;
+        serde_json::from_slice::<Value>(&body).unwrap()["subsonic-response"].clone()
+    };
+    let r = lib
+        .get(&format!("createPlaylist?name=Trip&songId={a}&songId={b}"))
+        .await;
+    let pl = r["playlist"]["id"].as_str().unwrap().to_owned();
+    assert_eq!(r["playlist"]["readonly"], false);
+    assert!(r["playlist"].get("musonicMembers").is_none());
+
+    // Private: nobody else sees it.
+    let get = format!("getPlaylist?id={pl}");
+    assert_eq!(call("Alice", get.clone()).await["error"]["code"], 70);
+    let (p, u) = (pl.clone(), alice.id.clone());
+    lib.st
+        .db
+        .call(move |c| {
+            c.execute(
+                "INSERT INTO playlist_member(playlist_id, user_id) VALUES (?1, ?2)",
+                [&p, &u],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let mut events = lib.st.events.subscribe();
+    let r = call("Alice", get.clone()).await;
+    assert_eq!(r["playlist"]["musonicMember"], true);
+    assert_eq!(r["playlist"]["readonly"], false);
+    assert_eq!(r["playlist"]["owner"], "Doodz");
+    let seen = r["playlist"]["changed"].as_str().unwrap().to_owned();
+    assert_eq!(
+        call("Alice", "getPlaylists?".into()).await["playlists"]["playlist"][0]["id"],
+        pl.as_str()
+    );
+    assert_eq!(call("Bob", get.clone()).await["error"]["code"], 70);
+
+    // Alice adds a song; both hear of it, and who added it is known.
+    let r = call(
+        "Alice",
+        format!("updatePlaylist?playlistId={pl}&songIdToAdd={c}&name=Trip"),
+    )
+    .await;
+    assert_eq!(r["status"], "ok");
+    let told = [
+        events.try_recv().unwrap().user_id,
+        events.try_recv().unwrap().user_id,
+    ];
+    assert!(told.contains(&alice.id) && told[0] != told[1]);
+    let r = lib.get(&get).await;
+    let by: Vec<_> = r["playlist"]["entry"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["musonicAddedBy"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(by, ["Doodz", "Doodz", "Alice"]);
+
+    // The owner saves an order made before Alice's song: it stays. (Dates are in seconds.)
+    lib.st
+        .db
+        .call(|c| {
+            c.execute(
+                "UPDATE playlist_track SET added_at = added_at + 5 WHERE added_by IS NOT NULL",
+                [],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    lib.get(&format!(
+        "createPlaylist?playlistId={pl}&songId={b}&songId={a}&seen={seen}"
+    ))
+    .await;
+    assert_eq!(lib.entries(&pl).await, [b.clone(), a.clone(), c.clone()]);
+    // Alice removes what she saw first; it moved to the second place.
+    call(
+        "Alice",
+        format!("updatePlaylist?playlistId={pl}&songIndexToRemove=0&songIdRemoved={a}"),
+    )
+    .await;
+    assert_eq!(lib.entries(&pl).await, [b.clone(), c.clone()]);
+
+    // The rest is the owner's.
+    for q in [
+        format!("updatePlaylist?playlistId={pl}&name=Mine"),
+        format!("updatePlaylist?playlistId={pl}&comment=x"),
+        format!("updatePlaylist?playlistId={pl}&public=true"),
+        format!("createPlaylist?playlistId={pl}&name=Mine&songId={b}"),
+        format!("deletePlaylist?id={pl}"),
+    ] {
+        assert_eq!(call("Alice", q.clone()).await["error"]["code"], 50, "{q}");
+    }
+    assert_eq!(
+        call(
+            "Bob",
+            format!("updatePlaylist?playlistId={pl}&songIdToAdd={a}")
+        )
+        .await["error"]["code"],
+        50
+    );
+    assert_eq!(lib.entries(&pl).await, [b, c]);
+}
+
+#[tokio::test]
 async fn play_queue_is_saved_and_restored() {
     let lib = library("queue").await;
     let a = lib.song_id("hoppipolla").await;

@@ -7,7 +7,7 @@
  *   artist, and from the song playing the sleep timer. Positioned in the viewport (a sheet along
  *   the bottom on a phone), closes on Escape or outside.
  * @author DoodzProg
- * @version 0.4.0
+ * @version 0.4.1
  * @license CC-BY-NC-4.0
  */
 
@@ -131,6 +131,7 @@ export function TrackMenu({ target, onClose }: { target: TrackMenuTarget; onClos
             {song.artist}
             {song.album ? ` • ${song.album}` : ''}
           </div>
+          {song.musonicAddedBy && <div className="menu-head-sub menu-ellipsis">{tr.playlistMembers.addedBy(song.musonicAddedBy)}</div>}
         </div>
       </div>
       <div className="menu-separator" />
@@ -149,7 +150,7 @@ export function TrackMenu({ target, onClose }: { target: TrackMenuTarget; onClos
         <ActionRow
           icon={<MinusCircleIcon size={22} />}
           label={t.removeFromPlaylist}
-          onClick={run(() => actions.removeAt(target.playlistId!, target.playlistIndex!), t.removed)}
+          onClick={run(() => actions.removeAt(target.playlistId!, target.playlistIndex!, song.id), t.removed)}
         />
       )}
       <ActionRow icon={icon('play-next')} label={t.playNext} onClick={run(() => playNext(song), t.willPlayNext)} />

@@ -6,7 +6,7 @@
  *   queue" goes through the playback engine when it drives the player. A downloaded
  *   track offers "Remove download" (asked first) instead of "Download".
  * @author DoodzProg
- * @version 1.3.0
+ * @version 1.3.1
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useRef, useState} from 'react';
@@ -229,14 +229,14 @@ export default function SongOptionsSheet({
     if (!playlistId || trackIndex == null) return;
     onClose();
     try {
-      await updatePlaylist(playlistId, undefined, undefined, [trackIndex]);
+      await updatePlaylist(playlistId, undefined, undefined, [trackIndex], undefined, trackId ? [trackId] : undefined);
       onToast(getT().songOptions.removedFromPlaylist);
       onRemoved?.();
       fetchAndCachePlaylistSongs();
     } catch {
       onToast(getT().songOptions.removeError);
     }
-  }, [playlistId, trackIndex, onClose, onToast, onRemoved]);
+  }, [playlistId, trackIndex, trackId, onClose, onToast, onRemoved]);
 
   const handleToggleLike = useCallback(async () => {
     if (!trackId) return;
@@ -306,6 +306,9 @@ export default function SongOptionsSheet({
                     <Text style={styles.headerSub} numberOfLines={1}>
                       {tr.artist}{tr.album ? ` • ${tr.album}` : ''}
                     </Text>
+                    {tr.musonicAddedBy ? (
+                      <Text style={styles.headerSub} numberOfLines={1}>{t.playlistMembers.addedBy(tr.musonicAddedBy)}</Text>
+                    ) : null}
                   </View>
                 </View>
               )}

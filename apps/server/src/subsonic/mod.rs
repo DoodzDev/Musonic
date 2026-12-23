@@ -13,7 +13,7 @@ pub(crate) mod media;
 mod model;
 mod musonic;
 mod online;
-mod playlists;
+pub mod playlists;
 mod podcasts;
 mod queue;
 mod radio;
@@ -253,8 +253,13 @@ impl Ctx {
 
     /// Tells the user's devices what changed (see [`crate::events`]).
     pub fn emit(&self, event: crate::events::Event) {
+        self.emit_to(&self.user.id, event);
+    }
+
+    /// To the devices of another account.
+    pub fn emit_to(&self, user_id: &str, event: crate::events::Event) {
         let by = crate::events::device(&self.headers, self.params.get("device"));
-        self.state.events.emit(&self.user.id, by.as_deref(), event);
+        self.state.events.emit(user_id, by.as_deref(), event);
     }
 }
 
