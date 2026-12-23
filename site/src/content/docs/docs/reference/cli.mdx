@@ -65,7 +65,7 @@ Without `MUSONIC_DATA_DIR` (or `data_dir` in the configuration file), the data f
 
 Without a command, the program starts the server: it opens the database (applying the migrations it needs), starts the library watcher and the scheduled scans, and listens on `bind` (`127.0.0.1:4533` by default; `0.0.0.0:4533` in the Docker image). `Ctrl+C` stops it cleanly.
 
-When there is no account yet, the log says so: create the administrator in the web client, with `POST /v1/setup`, or with `user add … --admin`.
+When there is no account yet, the log says so: create the administrator in the console, with `POST /v1/setup`, or with `user add … --admin`.
 
 ## `scan`
 

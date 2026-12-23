@@ -32,8 +32,9 @@ const isLocal = (url: string) => /^https?:\/\/(localhost|127\.|10\.|192\.168\.|1
 export function JamDialog({ jam: known, onClose }: { jam: Jam | null; onClose: () => void }) {
   const { session } = useApp();
   // `known` comes with the live connection; the guests are read here.
-  const [read, setRead] = useState<Jam | null>(null);
-  const jam = known && read?.code === known.code ? { ...known, guests: read.guests } : known;
+  const [read, setRead] = useState<{ of: string; jam: Jam | null } | null>(null);
+  // Read as null: it ended by itself (12 hours), which no event says.
+  const jam = known && read?.of === known.code ? read.jam && { ...known, guests: read.jam.guests } : known;
   const [qr, setQr] = useState<Code | null>(null);
   const [failed, setFailed] = useState(false);
   const code = known?.code;
@@ -48,7 +49,7 @@ export function JamDialog({ jam: known, onClose }: { jam: Jam | null; onClose: (
     let alive = true;
     const ask = () =>
       void v1<{ jam: Jam | null }>(session, '/v1/me/jam')
-        .then((r) => alive && setRead(r.jam))
+        .then((r) => alive && setRead({ of: code, jam: r.jam }))
         .catch(() => {});
     void v1<Code>(session, `/v1/me/jam/qr?origin=${encodeURIComponent(session.baseUrl)}`)
       .then((r) => alive && setQr(r))

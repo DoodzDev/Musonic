@@ -25,6 +25,7 @@ import { CheckCircleGreenIcon } from './icons/CheckCircleGreenIcon.tsx';
 import { CloseIcon } from './icons/CloseIcon.tsx';
 import { PlusCircleIcon } from './icons/PlusCircleIcon.tsx';
 import { PlusIcon } from './icons/PlusIcon.tsx';
+import { Backdrop } from './Backdrop.tsx';
 
 const t = tr.trackMenu;
 
@@ -74,7 +75,7 @@ export function PlaylistPicker({ song, onClose }: { song: Song; onClose: () => v
   }
 
   return (
-    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <Backdrop onClose={onClose}>
       <div className="dialog picker" role="dialog" aria-modal="true" aria-label={t.addToPlaylist}>
         <div className="dialog-head">
           <div className="picker-head">
@@ -119,6 +120,6 @@ export function PlaylistPicker({ song, onClose }: { song: Song; onClose: () => v
             })}
         </ul>
       </div>
-    </div>
+    </Backdrop>
   );
 }

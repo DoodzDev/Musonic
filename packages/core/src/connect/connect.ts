@@ -117,6 +117,8 @@ export class ConnectClient {
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private stopped = true;
   private last: PlayerUpdate | null = null;
+  /** When `last` was true (this device's clock). */
+  private lastAt = 0;
   private snapshot: ConnectSnapshot;
   private readonly now: () => number;
   private readonly options: ConnectOptions;
@@ -164,6 +166,7 @@ export class ConnectClient {
   /** What this device plays now; kept and sent again after a reconnection. */
   publish(player: PlayerUpdate): void {
     this.last = player;
+    this.lastAt = this.now();
     this.send({ type: 'player', ...player });
   }
 
@@ -194,7 +197,11 @@ export class ConnectClient {
       this.retryMs = RETRY_MIN_MS;
       this.update({ connected: true });
       this.send({ type: 'register', ...this.options.device });
-      if (this.last) this.send({ type: 'player', ...this.last });
+      if (this.last) {
+        // The server dates it on arrival: the song went on during the cut.
+        const position = positionOf({ ...this.last, anchor: this.lastAt } as RemotePlayer, this.now());
+        this.send({ type: 'player', ...this.last, position });
+      }
     };
     socket.onmessage = (ev) => {
       if (typeof ev.data === 'string') this.receive(ev.data);

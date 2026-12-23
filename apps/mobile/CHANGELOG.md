@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Less memory: about 46 MB on a small phone** (428 to 382 MB on a Galaxy A05s). The full player, kept ready to open at once, held several large pictures for its background; the same background is now drawn by the graphics chip. It looks the same.
 
 ### Fixed
+- Musonic Connect: after a network cut, the other devices got the position from before the cut.
 - Someone else's public playlist no longer offers to rename, edit or delete it, and its menu names its owner instead of "by you".
 
 ## [2.11.0] - 2026-12-22

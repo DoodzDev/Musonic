@@ -79,6 +79,11 @@ export const fr = {
     updateDetail: (current: string) => `Vous avez la version ${current}.`,
     seeRelease: 'Voir la version',
   },
+  setup: {
+    title: 'Bienvenue dans Musonic',
+    sub: "Votre serveur est prêt. Créez votre compte : c'est son administrateur.",
+    create: 'Créer mon compte',
+  },
   login: {
     title: 'Console Musonic',
     sub: 'Réservée aux administrateurs de ce serveur.',

@@ -81,6 +81,11 @@ export const en: Dict = {
     updateDetail: (current) => `You have version ${current}.`,
     seeRelease: 'See the release',
   },
+  setup: {
+    title: 'Welcome to Musonic',
+    sub: 'Your server is ready. Create your account: it is its administrator.',
+    create: 'Create my account',
+  },
   login: {
     title: 'Musonic Console',
     sub: "For this server's administrators.",

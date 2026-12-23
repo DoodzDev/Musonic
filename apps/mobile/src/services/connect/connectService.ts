@@ -161,8 +161,12 @@ async function sendJamLyrics(): Promise<void> {
   const id = String(track.id);
   if (sungFor === `${code}|${id}`) return;
   sungFor = `${code}|${id}`;
-  const lyrics = await getLyricsBySongId(id, track.artist, track.title, track.duration);
-  if (lyrics) await accountRequest('/v1/me/jam/lyrics', {method: 'PUT', body: {track: id, lyrics}});
+  try {
+    const lyrics = await getLyricsBySongId(id, track.artist, track.title, track.duration);
+    if (lyrics) await accountRequest('/v1/me/jam/lyrics', {method: 'PUT', body: {track: id, lyrics}});
+  } catch {
+    sungFor = ''; // network cut: tried again when the connection is back
+  }
 }
 
 /** A queue from another device (transfer, or the account's last listening), at its position. */
@@ -258,10 +262,13 @@ function connect(): void {
     },
     onChange: s => {
       const joined = s.jam && s.jam.code !== snapshot.jam?.code;
+      const back = s.connected && !snapshot.connected;
       snapshot = s;
       emit();
       if (joined) {
         publishConnect(); // the queue as it is now: only a new song sent it so far
+        sendJamLyrics().catch(() => {});
+      } else if (back) {
         sendJamLyrics().catch(() => {});
       }
       // Another device started after the phone: it takes over (synced playback).

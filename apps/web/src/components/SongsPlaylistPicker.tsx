@@ -22,6 +22,7 @@ import { TextDialog } from './TextDialog.tsx';
 import { CloseIcon } from './icons/CloseIcon.tsx';
 import { PlusCircleIcon } from './icons/PlusCircleIcon.tsx';
 import { PlusIcon } from './icons/PlusIcon.tsx';
+import { Backdrop } from './Backdrop.tsx';
 
 const t = tr.trackMenu;
 
@@ -78,7 +79,7 @@ export function SongsPlaylistPicker({ songs, title, onClose }: { songs: Song[]; 
   }
 
   return (
-    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <Backdrop onClose={onClose}>
       <div className="dialog picker" role="dialog" aria-modal="true" aria-label={t.addToPlaylist}>
         <div className="dialog-head">
           <div className="picker-head">
@@ -112,6 +113,6 @@ export function SongsPlaylistPicker({ songs, title, onClose }: { songs: Song[]; 
             ))}
         </ul>
       </div>
-    </div>
+    </Backdrop>
   );
 }

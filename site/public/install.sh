@@ -254,7 +254,7 @@ add_account() {
   password=${MUSONIC_PASSWORD:-}
   if [ -z "$admin" ] || [ -z "$password" ]; then
     can_ask || {
-      warn "no account created. Create one: $SITE/docs/install/first-start/"
+      warn "the server has no account yet: open the address below now, and create the administrator."
       return
     }
     step 'Your administrator account'

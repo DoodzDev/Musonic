@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Add to a playlist" no longer lists other people's public playlists, which refused the song.
 
 ### Fixed
+- After a network cut or a server restart, Play did nothing until the page was reloaded. The song now goes on by itself, at the second it had reached, for a minute after the cut; then Play starts it again.
+- On a phone, "New playlist", "Import", "Add to a playlist" and the sleep timer were partly hidden by the bottom bar.
+- Musonic Connect: after a network cut, the other devices got the position from before the cut.
 - **iPhone lock screen: Previous and Next** (#19). iOS showed "back 10 s / forward 10 s" in their place; the player now refuses these two and gives its buttons again each time a song starts, crossfade included.
 - **iPhone: reordering the queue with a finger** (#20). While a song is held by its handle, the list no longer scrolls under the finger and iOS no longer opens its text selection.
 

@@ -3,7 +3,7 @@
  * @description Tests for Subsonic token authentication, Musonic Server device
  *   keys (ADR-021) and the API client.
  * @author DoodzProg
- * @version 0.2.0
+ * @version 0.2.1
  * @license CC-BY-NC-4.0
  */
 

@@ -29,8 +29,9 @@ type Props = {visible: boolean; jam: Jam | null; onClose: () => void};
 export default function JamSheet({visible, jam: known, onClose}: Props) {
   const t = useT().jam;
   // `known` comes with the live connection; the guests are read here.
-  const [read, setRead] = useState<Jam | null>(null);
-  const jam = known && read?.code === known.code ? {...known, guests: read.guests} : known;
+  const [read, setRead] = useState<{of: string; jam: Jam | null} | null>(null);
+  // Read as null: it ended by itself (12 hours), which no event says.
+  const jam = known && read?.of === known.code ? read.jam && {...known, guests: read.jam.guests} : known;
   const [qr, setQr] = useState<Code | null>(null);
   const [failed, setFailed] = useState(false);
   const code = known?.code;
@@ -40,7 +41,7 @@ export default function JamSheet({visible, jam: known, onClose}: Props) {
     let alive = true;
     const ask = () => {
       accountRequest<{jam: Jam | null}>('/v1/me/jam')
-        .then(r => alive && setRead(r.jam))
+        .then(r => alive && setRead({of: code, jam: r.jam}))
         .catch(() => {});
     };
     accountRequest<Code>(`/v1/me/jam/qr?origin=${encodeURIComponent(serverAddress())}`)

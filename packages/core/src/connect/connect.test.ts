@@ -5,7 +5,7 @@
  *   computes positions from the server's times, keeps only its own commands, and
  *   the rule of who pauses when another device starts.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.0.1
  * @license CC-BY-NC-4.0
  */
 
@@ -88,6 +88,31 @@ describe('ConnectClient', () => {
     c.stop();
     vi.advanceTimersByTime(60_000);
     expect(sockets).toHaveLength(2);
+  });
+
+  it('after a cut, says where the song is now, not where it was', () => {
+    let now = 50_000;
+    const { c, sockets } = client(() => now);
+    c.start();
+    sockets[0].open();
+    c.publish({ playing: true, position: 10_000, track: 't1', duration: 60 } as never);
+    sockets[0].drop();
+    now += 20_000;
+    vi.advanceTimersByTime(1000);
+    sockets[1].open();
+    expect(sockets[1].sent.at(-1)).toMatchObject({ type: 'player', position: 30_000 });
+    // Never past the end; and a paused song has not moved.
+    sockets[1].drop();
+    now += 600_000;
+    vi.advanceTimersByTime(1000);
+    sockets[2].open();
+    expect(sockets[2].sent.at(-1)).toMatchObject({ position: 60_000 });
+    c.publish({ playing: false, position: 5_000, track: 't1', duration: 60 } as never);
+    sockets[2].drop();
+    now += 20_000;
+    vi.advanceTimersByTime(1000);
+    sockets[3].open();
+    expect(sockets[3].sent.at(-1)).toMatchObject({ position: 5_000 });
   });
 
   it('follows the devices and dates positions with the server clock', () => {

@@ -3,12 +3,13 @@
  * @description Small modal asking for one line of text (new playlist name,
  *   rename). Enter confirms, Escape or a click outside cancels.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.1.1
  * @license CC-BY-NC-4.0
  */
 
 import { useEffect, useState } from 'react';
 import { tr } from '../i18n/index.ts';
+import { Backdrop } from './Backdrop.tsx';
 
 interface Props {
   title: string;
@@ -32,7 +33,7 @@ export function TextDialog({ title, label, initial = '', confirm, onConfirm, onC
 
   const ready = value.trim().length > 0;
   return (
-    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <Backdrop onClose={onClose}>
       <form
         className="dialog"
         role="dialog"
@@ -54,6 +55,6 @@ export function TextDialog({ title, label, initial = '', confirm, onConfirm, onC
           <button type="submit" className="btn-primary btn-play" disabled={!ready}>{confirm}</button>
         </div>
       </form>
-    </div>
+    </Backdrop>
   );
 }

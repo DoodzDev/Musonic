@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **First account in the browser**: a server without any account shows "Welcome to Musonic" in its console, to create the administrator. It showed a sign-in page nobody could pass.
 - **Shared playlists** (#24, ADR-034): the owner of a playlist invites other accounts of the server, up to 50. A member finds it in their library and adds, moves and removes songs; the name, the comment, the cover and the deletion stay the owner's. `GET /v1/playlists/{id}/members`, `PUT` with `{username}` to invite, `DELETE /v1/playlists/{id}/members/{userId}` to remove a member or leave. Inviting needs the "public playlists" right. Every member's devices learn of a change at once (`playlist` event).
 - **Who added a song**: `musonicAddedBy` on the entries of a shared playlist; `musonicMembers` and `musonicMember` on the playlist, and `readonly` (OpenSubsonic) on the playlists an account cannot edit.
 - **Two people editing at once lose nothing**: `createPlaylist` with `seen` (the playlist's `changed` when it was read) keeps the songs others added meanwhile; `updatePlaylist` with `songIdRemoved` removes the song that was seen, even if it moved. Other Subsonic clients work as before.
@@ -27,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A song present in several copies plays from one that can be read.
 
 ### Fixed
+- Two backups at the same moment (the daily one and "Back up now") failed. An internal failure during a database call no longer makes every later call fail until a restart.
 - A subfolder that could not be read (rights, failing disk) made its songs missing: they are kept.
 
 ## [1.14.0] - 2026-12-22
