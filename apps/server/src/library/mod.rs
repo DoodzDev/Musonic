@@ -2,6 +2,7 @@
 
 pub mod import;
 pub mod loudness;
+pub mod inbox;
 pub mod navidrome;
 pub mod read;
 pub mod scanner;

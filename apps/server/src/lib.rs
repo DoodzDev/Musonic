@@ -597,6 +597,19 @@ pub async fn run(mut config: Config, mut ext: Extensions) -> Result<()> {
             .start(),
         );
     }
+    if let (Some(dir), Some(root)) = (&config.inbox_dir, &config.music_dir) {
+        let inbox = library::inbox::Inbox {
+            dir: config.data_dir.join(dir), // An absolute path replaces the data folder.
+            root: root.clone(),
+            online: state.online.clone(),
+            library: state.library.clone(),
+            journal: Some(state.journal.clone()),
+        };
+        state.inbox = Some(inbox.start().map_err(|e| {
+            tracing::error!("watched import folder: {e:#}");
+            format!("{e:#}")
+        }));
+    }
     if config.backup_days > 0 {
         let (db, dir, days, journal) = (
             state.db.clone(),

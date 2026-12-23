@@ -41,6 +41,9 @@ pub struct Config {
     pub import: bool,
     /// Folder of the imports, inside the music folder.
     pub import_dir: String,
+    /// Watched import folder: audio files dropped there are tagged and filed in the library.
+    /// Relative: inside the data folder. Off when not set.
+    pub inbox_dir: Option<PathBuf>,
     /// Quality of imported files: `mp3_128`, `mp3_320` or `flac` (the best a provider has, up
     /// to it).
     pub import_quality: String,
@@ -86,6 +89,7 @@ impl Default for Config {
             subsonic_provider_user: None,
             import: true,
             import_dir: "Musonic".to_owned(),
+            inbox_dir: None,
             import_quality: "mp3_320".to_owned(),
             backup_days: 14,
             transcode_cache_mb: 500,
@@ -147,6 +151,9 @@ impl Config {
         }
         if let Some(v) = env("MUSONIC_IMPORT") {
             cfg.import = matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on");
+        }
+        if let Some(v) = env("MUSONIC_INBOX_DIR") {
+            cfg.inbox_dir = Some(v.into());
         }
         if let Some(v) = env("MUSONIC_IMPORT_DIR") {
             cfg.import_dir = v;

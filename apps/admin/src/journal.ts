@@ -3,7 +3,7 @@
  * @description The server's journal as the console shows it: the sentence of each coded line
  *   (in the console's language), its icon, the filters of the « Activité » page.
  * @author DoodzProg
- * @version 0.2.0
+ * @version 0.2.1
  * @license CC-BY-NC-4.0
  */
 
@@ -19,7 +19,7 @@ export const KINDS = {
   accounts: 'account,invite,reset,password,key',
   imports: 'import,playlist',
   server: 'server,backup,provider,settings,library,caches,webapp',
-  problems: 'login.fail,login.blocked,login.suspended,import.failed,backup.failed,provider.expired',
+  problems: 'login.fail,login.blocked,login.suspended,import.failed,inbox.failed,backup.failed,provider.expired',
 } as const;
 export type Kind = keyof typeof KINDS;
 

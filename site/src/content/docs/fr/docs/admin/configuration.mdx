@@ -94,6 +94,7 @@ Valeurs oui/non : dans l'environnement, `1`, `true`, `yes` et `on` veulent dire 
 | `MUSONIC_SUBSONIC_PROVIDER_USER` | `subsonic_provider_user` | texte | aucun | Son nom de compte. Obligatoire avec l'URL. Si un compte de ce nom existe sur ce serveur, il ne voit que la bibliothèque (pour un OctoFiesta placé devant ce serveur, voir [Catalogue en ligne](/fr/docs/library/online-catalogue/)). |
 | `MUSONIC_SUBSONIC_PROVIDER_PASSWORD` | — | texte | aucun | Son mot de passe. Environnement uniquement. Obligatoire avec l'URL. |
 | `MUSONIC_IMPORT` | `import` | oui/non | oui | Importer en fichiers les titres en ligne likés ou ajoutés à une playlist (il faut un fournisseur qui importe). |
+| `MUSONIC_INBOX_DIR` | `inbox_dir` | chemin | aucun | Dossier d'import surveillé : déposez-y des fichiers audio, le serveur complète leurs tags et les range dans la bibliothèque. Il doit être en dehors du dossier de musique. Un chemin relatif se trouve dans le dossier de données : avec Docker, `inbox` est le dossier `inbox` de `./data`. Ce qui ne peut pas être rangé va dans son dossier `failed`, avec la raison. |
 | `MUSONIC_IMPORT_DIR` | `import_dir` | nom de dossier | `Musonic` | Dossier des imports, dans le dossier de musique. |
 | `MUSONIC_IMPORT_QUALITY` | `import_quality` | `mp3_128`, `mp3_320`, `flac` | `mp3_320` | Qualité maximale des fichiers importés (le meilleur qu'a le fournisseur, jusqu'à ce niveau). |
 

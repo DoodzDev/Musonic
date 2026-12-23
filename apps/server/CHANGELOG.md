@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - A subfolder that could not be read (rights, failing disk) made its songs missing: they are kept.
+- **Watched import folder** (#25): with `inbox_dir` (`MUSONIC_INBOX_DIR`), audio files dropped in a folder are filed in the library as `Artist/Album/NN - Title` and scanned. Missing tags are completed from the names of the file and its folders, then from the online catalog when it is on (album, number, date, cover); tags already there are never replaced. A file is taken only once its copy is over, and removed only once it is safely in the library.
+- A file that cannot be filed (unreadable, unknown artist or title, already in the library) is moved to a `failed` folder with a text file that says why. The console's Imports page lists them, with a Retry button. If the library itself cannot be written, the files wait.
 
 ## [1.14.0] - 2026-12-22
 

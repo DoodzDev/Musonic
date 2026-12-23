@@ -5,13 +5,13 @@
  *   without a terminal and never shown. Any provider the server runs gets its card, under the
  *   name it gives itself (`ProviderInfo.name`), translated here for the built-in ones.
  * @author DoodzProg
- * @version 0.4.0
+ * @version 0.4.1
  * @license CC-BY-NC-4.0
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import { Icon } from '@musonic/icons';
-import type { ImportJob, ImportList, ProviderInfo } from '@musonic/core';
+import type { ImportJob, ImportList, InboxOverview, ProviderInfo } from '@musonic/core';
 import { useAutoRefresh } from '../refresh.ts';
 import { api, ApiError } from '../api.ts';
 import { relative } from '../format.ts';
@@ -42,6 +42,42 @@ function stateTag(j: ImportJob): [string, string] {
 function attemptsText(j: ImportJob): string {
   if (j.state === 'pending' && j.attempts > 0) return `${j.attempts} · ${t.imports.nextTry(relative(j.nextTryAt).toLowerCase())}`;
   return String(j.attempts);
+}
+
+/** The watched import folder: what waits, what could not be filed and why. */
+function InboxCard({ inbox, retry }: { inbox: InboxOverview; retry: (path: string | null) => void }) {
+  const x = t.imports.inbox;
+  const { status, failures } = inbox;
+  const error = inbox.error ?? status?.error;
+  return (
+    <div className="card mt">
+      <h2>{x.title}</h2>
+      <p className="muted small">{status || error ? x.help : x.off}</p>
+      {status && (
+        <p className="small" style={{ wordBreak: 'break-all' }}>
+          <b>{status.path}</b> <span className="muted">· {x.waiting(status.waiting)}{status.filed > 0 && ` · ${x.filed(status.filed)}`}</span>
+        </p>
+      )}
+      {error && <p className="small"><span className="tag bad">{x.stopped}</span> {error}</p>}
+      {failures.length > 0 && (
+        <>
+          <div className="row spread small">
+            <span>{x.failed(failures.length)}</span>
+            {failures.length > 1 && <button className="btn sm" onClick={() => retry(null)}>{x.retryAll}</button>}
+          </div>
+          {failures.slice(0, PAGE).map((f) => (
+            <div key={f.path} className="list-item">
+              <div className="small" style={{ minWidth: 0, wordBreak: 'break-word' }}>
+                <b>{f.path}</b>
+                <div className="muted" title={f.detail ?? undefined}>{f.reason ? x.reasons[f.reason] : x.unknown}</div>
+              </div>
+              <button className="btn sm" style={{ marginLeft: 'auto', flex: 'none' }} onClick={() => retry(f.path)}>{x.retry}</button>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
 }
 
 function CredentialModal({ p, onClose, onSaved }: { p: ProviderInfo; onClose: () => void; onSaved: () => void }) {
@@ -233,6 +269,7 @@ export function ImportsPage() {
   const [limit, setLimit] = useState(PAGE);
   const [list, setList] = useState<ImportList | null>(null);
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
+  const [inbox, setInbox] = useState<InboxOverview | null>(null);
   const [changing, setChanging] = useState<ProviderInfo | null>(null);
   const [podcasts, setPodcasts] = useState<PodcastStatus | null>(null);
   const [indexKey, setIndexKey] = useState(false);
@@ -254,6 +291,7 @@ export function ImportsPage() {
     const q = new URLSearchParams({ limit: String(limit) });
     if (state !== 'all') q.set('state', state);
     if (search.trim()) q.set('q', search.trim());
+    api<InboxOverview>('/v1/admin/inbox').then(setInbox).catch(() => setInbox(null));
     Promise.all([api<ImportList>(`/v1/admin/imports?${q}`), api<ProviderInfo[]>('/v1/admin/providers')])
       .then(([l, p]) => {
         setList(l);
@@ -372,6 +410,8 @@ export function ImportsPage() {
           {notice && <p className="muted small mt-s"><Icon name="check" size={14} /> {notice}</p>}
         </div>
       </div>
+
+      {inbox && <InboxCard inbox={inbox} retry={(path) => act(api('/v1/admin/inbox/retry', { method: 'POST', body: { path } }))} />}
 
       {podcasts && (
         <div className="card mt">

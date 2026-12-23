@@ -6,6 +6,7 @@
 //! | `GET /v1/admin/imports` | Jobs (`state`: `pending`, `running`, `failed`, `done` or all; `q`, `offset`, `limit`) and counts |
 //! | `POST /v1/admin/imports/{track}/retry` · `DELETE /v1/admin/imports/{track}` | Try again now · remove from the queue |
 //! | `POST /v1/admin/imports/retry-failed` | Every job given up, again |
+//! | `GET /v1/admin/inbox` · `POST /v1/admin/inbox/retry` | The watched import folder and the files it could not file · puts one (`{path}`) or all back in it |
 //! | `GET /v1/admin/providers` | Audio providers, their state, whether their credential can be changed |
 //! | `PUT /v1/admin/providers/{id}/credential` | `{value}`: a new token or key, checked before it replaces the old one |
 
@@ -30,6 +31,8 @@ pub fn router() -> Router<AppState> {
         .route("/v1/admin/imports/retry-failed", post(retry_failed))
         .route("/v1/admin/imports/{track}/retry", post(retry))
         .route("/v1/admin/imports/{track}", delete(remove))
+        .route("/v1/admin/inbox", get(inbox))
+        .route("/v1/admin/inbox/retry", post(inbox_retry))
         .route("/v1/admin/providers", get(providers))
         .route(
             "/v1/admin/imports/youtube",
@@ -44,6 +47,60 @@ fn admin(auth: &Auth) -> Result<(), ApiError> {
     } else {
         Err(ApiError::forbidden())
     }
+}
+
+/// The watched import folder, for the console.
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct InboxOverview {
+    /// None: no folder set (`MUSONIC_INBOX_DIR`), or it could not start (`error`).
+    pub status: Option<crate::library::inbox::InboxStatus>,
+    pub failures: Vec<crate::library::inbox::InboxFailure>,
+    /// Why it did not start.
+    pub error: Option<String>,
+}
+
+async fn inbox(State(state): State<AppState>, auth: Auth) -> Reply {
+    admin(&auth)?;
+    let (status, failures, error) = match state.inbox.clone() {
+        None => (None, Vec::new(), None),
+        Some(Err(e)) => (None, Vec::new(), Some(e)),
+        Some(Ok(s)) => {
+            let status = s.status();
+            let failures = tokio::task::spawn_blocking(move || s.failures())
+                .await
+                .map_err(anyhow::Error::from)?;
+            (Some(status), failures, None)
+        }
+    };
+    Ok(Json(json!(InboxOverview {
+        status,
+        failures,
+        error
+    })))
+}
+
+#[derive(Deserialize)]
+struct InboxRetry {
+    /// Relative to the `failed` folder; all of them when absent.
+    path: Option<String>,
+}
+
+async fn inbox_retry(
+    State(state): State<AppState>,
+    auth: Auth,
+    Json(body): Json<InboxRetry>,
+) -> Reply {
+    admin(&auth)?;
+    let Some(Ok(s)) = state.inbox.clone() else {
+        return Err(ApiError::bad("no watched import folder"));
+    };
+    let n = tokio::task::spawn_blocking(move || s.retry(body.path.as_deref()))
+        .await
+        .map_err(anyhow::Error::from)?
+        .map_err(|e| ApiError::bad(format!("{e:#}")))?;
+    Ok(Json(json!({ "retried": n })))
 }
 
 #[derive(Deserialize, Default)]
