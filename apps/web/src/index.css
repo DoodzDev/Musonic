@@ -942,7 +942,7 @@ body:has(.is-phone .top-actions .profile) .phone-top-right { right: 72px; }
 /* Touch: no hover, so the remove buttons stay visible. */
 .full.is-phone .queue-remove { opacity: 1; }
 /* Phone: the handle drags the row with a finger; the page must not scroll from it. */
-.queue-handle { flex: none; width: 44px; height: 44px; color: var(--text-3); touch-action: none; cursor: grab; }
+.queue-handle { flex: none; width: 44px; height: 44px; color: var(--text-3); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .queue-row.is-lifted { opacity: 1; z-index: 2; background: var(--panel); box-shadow: var(--shadow-lg); transition: none; }
 .queue-row.is-lifted::before, .queue-row.is-lifted::after { display: none; }
 .full.is-phone .full-bottom { padding: 0 24px calc(12px + env(safe-area-inset-bottom)); gap: 12px; }

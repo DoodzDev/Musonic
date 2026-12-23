@@ -15,7 +15,7 @@
  *   position, or paused. Components read the controls with `useTransport`
  *   (transport.ts).
  * @author DoodzProg
- * @version 0.7.0
+ * @version 0.7.1
  * @license CC-BY-NC-4.0
  */
 
@@ -354,24 +354,32 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // System media controls: media keys and the desktop's media widget.
+  // System media controls: media keys, the desktop's media widget, a phone's lock screen.
+  const setMediaActions = useRef(() => {});
   useEffect(() => {
     if (!('mediaSession' in navigator)) return;
     const session = navigator.mediaSession;
-    const actions: [MediaSessionAction, MediaSessionActionHandler][] = [
+    const actions: [MediaSessionAction, MediaSessionActionHandler | null][] = [
+      // iOS shows its own "10 s" buttons in place of previous / next unless they are refused.
+      ['seekbackward', null],
+      ['seekforward', null],
       ['play', () => latest.current.transport.togglePlay()],
       ['pause', () => latest.current.transport.togglePlay()],
       ['previoustrack', () => latest.current.transport.previous()],
       ['nexttrack', () => latest.current.player.hasNext && latest.current.player.next()],
       ['seekto', (details) => details.seekTime != null && latest.current.transport.seek(details.seekTime)],
     ];
-    for (const [action, handler] of actions) {
-      try {
-        session.setActionHandler(action, handler);
-      } catch {
-        // Action not supported by this browser.
+    const apply = () => {
+      for (const [action, handler] of actions) {
+        try {
+          session.setActionHandler(action, handler);
+        } catch {
+          // Action not supported by this browser.
+        }
       }
-    }
+    };
+    apply();
+    setMediaActions.current = apply;
     return () => {
       for (const [action] of actions) {
         try {
@@ -431,7 +439,13 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     },
     onSeeking: (e: SyntheticEvent<HTMLAudioElement>) => isActive(e) && scrobbler.interrupt(),
     onSeeked: (e: SyntheticEvent<HTMLAudioElement>) => isActive(e) && syncPositionState(e.currentTarget),
-    onPlaying: (e: SyntheticEvent<HTMLAudioElement>) => isActive(e) && syncPositionState(e.currentTarget),
+    onPlaying: (e: SyntheticEvent<HTMLAudioElement>) => {
+      if (!isActive(e)) return;
+      // iOS picks the lock screen's buttons when an element starts: with two of them (crossfade),
+      // the second one needs them given again.
+      setMediaActions.current();
+      syncPositionState(e.currentTarget);
+    },
     onRateChange: (e: SyntheticEvent<HTMLAudioElement>) => isActive(e) && syncPositionState(e.currentTarget),
     onTimeUpdate: (e: SyntheticEvent<HTMLAudioElement>) => {
       if (!isActive(e)) return;

@@ -10,7 +10,7 @@
  *   current track, and "Edit" to select tracks (play them next, remove them)
  *   or clear everything, with Undo in a toast.
  * @author DoodzProg
- * @version 0.4.0
+ * @version 0.4.1
  * @license CC-BY-NC-4.0
  */
 
@@ -118,11 +118,15 @@ function useTouchDrag(move: (key: string, over: string, after: boolean) => void,
       handle.removeEventListener('pointermove', onMove);
       handle.removeEventListener('pointerup', onUp);
       handle.removeEventListener('pointercancel', onCancel);
+      document.removeEventListener('touchmove', holdScroll);
       if (s) cancelAnimationFrame(s.frame);
       if (drop && s?.over) move(s.key, s.over, s.after);
       setDrag(null);
       setOffset(0);
     };
+    // iOS may still scroll the list under the finger: refused as long as the drag lasts.
+    const holdScroll = (e: TouchEvent) => e.preventDefault();
+    document.addEventListener('touchmove', holdScroll, { passive: false });
     const onUp = () => finish(true);
     const onCancel = () => finish(false);
     handle.addEventListener('pointermove', onMove);
