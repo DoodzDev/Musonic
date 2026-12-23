@@ -333,7 +333,9 @@ main() {
     finish update
     return
   fi
-  [ ! -e "$UNIT" ] && [ ! -e "$CONFIG" ] || fail "an unfinished install is there. Look at $UNIT and $CONFIG, then see $SITE/docs/install/binary/"
+  if [ -e "$UNIT" ] || [ -e "$CONFIG" ]; then
+    fail "an unfinished install is there. Look at $UNIT and $CONFIG, then see $SITE/docs/install/binary/"
+  fi
   choose_music
   choose_user
   choose_bind
