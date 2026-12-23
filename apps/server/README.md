@@ -39,6 +39,9 @@ Without Docker: each [release](https://github.com/DoodzDev/Musonic/releases) tag
 - **Online catalog** (Deezer's public API, metadata only): search and browse artists and albums
   that are not in your library, and like or add them to a playlist right away: every track has a
   single id, with or without a file, and keeps it once its file is imported.
+- **Jam**: guests scan a QR code and follow what an account plays on a web page (song, queue,
+  lyrics), without an app or an account; the host lets them add songs or only look. They never
+  get the audio.
 - **Playlist imports**: any account pastes the address of a Deezer playlist (or of another
   service whose playlist source the binary plugs in) and gets it as a Musonic playlist, with a
   report of the songs not found (see [Importing playlists](#importing-playlists)).

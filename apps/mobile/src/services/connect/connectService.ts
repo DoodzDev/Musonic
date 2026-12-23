@@ -31,6 +31,9 @@ import {useSettingsStore, type Server} from '../../store/settingsStore';
 import {useAvatarStore} from '../../store/avatarStore';
 import {storage} from '../../store/storage';
 import {songToTrack} from '../../utils/songToTrack';
+import {getLyricsBySongId} from '../../api/endpoints/library';
+import {toast} from '../../components/ui/Toast';
+import {getT} from '../../i18n';
 
 const ID_KEY = 'connect-device';
 const NAME_KEY = 'connect-name';
@@ -98,6 +101,18 @@ async function v1<T>(server: Server, path: string, init: {method?: string; body?
   return (await res.json()) as T;
 }
 
+/** A call to the active Musonic Server, as its account. */
+export async function accountRequest<T>(path: string, init: {method?: string; body?: unknown} = {}): Promise<T> {
+  const server = activeServer();
+  if (!server?.apiKey) throw new Error('no Musonic Server');
+  return v1<T>(server, path, init);
+}
+
+/** The active server's address, as this phone reaches it. */
+export function serverAddress(): string {
+  return rootOf(activeServer()?.url ?? '');
+}
+
 function plain(t: Track) {
   return {id: String(t.id), title: t.title, artist: t.artist, album: t.album, coverArt: t.coverArt, duration: t.duration, replayGain: t.replayGain};
 }
@@ -130,6 +145,24 @@ export function publishConnect(): void {
   stateNow()
     .then(s => client?.publish(s))
     .catch(() => {});
+}
+
+/** The last song whose lyrics were sent to the guests, with its Jam. */
+let sungFor = '';
+
+/**
+ * While the account's Jam goes on (ADR-035), its guests read the lyrics of the song playing:
+ * found here as the player finds them, so their browsers ask nothing from another site.
+ */
+async function sendJamLyrics(): Promise<void> {
+  const code = snapshot.jam?.code;
+  const track = usePlayerStore.getState().queue[0];
+  if (!code || !track || !playing) return;
+  const id = String(track.id);
+  if (sungFor === `${code}|${id}`) return;
+  sungFor = `${code}|${id}`;
+  const lyrics = await getLyricsBySongId(id, track.artist, track.title, track.duration);
+  if (lyrics) await accountRequest('/v1/me/jam/lyrics', {method: 'PUT', body: {track: id, lyrics}});
 }
 
 /** A queue from another device (transfer, or the account's last listening), at its position. */
@@ -167,6 +200,14 @@ async function obey(command: Command): Promise<void> {
         publishConnect();
       }
       break;
+    case 'queueAdd': {
+      // A guest of the account's Jam (ADR-035): after what is already waiting.
+      const {song, by} = params as {song?: Parameters<typeof songToTrack>[0]; by?: string | null};
+      if (!song?.id) break;
+      await playbackEngine.addToQueue([songToTrack(song)]);
+      toast.show(by ? getT().jam.addedBy(by, song.title) : getT().jam.addedByGuest(song.title));
+      break;
+    }
     case 'transfer':
       await takeOver(params as unknown as Handover, true);
       break;
@@ -216,8 +257,13 @@ function connect(): void {
       usePlayerStore.getState().playlistChangedElsewhere(id);
     },
     onChange: s => {
+      const joined = s.jam && s.jam.code !== snapshot.jam?.code;
       snapshot = s;
       emit();
+      if (joined) {
+        publishConnect(); // the queue as it is now: only a new song sent it so far
+        sendJamLyrics().catch(() => {});
+      }
       // Another device started after the phone: it takes over (synced playback).
       const other = activeElsewhere(s, me);
       const mine = s.players[me];
@@ -295,6 +341,7 @@ export function setSync(sync: boolean): void {
 }
 
 let started = false;
+let queueTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Started once by the playback service. */
 export function startConnect(): void {
@@ -306,12 +353,21 @@ export function startConnect(): void {
     if (now !== playing && (state === State.Playing || state === State.Paused || state === State.Stopped || state === State.Ended)) {
       playing = now;
       publishConnect();
+      sendJamLyrics().catch(() => {});
     }
   });
-  TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, () => publishConnect());
+  TrackPlayer.addEventListener(Event.PlaybackActiveTrackChanged, () => {
+    publishConnect();
+    sendJamLyrics().catch(() => {});
+  });
   onJump(publishConnect);
   usePlayerStore.subscribe((s, prev) => {
     if (s.shuffleMode !== prev.shuffleMode || s.repeatMode !== prev.repeatMode) publishConnect();
+    // Guests of a Jam see the queue: sent when it changes, once for changes in a row.
+    if (snapshot.jam && s.upcoming !== prev.upcoming) {
+      clearTimeout(queueTimer);
+      queueTimer = setTimeout(publishConnect, 300);
+    }
   });
   // Another account, or the same one signed in again (new key): a new connection. The
   // connection itself comes back by itself after a cut.

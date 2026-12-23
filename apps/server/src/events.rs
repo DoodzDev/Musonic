@@ -113,6 +113,10 @@ pub enum Event {
     Avatar {
         avatar: Option<crate::users::avatar::Avatar>,
     },
+    /// The account's Jam (ADR-035) started, changed, or ended (none).
+    Jam {
+        jam: Option<crate::jam::Jam>,
+    },
     /// Keep-alive, every 30 seconds.
     Ping,
     /// Some events were missed: reload what is shown.

@@ -241,7 +241,7 @@ Quelques routes ne peuvent pas envoyer d'en-tête (un WebSocket, une balise `<im
 | Méthode et route | Connexion | Rôle |
 |---|---|---|
 | `GET /health` | aucune | `{"status":"ok"}`, ou `503` avec `degraded` si la base ne répond pas. Rien d'autre. |
-| `GET /v1/info` | aucune | `{server: "musonic", version, api: 1, features}`. `features` contient `events`, `connect`, et `online` et `imports` quand ils sont activés. |
+| `GET /v1/info` | aucune | `{server: "musonic", version, api: 1, features}`. `features` contient `events`, `connect`, `jam`, et `online` et `imports` quand ils sont activés. |
 | `GET /v1/setup` | aucune | `{"needed": true}` tant qu'aucun compte n'existe. |
 | `POST /v1/setup` | aucune | `{username, password}` : crée le premier compte, administrateur, et renvoie `{token, user}`. `409` dès qu'un compte existe. |
 | `POST /v1/auth/login` | aucune | `{username, password}` (ou `token` + `salt`), `client` facultatif → `{token, user}`. |
@@ -256,6 +256,13 @@ Quelques routes ne peuvent pas envoyer d'en-tête (un WebSocket, une balise `<im
 | `GET /v1/me/settings` | compte | `{connectSync}` : lecture synchronisée (Musonic Connect). |
 | `PUT /v1/me/settings` | compte | `{connectSync}`. Les appareils du compte reçoivent aussitôt un événement `settings`. |
 | `GET /v1/me/player` | compte | `{player, updatedAt}` : la dernière écoute du compte (Musonic Connect), pour la reprendre sur un autre appareil ; `player` vaut `null` s'il n'y en a pas. |
+| `GET /v1/me/jam` | compte | `{jam}` : le Jam en cours du compte (`code`, `canAdd`, `guests`), ou `null`. |
+| `PUT /v1/me/jam` | compte | `{canAdd}` : démarre un Jam, ou change ce que ses invités peuvent faire. |
+| `DELETE /v1/me/jam` | compte | Le termine. |
+| `GET /v1/me/jam/qr?origin=` | compte | `{link, size, path}` : l'adresse des invités sur `origin`, et son QR code en tracé SVG. |
+| `PUT /v1/me/jam/lyrics` | compte | `{track, lyrics}` : les paroles du titre en cours, pour les invités. |
+| `GET /v1/jam/{code}` | aucune | Pour un invité : l'hôte, le titre en cours, la file. Aussi `/lyrics?track=`, `/cover?id=`, `/search?q=`. `404` `over` une fois terminé. |
+| `POST /v1/jam/{code}/songs` | aucune | `{id, guest, name}` : ajoute un titre. `403` `viewOnly`, `409` `nothingPlays` ou `already`, `429` `slow`. |
 | `GET /v1/me/api-keys` | compte | Les clés d'appareil du compte. |
 | `POST /v1/me/api-keys` | compte | `{name}` → une nouvelle clé, affichée une seule fois (seule son empreinte est gardée). |
 | `DELETE /v1/me/api-keys/{id}` | compte | Révoque une clé. |

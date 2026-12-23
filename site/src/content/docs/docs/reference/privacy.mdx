@@ -14,6 +14,7 @@ This page lists every connection Musonic makes besides the one between your apps
 - **The server** contacts the internet for: Deezer's official public API (online catalogue, covers, 30-second previews), GitHub (new versions), Apple's podcast directory and the podcast hosts (only when podcasts are used), Podcast Index and the YouTube Data API (only if an administrator adds a key). Each one can be turned off or is off by default.
 - **The Android app** also contacts, directly from the phone: **lrc.red** for lyrics synced word by word, **LRCLIB** for lyrics the server does not have, **Deezer's public API** for artist photos, popular songs and similar artists, and **GitHub** to know whether a new version of the app exists (at launch). There is no setting to turn these off today.
 - **The web player** contacts your server, **lrc.red** and **LRCLIB** only. It loads no font, script or picture from anyone else.
+- **A Jam's guests** contact your server only: their page loads nothing from anyone else, and the lyrics come from the host's device.
 - **This website** sets no cookie, has no analytics and serves its own font.
 - **Every service contacted sees the public IP address** of the device that contacts it, like any website you visit: LRCLIB and Deezer see your phone's address when the app asks them directly, the server's address when the server asks; GitHub sees the address of what checks for updates; podcast hosts see your server's address. No Musonic account, name or password is ever sent to them, but this usual network information is visible to them.
 

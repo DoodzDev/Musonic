@@ -16,9 +16,10 @@
 import type { Avatar } from '../server/generated/Avatar.ts';
 import type { Command } from '../server/generated/Command.ts';
 import type { ConnectDevice } from '../server/generated/ConnectDevice.ts';
+import type { Jam } from '../server/generated/Jam.ts';
 import type { Player } from '../server/generated/Player.ts';
 
-export type { Command, ConnectDevice, Player };
+export type { Command, ConnectDevice, Jam, Player };
 
 /** What this device says of itself (its id is the one it connects with). */
 export type DeviceInfo = Omit<ConnectDevice, 'id'>;
@@ -36,6 +37,8 @@ export type ConnectSnapshot = {
   players: Record<string, RemotePlayer>;
   /** Synced playback (account setting). */
   sync: boolean;
+  /** The account's Jam (ADR-035); null: none, undefined: the server does not have Jams. */
+  jam?: Jam | null;
 };
 
 /** The minimal WebSocket both the browser and React Native provide. */
@@ -247,6 +250,9 @@ export class ConnectClient {
         break;
       case 'settings':
         if (typeof message.connectSync === 'boolean') this.update({ sync: message.connectSync });
+        break;
+      case 'jam':
+        this.update({ jam: (message.jam as Jam | null | undefined) ?? null });
         break;
       case 'avatar':
         this.options.onAvatar?.((message.avatar as Avatar | null | undefined) ?? null);

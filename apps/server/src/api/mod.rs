@@ -7,6 +7,7 @@
 //! | `GET /v1/events` | WebSocket of real-time events for the signed-in account (ADR-018); token also as `?token=`, device id as `?device=`. Musonic Connect (ADR-019) goes both ways on it: `register`, `player`, `command` |
 //! | `GET/PUT /v1/me/settings` | `{connectSync}`: synced playback (Musonic Connect) |
 //! | `GET /v1/me/player` | The account's last listening (Musonic Connect state), to resume it on any device |
+//! | `/v1/me/jam`, `/v1/jam/{code}…`, `/jam/{code}` | A Jam: its host, its guests without an account and their page ([`jam`]) |
 //! | `GET /v1/admin/connect` | Every account's devices online and what they play |
 //! | `/v1/admin/imports…`, `/v1/admin/providers…` | « Imports » page ([`imports`]) |
 //! | `/v1/admin/library…` | « Bibliothèque » page ([`library_admin`]) |
@@ -48,6 +49,7 @@ mod admin;
 mod extensions;
 mod imports;
 pub use imports::restore_credentials;
+mod jam;
 mod journal;
 mod library_admin;
 mod measures;
@@ -151,6 +153,7 @@ pub fn router() -> Router<AppState> {
         )
         .merge(admin::router())
         .merge(measures::router())
+        .merge(jam::router())
         .merge(journal::router())
         .merge(imports::router())
         .merge(extensions::router())
@@ -168,7 +171,7 @@ pub const API_VERSION: u32 = 1;
 
 /// What this server can do, as listed by `/v1/info` (see ADR-018).
 pub fn features(state: &AppState) -> Vec<String> {
-    let mut f = vec!["events", "connect"];
+    let mut f = vec!["events", "connect", "jam"];
     if state.online.is_some() {
         f.push("online");
     }
@@ -370,6 +373,10 @@ fn connect_message(
                     player,
                     now: now_ms(),
                 })
+                // Its Jam, or none: it may have ended while the device was away.
+                .chain([Event::Jam {
+                    jam: state.jams.of(&user.id),
+                }])
                 .collect()
         }
         // A device that did not register is not listed: what it plays is not kept either.

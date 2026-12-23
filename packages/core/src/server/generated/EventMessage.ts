@@ -3,6 +3,7 @@ import type { Avatar } from "./Avatar.ts";
 import type { Command } from "./Command.ts";
 import type { ConnectDevice } from "./ConnectDevice.ts";
 import type { ImportState } from "./ImportState.ts";
+import type { Jam } from "./Jam.ts";
 import type { LikeItem } from "./LikeItem.ts";
 import type { Player } from "./Player.ts";
 import type { PlaylistAction } from "./PlaylistAction.ts";
@@ -19,4 +20,4 @@ at: number,
 /**
  * The device that made the change, when it said (`X-Musonic-Device` / `device`).
  */
-by?: string, } & ({ "type": "hello", user: UserRef, device: string | null, features: Array<string>, } | { "type": "likes", items: Array<LikeItem>, } | { "type": "rating", kind: string, id: string, rating: number, } | { "type": "playlist", id: string, action: PlaylistAction, } | { "type": "play", ids: Array<string>, } | { "type": "queue", } | { "type": "import", id: string, state: ImportState, path: string | null, } | { "type": "playlistImport", id: string, state: string, done: number, total: number, playlist: string | null, } | { "type": "devices", devices: Array<ConnectDevice>, } | { "type": "player", player: Player, now: number, } | { "type": "command", command: Command, } | { "type": "commandFailed", command: Command, reason: string, } | { "type": "settings", connectSync: boolean, } | { "type": "avatar", avatar: Avatar | null, } | { "type": "ping" } | { "type": "resync" });
+by?: string, } & ({ "type": "hello", user: UserRef, device: string | null, features: Array<string>, } | { "type": "likes", items: Array<LikeItem>, } | { "type": "rating", kind: string, id: string, rating: number, } | { "type": "playlist", id: string, action: PlaylistAction, } | { "type": "play", ids: Array<string>, } | { "type": "queue", } | { "type": "import", id: string, state: ImportState, path: string | null, } | { "type": "playlistImport", id: string, state: string, done: number, total: number, playlist: string | null, } | { "type": "devices", devices: Array<ConnectDevice>, } | { "type": "player", player: Player, now: number, } | { "type": "command", command: Command, } | { "type": "commandFailed", command: Command, reason: string, } | { "type": "settings", connectSync: boolean, } | { "type": "avatar", avatar: Avatar | null, } | { "type": "jam", jam: Jam | null, } | { "type": "ping" } | { "type": "resync" });

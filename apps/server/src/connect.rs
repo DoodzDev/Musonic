@@ -295,6 +295,21 @@ impl Connect {
         Ok(())
     }
 
+    /// What `user` listens to now, if a device online has a track: the one playing (the last to start, if
+    /// several), else the one used last.
+    pub fn playing(&self, user: &str) -> Option<Player> {
+        self.with(|accounts| {
+            let account = accounts.get(user)?;
+            account
+                .players
+                .values()
+                .filter(|p| p.track.is_some())
+                .filter(|p| account.devices.iter().any(|(_, d)| d.id == p.device))
+                .max_by_key(|p| (p.playing, p.position_at))
+                .cloned()
+        })
+    }
+
     /// Every account with a device online, its devices and what they play (for the console).
     pub fn overview(&self) -> Vec<(String, Vec<Device>, Vec<Player>)> {
         self.with(|accounts| {
@@ -381,6 +396,29 @@ mod tests {
         assert!(connect.leave(&events, "u1", 3).is_none());
         assert!(connect.leave(&events, "u1", 4).is_none());
         assert!(connect.overview().is_empty());
+    }
+
+    #[test]
+    fn what_plays_is_on_the_device_with_a_track() {
+        let (connect, events) = (Connect::default(), Events::default());
+        let state = |track: Option<&str>, playing| Player {
+            track: track.map(str::to_owned),
+            playing,
+            ..Player::default()
+        };
+        assert!(connect.playing("u1").is_none());
+        for (conn, id) in [(1, "pc"), (2, "phone"), (3, "tablet")] {
+            connect.register(&events, "u1", conn, device(id));
+        }
+        connect.player(&events, "u1", "pc", state(Some("t1"), false));
+        // A device with nothing loaded says so later: it is not the one listened to.
+        connect.player(&events, "u1", "phone", state(None, false));
+        assert_eq!(connect.playing("u1").unwrap().device, "pc");
+        connect.player(&events, "u1", "tablet", state(Some("t2"), true));
+        connect.player(&events, "u1", "pc", state(Some("t1"), false));
+        assert_eq!(connect.playing("u1").unwrap().device, "tablet");
+        connect.leave(&events, "u1", 3);
+        assert_eq!(connect.playing("u1").unwrap().device, "pc");
     }
 
     #[tokio::test]

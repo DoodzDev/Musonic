@@ -32,6 +32,9 @@ import { useTransport, type Transport } from './transport.ts';
 import { ConnectContext, type ConnectValue } from './ConnectContext.ts';
 import { avatarChanged } from '../lib/avatar.ts';
 import { keys } from './usePlayItem.ts';
+import { toast } from '../lib/toast.ts';
+import { tr } from '../i18n/index.ts';
+import { JamLyrics } from './JamLyrics.tsx';
 
 const ID_KEY = 'musonic.connect.device';
 const NAME_KEY = 'musonic.connect.name';
@@ -163,6 +166,14 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
         case 'transfer':
           applyHandover(params as unknown as Handover);
           break;
+        case 'queueAdd': {
+          // A guest of the account's Jam (ADR-035): after what is already waiting.
+          const { song, by } = params as { song?: Song; by?: string | null };
+          if (!song?.id) break;
+          p.addToQueue(song);
+          toast(by ? tr.jam.addedBy(by, song.title) : tr.jam.addedByGuest(song.title));
+          break;
+        }
         default:
           break;
       }
@@ -310,5 +321,10 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
     };
   }, [musonic, me, snapshot, elsewhere, name, setName, alone, setAlone, setSync, failed, applyHandover]);
 
-  return <ConnectContext.Provider value={value}>{children}</ConnectContext.Provider>;
+  return (
+    <ConnectContext.Provider value={value}>
+      {children}
+      {snapshot.jam && song && !elsewhere && <JamLyrics song={song} />}
+    </ConnectContext.Provider>
+  );
 }

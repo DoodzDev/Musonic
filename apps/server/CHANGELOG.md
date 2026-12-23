@@ -11,8 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Shared playlists** (#24, ADR-034): the owner of a playlist invites other accounts of the server, up to 50. A member finds it in their library and adds, moves and removes songs; the name, the comment, the cover and the deletion stay the owner's. `GET /v1/playlists/{id}/members`, `PUT` with `{username}` to invite, `DELETE /v1/playlists/{id}/members/{userId}` to remove a member or leave. Inviting needs the "public playlists" right. Every member's devices learn of a change at once (`playlist` event).
+- **Who added a song**: `musonicAddedBy` on the entries of a shared playlist; `musonicMembers` and `musonicMember` on the playlist, and `readonly` (OpenSubsonic) on the playlists an account cannot edit.
+- **Two people editing at once lose nothing**: `createPlaylist` with `seen` (the playlist's `changed` when it was read) keeps the songs others added meanwhile; `updatePlaylist` with `songIdRemoved` removes the song that was seen, even if it moved. Other Subsonic clients work as before.
+- **Jam** (#17, ADR-035): an account opens a Jam, and anyone with its address (a QR code) follows what plays on a web page served by the server, `/jam/{code}`: the song, the queue, the lyrics in time with it. No account and no app. The host chooses whether guests add songs or only look, and ends it at any time (it also ends after 12 hours, or when the server restarts). Songs added go to the queue of the device that plays, signed with the guest's name; 10 per guest and 100 in all per 10 minutes.
+- **Guests never get the audio**: a Jam's code opens nothing else on the server, and the page loads nothing from another site.
+- Routes `/v1/me/jam` (host) and `/v1/jam/{code}` (guests), `jam` event, `jam` in the features of `/v1/info`.
 - **Volume of each song** (#27), for the volume normalization of the clients: songs carry the OpenSubsonic `replayGain` (`trackGain`, `trackPeak`, `albumGain`, `albumPeak`), read from the ReplayGain tags of the files, or the R128 ones of Opus files. Songs without them are measured once by ffmpeg (EBU R128) in the background, one at a time at the lowest priority; files are never changed. Setting `measure_volume` (console, Library), on by default. New columns `track_file.replay_*` (migration 18); a library already scanned gets them without a full scan.
 - **Several music folders** (#26): `music_dirs` (`MUSONIC_MUSIC_DIRS`) adds folders to the main one, on other disks for instance, in a single library. A folder inside another is left out. The console's Library page lists them, with the number of files of each.
+- **Watched import folder** (#25): with `inbox_dir` (`MUSONIC_INBOX_DIR`), audio files dropped in a folder are filed in the library as `Artist/Album/NN - Title` and scanned. Missing tags are completed from the names of the file and its folders, then from the online catalog when it is on (album, number, date, cover); tags already there are never replaced. A file is taken only once its copy is over, and removed only once it is safely in the library.
+- A file that cannot be filed (unreadable, unknown artist or title, already in the library) is moved to a `failed` folder with a text file that says why. The console's Imports page lists them, with a Retry button. If the library itself cannot be written, the files wait.
 
 ### Changed
 - **A disk that is not mounted no longer empties the library**: a music folder that is gone, unreadable or empty keeps its songs, likes and playlists, and the console says so. The songs play again as soon as the disk is back. After emptying a folder on purpose, start a full scan.
@@ -20,11 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - A subfolder that could not be read (rights, failing disk) made its songs missing: they are kept.
-- **Watched import folder** (#25): with `inbox_dir` (`MUSONIC_INBOX_DIR`), audio files dropped in a folder are filed in the library as `Artist/Album/NN - Title` and scanned. Missing tags are completed from the names of the file and its folders, then from the online catalog when it is on (album, number, date, cover); tags already there are never replaced. A file is taken only once its copy is over, and removed only once it is safely in the library.
-- A file that cannot be filed (unreadable, unknown artist or title, already in the library) is moved to a `failed` folder with a text file that says why. The console's Imports page lists them, with a Retry button. If the library itself cannot be written, the files wait.
-- **Shared playlists** (#24, ADR-034): the owner of a playlist invites other accounts of the server, up to 50. A member finds it in their library and adds, moves and removes songs; the name, the comment, the cover and the deletion stay the owner's. `GET /v1/playlists/{id}/members`, `PUT` with `{username}` to invite, `DELETE /v1/playlists/{id}/members/{userId}` to remove a member or leave. Inviting needs the "public playlists" right. Every member's devices learn of a change at once (`playlist` event).
-- **Who added a song**: `musonicAddedBy` on the entries of a shared playlist; `musonicMembers` and `musonicMember` on the playlist, and `readonly` (OpenSubsonic) on the playlists an account cannot edit.
-- **Two people editing at once lose nothing**: `createPlaylist` with `seen` (the playlist's `changed` when it was read) keeps the songs others added meanwhile; `updatePlaylist` with `songIdRemoved` removes the song that was seen, even if it moved. Other Subsonic clients work as before.
 
 ## [1.14.0] - 2026-12-22
 

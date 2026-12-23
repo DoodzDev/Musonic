@@ -82,3 +82,4 @@ export type { PlaylistImportDetail } from './generated/PlaylistImportDetail.ts';
 export type { Playback } from './generated/Playback.ts';
 export type { PlaylistMember } from './generated/PlaylistMember.ts';
 export type { PlaylistMembers } from './generated/PlaylistMembers.ts';
+export type { JamGuest } from './generated/JamGuest.ts';

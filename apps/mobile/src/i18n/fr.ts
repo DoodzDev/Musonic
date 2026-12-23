@@ -564,6 +564,27 @@ export const t = {
   },
 
   // ─── Queue Sheet ───────────────────────────────────────────────────────────
+  jam: {
+    tile: 'Jam',
+    title: 'Jam',
+    help: 'Vos invités scannent ce code : une page web s’ouvre, sans appli ni compte, avec le titre en cours, la file d’attente et les paroles. La musique ne joue que sur vos appareils.',
+    start: 'Démarrer un Jam',
+    guestsMay: 'Vos invités',
+    canAdd: 'Peuvent ajouter',
+    viewOnly: 'Regardent',
+    copy: 'Copier le lien',
+    copied: 'Lien copié',
+    share: 'Partager',
+    qr: 'QR code du Jam',
+    local: 'Cette adresse ne marche que sur votre réseau : vos invités doivent être sur votre Wi-Fi.',
+    guests: (n: number) => (n === 0 ? 'Personne n’a encore rejoint' : n === 1 ? '1 invité' : `${n} invités`),
+    guest: 'Invité',
+    added: (n: number) => (n === 1 ? '1 titre ajouté' : `${n} titres ajoutés`),
+    end: 'Terminer le Jam',
+    failed: 'Le serveur n’a pas répondu. Réessayez.',
+    addedBy: (name: string, title: string) => `${name} a ajouté « ${title} »`,
+    addedByGuest: (title: string) => `Un invité a ajouté « ${title} »`,
+  },
   queue: {
     title: "File d'attente",
     close: "Fermer la file d'attente",

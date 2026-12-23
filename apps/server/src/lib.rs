@@ -12,6 +12,7 @@ pub mod db;
 pub mod events;
 pub mod extension_registry;
 pub mod ids;
+pub mod jam;
 pub mod journal;
 pub mod library;
 pub mod logs;

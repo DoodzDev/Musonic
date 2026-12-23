@@ -5,7 +5,7 @@
  *   loopback, link-local, IPv6 unique-local, `.local` / `.lan` / `.home.arpa`
  *   names and single-label hosts). Any other address must use HTTPS.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.0.1
  * @license CC-BY-NC-4.0
  */
 
@@ -50,5 +50,11 @@ export function isAllowedServerUrl(url: string): boolean {
   if (trimmed.startsWith('https://')) return true;
   if (!trimmed.startsWith('http://')) return false;
   const host = hostOfUrl(trimmed);
+  return host !== null && isLocalHost(host);
+}
+
+/** True when the address is on the home network: nobody outside can open it. */
+export function isLocalAddress(url: string): boolean {
+  const host = hostOfUrl(url);
   return host !== null && isLocalHost(host);
 }

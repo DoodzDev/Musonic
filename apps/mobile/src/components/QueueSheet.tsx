@@ -17,7 +17,7 @@
  *   tiles stay on the cover's side, the list takes the full height of the
  *   other one.
  * @author DoodzProg
- * @version 3.2.0
+ * @version 3.2.1
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -44,12 +44,15 @@ import {Gesture, GestureDetector, GestureHandlerRootView} from 'react-native-ges
 import LinearGradient from 'react-native-linear-gradient';
 import {useActiveTrack} from '../services/player';
 import CoverArt from './CoverArt';
+import JamSheet from './JamSheet';
+import {useConnectSnapshot} from '../services/connect/useConnect';
 import GlassSurface from './ui/GlassSurface';
 import PressableScale from './ui/PressableScale';
 import {
   ChevronDownIcon,
   DragHandleIcon,
   InfinityIcon,
+  PeopleIcon,
   RepeatIcon,
   SelectCircleIcon,
   ShuffleIcon,
@@ -251,6 +254,9 @@ export default function QueueSheet({visible, onClose, slideY}: Props) {
   const autoRows = useMemo(() => upcoming.filter(r => r.isAutoplay), [upcoming]);
 
   const [isEditMode, setIsEditMode] = useState(false);
+  // Undefined on a server without Jams: not offered (ADR-035).
+  const {jam} = useConnectSnapshot();
+  const [jamOpen, setJamOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Swipe down to close. One gesture per detector (landscape has two: the handle and the info column).
@@ -463,6 +469,9 @@ export default function QueueSheet({visible, onClose, slideY}: Props) {
         withHaptic
         icon={<InfinityIcon size={18} color={tileFg(isAutoplayEnabled)} />}
       />
+      {jam !== undefined && (
+        <ModeTile label={t.jam.tile} active={!!jam} onPress={() => setJamOpen(true)} icon={<PeopleIcon size={18} color={tileFg(!!jam)} />} />
+      )}
     </View>
   );
 
@@ -551,6 +560,8 @@ export default function QueueSheet({visible, onClose, slideY}: Props) {
           </View>
         )}
       </Animated.View>
+
+      <JamSheet visible={jamOpen} jam={jam ?? null} onClose={() => setJamOpen(false)} />
 
       {/* The player is a Modal: toasts need their own host here, above the action bar. */}
       <ToastHost bottom={TOAST_BOTTOM} />

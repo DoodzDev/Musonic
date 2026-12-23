@@ -1,0 +1,51 @@
+/* Guests' page of a Jam (ADR-035): Musonic's dark look, light enough for any phone. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --surface: #1c1c1e; --raised: #2c2c2e; --text-2: rgba(235, 235, 245, 0.62); --accent: #ff6b35; color-scheme: dark; }
+[hidden] { display: none !important; }
+body { min-height: 100vh; background: #000; color: #fff; font: 16px/1.35 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+header, main, #message { width: 100%; max-width: 640px; margin: 0 auto; padding: 0 20px; }
+header { display: flex; align-items: center; gap: 12px; padding-top: calc(16px + env(safe-area-inset-top)); }
+h1 { font-size: 20px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+#message { padding-top: 30vh; text-align: center; color: var(--text-2); }
+
+.now { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 14px 16px; margin-top: 20px; }
+.cover { flex: none; overflow: hidden; border-radius: 8px; background: var(--surface); }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.now .cover { width: 96px; height: 96px; border-radius: 12px; }
+.now-text { min-width: 0; }
+h2 { font-size: 22px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.now-text p, .sub { color: var(--text-2); }
+.bar { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(255, 255, 255, 0.16); }
+.bar i { display: block; height: 100%; border-radius: 2px; background: #fff; transform-origin: left; transform: scaleX(0); }
+
+nav { position: sticky; top: 0; z-index: 1; display: flex; gap: 4px; margin: 20px -20px 0; padding: 8px 20px; background: #000; }
+nav button { flex: 1; min-height: 44px; border: 0; border-radius: 22px; background: none; color: var(--text-2); font: inherit; font-weight: 600; cursor: pointer; }
+nav button[aria-selected='true'] { background: var(--raised); color: #fff; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#notice { min-height: 22px; margin: 6px 0; text-align: center; font-size: 14px; color: var(--accent); }
+
+ol, ul { list-style: none; }
+.row { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+.row .cover { width: 48px; height: 48px; }
+.row-text { flex: 1; min-width: 0; }
+.row-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-text b { font-weight: 600; }
+.sub { font-size: 14px; }
+.by { font-size: 13px; color: var(--accent); }
+.plus { flex: none; width: 44px; height: 44px; border: 0; border-radius: 22px; background: var(--raised); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
+.plus:disabled { color: var(--accent); background: none; font-size: 20px; }
+.empty { padding: 40px 0; text-align: center; color: var(--text-2); }
+
+input { width: 100%; height: 48px; margin-top: 10px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--surface); color: #fff; font: inherit; }
+input::placeholder { color: var(--text-2); }
+#found { margin-top: 10px; }
+
+#lyrics { padding: 12px 0 50vh; font-size: clamp(24px, 6vw, 38px); font-weight: 700; line-height: 1.25; }
+#lyrics p { padding: 9px 0; color: rgba(255, 255, 255, 0.34); overflow-wrap: anywhere; }
+#lyrics.plain p { color: #fff; font-size: 18px; font-weight: 500; padding: 4px 0; }
+#lyrics p.on { color: #fff; }
+#lyrics p.on.words { color: rgba(255, 255, 255, 0.4); }
+#lyrics p .sung { color: #fff; }
+#lyrics .empty, #lyrics a { font-size: 14px; font-weight: 400; color: var(--text-2); }
+@media (min-width: 900px) { header, main, #message { max-width: 860px; } .now { grid-template-columns: 140px 1fr; } .now .cover { width: 140px; height: 140px; } }
