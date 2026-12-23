@@ -12,6 +12,7 @@ pub mod db;
 pub mod events;
 pub mod extension_registry;
 pub mod ids;
+pub mod jam;
 pub mod journal;
 pub mod library;
 pub mod logs;
@@ -479,19 +480,28 @@ pub async fn run(mut config: Config, mut ext: Extensions) -> Result<()> {
     tracing::info!(
         version = env!("CARGO_PKG_VERSION"),
         schema = db::SCHEMA_VERSION,
-        music_dir = ?config.music_dir,
+        music_dirs = ?config.music_folders(),
         providers = ?ext.providers.iter().map(|p| p.id()).collect::<Vec<_>>(),
         "musonic-server starting"
     );
 
-    let library = match &config.music_dir {
-        Some(root) => {
-            let scanner = Scanner::new(db.clone(), root.clone()).await?;
+    let roots = config.music_folders();
+    config.music_dir = roots.first().cloned();
+    let library = match roots.is_empty() {
+        false => {
+            let scanners = Scanner::all(&db, &roots).await?;
             let every = (config.scan_interval_minutes > 0)
                 .then(|| Duration::from_secs(config.scan_interval_minutes * 60));
-            Some(LibraryService::start(scanner, root.clone(), every))
+            let service = LibraryService::start(scanners, every);
+            library::loudness::start(
+                db.clone(),
+                subsonic::ffmpeg_bin(),
+                config.measure_volume,
+                service.scanned(),
+            );
+            Some(service)
         }
-        None => None,
+        true => None,
     };
 
     let users = open_users(&config, db.clone())?;
@@ -587,6 +597,19 @@ pub async fn run(mut config: Config, mut ext: Extensions) -> Result<()> {
             }
             .start(),
         );
+    }
+    if let (Some(dir), Some(root)) = (&config.inbox_dir, &config.music_dir) {
+        let inbox = library::inbox::Inbox {
+            dir: config.data_dir.join(dir), // An absolute path replaces the data folder.
+            root: root.clone(),
+            online: state.online.clone(),
+            library: state.library.clone(),
+            journal: Some(state.journal.clone()),
+        };
+        state.inbox = Some(inbox.start().map_err(|e| {
+            tracing::error!("watched import folder: {e:#}");
+            format!("{e:#}")
+        }));
     }
     if config.backup_days > 0 {
         let (db, dir, days, journal) = (
@@ -744,13 +767,17 @@ pub async fn import_navidrome(
 
 /// One scan of the library, then exit (`musonic-server scan [--full]`).
 pub async fn scan_once(config: Config, full: bool) -> Result<ScanStats> {
-    let root = config
-        .music_dir
-        .clone()
-        .context("no music folder configured (MUSONIC_MUSIC_DIR)")?;
+    let roots = config.music_folders();
+    if roots.is_empty() {
+        anyhow::bail!("no music folder configured (MUSONIC_MUSIC_DIR)");
+    }
     std::fs::create_dir_all(&config.data_dir)?;
     let db = Db::open(&config.data_dir.join("musonic.db"))?;
-    Scanner::new(db, root).await?.scan(full).await
+    let mut stats = ScanStats::default();
+    for scanner in Scanner::all(&db, &roots).await? {
+        stats.add(scanner.scan(full).await?);
+    }
+    Ok(stats)
 }
 
 fn open_users(config: &Config, db: Db) -> Result<Users> {

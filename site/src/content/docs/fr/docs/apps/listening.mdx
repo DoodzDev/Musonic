@@ -334,6 +334,26 @@ Dans l’appli, **Titres likés** propose aussi **Titres recommandés** (des tit
 Liker un titre en ligne (avec Musonic Server) l’ajoute à votre bibliothèque si votre serveur peut importer des titres : l’appli affiche « Envoi vers votre serveur… », le web « Ajout du titre à votre bibliothèque… ». Cela peut prendre quelques secondes.
 </Aside>
 
+## Partager une playlist <Badge text="Avec Musonic Server" variant="note" />
+
+Plusieurs personnes du **même serveur** peuvent remplir une playlist : une famille, une colocation, une soirée.
+
+<Steps>
+
+1. Ouvrez une de vos playlists, puis son menu (les **trois points**).
+2. Choisissez **Partager avec des comptes**.
+3. Tapez le **nom du compte** de la personne sur ce serveur, puis **Inviter**.
+
+</Steps>
+
+La playlist apparaît dans sa bibliothèque, dans l'appli et dans le navigateur. Elle peut **ajouter, déplacer et retirer des titres**. Tout le monde voit le changement aussitôt, et le menu d'un titre dit **qui l'a ajouté**. Si deux personnes modifient en même temps, les deux changements sont gardés.
+
+Le **nom, la description, la pochette et la suppression** restent les vôtres. Pour retirer quelqu'un, ouvrez la même fenêtre et touchez le signe moins à côté de son nom. Un membre s'en va avec **Membres**, puis **Quitter cette playlist**.
+
+<Aside type="note" title="Partager avec des comptes, ou rendre publique ?">
+Une playlist **publique** peut être écoutée par tous les comptes, mais vous seul la modifiez. Une playlist **partagée** n'est vue que par les personnes invitées, et elles la modifient avec vous. Les deux demandent le droit **Playlists publiques**, réglé par l'administrateur pour chaque compte.
+</Aside>
+
 ## Le fondu entre les titres
 
 Le fondu fait monter le titre suivant par-dessus la fin du titre en cours. Il est **désactivé par défaut** et va de **0 à 12 secondes** (0 = désactivé).
@@ -377,6 +397,21 @@ Le réglage est retenu par ce navigateur.
 - à la fin de la file (rien ne suit) ;
 - sur un titre plus court que deux fois la durée du fondu ;
 - entre deux épisodes de podcast.
+
+## La normalisation du volume
+
+Certains titres sont enregistrés bien plus fort que d’autres. Avec la normalisation du volume, les titres sont lus **au même niveau sonore** : les plus forts sont baissés. Elle est **désactivée par défaut**.
+
+- **Par titre** : tous les titres au même niveau. Idéal pour les playlists et la lecture aléatoire.
+- **Par album** : tous les albums au même niveau ; dans un album, les titres calmes restent plus doux que les titres forts, comme l’a voulu l’artiste.
+
+Sur **Android** : Réglages, sous **Lecture**, **Normalisation du volume**. Sur le **web** : profil → **Réglages**, sous **Lecture**. Le réglage est retenu par chaque appareil.
+
+- Un titre n’est jamais monté, cela le ferait saturer : un titre très calme reste un peu plus doux.
+- Le niveau vient des tags ReplayGain des fichiers, ou est mesuré par Musonic Server (1.15 ou plus récent). Un titre dont le niveau n’est pas connu (un titre en ligne, par exemple) est baissé comme un titre récent habituel.
+- Les épisodes de podcast ne sont pas touchés.
+- Sur iPhone et iPad, seuls les boutons de l’appareil règlent le volume : le réglage n’est pas affiché.
+- Sur Android, il faut le **lecteur audio Android** (Réglages → Options avancées, activé par défaut).
 
 ## Le minuteur de veille
 
@@ -432,6 +467,31 @@ Il fonctionne écran éteint. Fermer l’appli l’annule ; le menu montre le te
 
 <Aside type="note">
 Comme pour tout compte sur le serveur, la personne qui le gère voit le titre en cours et l’appareil utilisé, pour vous aider en cas de problème. Avec un autre serveur que Musonic Server, le bouton Appareils n’apparaît pas.
+</Aside>
+
+## Jam : laissez vos invités choisir la musique
+
+<Badge text="Avec Musonic Server" variant="note" /> Pour une soirée, un trajet ou un karaoké. Vos invités scannent un QR code et une page web s’ouvre sur leur téléphone, **sans appli ni compte**.
+
+<Steps>
+
+1. Lancez la musique, puis ouvrez la **file d’attente**.
+2. Choisissez la tuile **Jam**, puis **Démarrer un Jam**.
+3. Montrez le **QR code**, ou envoyez le lien avec **Partager**.
+
+</Steps>
+
+Vos invités voient **le titre en cours**, **la file d’attente** et **les paroles** au rythme de la musique, mot par mot quand elles existent. Vous choisissez ce qu’ils peuvent faire d’autre :
+
+| Réglage | Vos invités |
+|---|---|
+| **Peuvent ajouter** | Cherchent dans votre bibliothèque (et dans le catalogue en ligne, si votre compte le voit) et ajoutent des titres à votre file. Un message vous dit qui a ajouté quoi. |
+| **Regardent** | Suivent, et rien d’autre. |
+
+**La musique ne joue que sur vos appareils** : aucun invité ne reçoit le son. **Terminer le Jam** ferme la page pour tout le monde, et le Jam suivant a une nouvelle adresse. Un Jam oublié se termine tout seul au bout de 12 heures.
+
+<Aside type="caution" title="Qui a le lien peut entrer">
+L’adresse ne peut pas être devinée, mais un invité peut la transmettre. Pour fermer la porte, terminez le Jam. Si votre serveur n’est joignable que chez vous (une adresse comme `192.168.1.20`), vos invités doivent être sur votre Wi-Fi.
 </Aside>
 
 ## Et ensuite

@@ -5,7 +5,7 @@
  *   already playing opens the player instead, A9), play an album by id, and
  *   add one song to the end of the queue (swipe right on a row).
  * @author DoodzProg
- * @version 1.2.0
+ * @version 1.2.1
  * @license CC-BY-NC-4.0
  */
 import TrackPlayer from '../player';
@@ -49,6 +49,7 @@ export async function playAlbumById(albumId: string): Promise<void> {
       artistId: s.artistId || album.artistId,
       album: s.album,
       duration: s.duration,
+      replayGain: s.replayGain,
       coverArt: s.coverArt,
       streamUrl: getStreamUrl(s.id),
       url: getStreamUrl(s.id),

@@ -42,26 +42,37 @@ pub fn relative_path(track: &Track, format: AudioFormat) -> PathBuf {
         .and_then(|a| a.artists.first().cloned())
         .or_else(|| track.artists.first().map(|a| a.name.clone()))
         .unwrap_or_else(|| "Unknown Artist".into());
-    let album = track
-        .album
-        .as_ref()
-        .map(|a| a.title.clone())
-        .unwrap_or_else(|| "Unknown Album".into());
-    let number = match (track.disc_number, track.track_number) {
+    let album = track.album.as_ref().map(|a| a.title.clone());
+    file_path(
+        &album_artist,
+        album.as_deref(),
+        track.disc_number,
+        track.track_number,
+        &track.title,
+        format.extension(),
+    )
+}
+
+/// `Album Artist/Album/NN - Title.ext` (`D-NN` from the second disc on).
+pub fn file_path(
+    album_artist: &str,
+    album: Option<&str>,
+    disc: Option<i64>,
+    number: Option<i64>,
+    title: &str,
+    ext: &str,
+) -> PathBuf {
+    let number = match (disc, number) {
         (Some(d), Some(n)) if d > 1 => format!("{d}-{n:02} - "),
         (_, Some(n)) => format!("{n:02} - "),
         _ => String::new(),
     };
-    PathBuf::from(sanitize(&album_artist))
-        .join(sanitize(&album))
-        .join(format!(
-            "{number}{}.{}",
-            sanitize(&track.title),
-            format.extension()
-        ))
+    PathBuf::from(sanitize(album_artist))
+        .join(sanitize(album.unwrap_or("Unknown Album")))
+        .join(format!("{number}{}.{ext}", sanitize(title)))
 }
 
-fn mime(data: &[u8]) -> MimeType {
+pub fn mime(data: &[u8]) -> MimeType {
     match data {
         [0x89, b'P', b'N', b'G', ..] => MimeType::Png,
         _ => MimeType::Jpeg,

@@ -5,7 +5,7 @@
  *   report lists what was not found. A Spotify playlist of more than 100 songs is completed with
  *   the address of a second playlist holding the rest (or pasted song links). Musonic Server only.
  * @author DoodzProg
- * @version 0.3.0
+ * @version 0.3.1
  * @license CC-BY-NC-4.0
  */
 
@@ -16,6 +16,7 @@ import { useApp } from '../context/AppContext.tsx';
 import { tr } from '../i18n/index.ts';
 import { ApiError, v1 } from '../lib/musonicApi.ts';
 import { keys } from '../player/usePlayItem.ts';
+import { Backdrop } from './Backdrop.tsx';
 
 const t = tr.importPlaylist;
 
@@ -299,7 +300,7 @@ export function ImportPlaylistDialog({ importId, onClose }: { importId?: string;
   const [step, setStep] = useState<Step>(importId ? { kind: 'import', id: importId } : { kind: 'address' });
   useEscape(onClose);
   return (
-    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <Backdrop onClose={onClose}>
       <div className="dialog dialog-wide" role="dialog" aria-modal="true" aria-label={t.title}>
         <div className="dialog-head">
           <h2 className="dialog-title">{step.kind === 'import' && importId ? t.report : t.title}</h2>
@@ -309,6 +310,6 @@ export function ImportPlaylistDialog({ importId, onClose }: { importId?: string;
         {step.kind === 'preview' && <Preview preview={step.preview} request={step.request} onStarted={(id) => setStep({ kind: 'import', id })} />}
         {step.kind === 'import' && <Report id={step.id} onClose={onClose} />}
       </div>
-    </div>
+    </Backdrop>
   );
 }

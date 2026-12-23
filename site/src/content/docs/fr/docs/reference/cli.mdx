@@ -65,7 +65,7 @@ Sans `MUSONIC_DATA_DIR` (ni `data_dir` dans le fichier de configuration), le dos
 
 Sans commande, le programme lance le serveur : il ouvre la base (en appliquant les migrations nécessaires), démarre la surveillance de la bibliothèque et les scans programmés, et écoute sur `bind` (`127.0.0.1:4533` par défaut ; `0.0.0.0:4533` dans l'image Docker). `Ctrl+C` l'arrête proprement.
 
-Tant qu'aucun compte n'existe, le journal le signale : créez l'administrateur dans le client web, avec `POST /v1/setup`, ou avec `user add … --admin`.
+Tant qu'aucun compte n'existe, le journal le signale : créez l'administrateur dans la console, avec `POST /v1/setup`, ou avec `user add … --admin`.
 
 ## `scan`
 
@@ -126,7 +126,7 @@ Crée un compte. Avec `--admin`, le compte est administrateur.
 </Steps>
 
 <Aside type="caution">
-Le mot de passe s'affiche à l'écran pendant la saisie. Effacez le terminal ensuite si quelqu'un peut le voir. Vous pouvez aussi le passer dans la variable `MUSONIC_PASSWORD` (`docker compose exec -e MUSONIC_PASSWORD=<mot de passe> musonic-server musonic-server user add <nom>`), mais il reste alors dans l'historique de votre terminal.
+Le mot de passe ne s'affiche pas pendant la saisie. Vous pouvez aussi le passer dans la variable `MUSONIC_PASSWORD` (`docker compose exec -e MUSONIC_PASSWORD=<mot de passe> musonic-server musonic-server user add <nom>`), mais il reste alors dans l'historique de votre terminal.
 </Aside>
 
 Erreurs possibles : `usage: user add <name> [--admin]` (nom absent), `invalid username`, `the password needs at least 8 characters`, `this username is taken`.

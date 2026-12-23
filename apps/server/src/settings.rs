@@ -32,6 +32,7 @@ const SETTINGS: &[(&str, Kind)] = &[
     ("online", Kind::Bool),
     ("online_previews", Kind::Bool),
     ("scan_interval_minutes", Kind::Int(0, 7 * 24 * 60)),
+    ("measure_volume", Kind::Bool),
     ("backup_days", Kind::Int(0, 365)),
     ("transcode_cache_mb", Kind::Int(0, 100_000)),
     ("legacy_auth", Kind::Bool),
@@ -68,6 +69,7 @@ pub fn of(cfg: &Config) -> BTreeMap<String, Value> {
         ("online", json!(cfg.online)),
         ("online_previews", json!(cfg.online_previews)),
         ("scan_interval_minutes", json!(cfg.scan_interval_minutes)),
+        ("measure_volume", json!(cfg.measure_volume)),
         ("backup_days", json!(cfg.backup_days)),
         ("transcode_cache_mb", json!(cfg.transcode_cache_mb)),
         ("legacy_auth", json!(cfg.legacy_auth)),
@@ -147,6 +149,7 @@ pub fn apply(c: &Connection, cfg: &mut Config) -> Result<()> {
             "scan_interval_minutes" => {
                 cfg.scan_interval_minutes = v.as_u64().unwrap_or(cfg.scan_interval_minutes)
             }
+            "measure_volume" => cfg.measure_volume = v.as_bool().unwrap_or(cfg.measure_volume),
             "backup_days" => cfg.backup_days = v.as_u64().unwrap_or(cfg.backup_days),
             "transcode_cache_mb" => {
                 cfg.transcode_cache_mb = v.as_u64().unwrap_or(cfg.transcode_cache_mb)

@@ -30,7 +30,7 @@ The apps also work with Navidrome and other Subsonic-compatible servers.
 | You are… | Do this |
 |---|---|
 | **Given an account** by someone who runs a server | Install the app: [Android](https://musonic.doodz.dev/docs/apps/android/) · [iPhone](https://musonic.doodz.dev/docs/apps/iphone/) · [computer](https://musonic.doodz.dev/docs/apps/web/), then sign in with the address, name and password you were given. |
-| **Hosting your own music** | [Install Musonic Server](https://musonic.doodz.dev/docs/install/docker/) with Docker (or a [single binary](https://musonic.doodz.dev/docs/install/binary/)), then install the apps. |
+| **Hosting your own music** | [Install Musonic Server](https://musonic.doodz.dev/docs/install/quick/) in one command (or [with Docker](https://musonic.doodz.dev/docs/install/docker/)), then install the apps. |
 | **Already on Navidrome** | Keep it and use the apps with it, or [move to Musonic Server](https://musonic.doodz.dev/docs/migration/navidrome/) with your playlists, likes and plays. |
 
 ## Works with your server

@@ -2,7 +2,7 @@
  * @file en.ts
  * @description English texts of the console (same keys as fr.ts, checked by the compiler).
  * @author DoodzProg
- * @version 0.5.0
+ * @version 0.5.1
  * @license CC-BY-NC-4.0
  */
 
@@ -80,6 +80,11 @@ export const en: Dict = {
     update: (version) => `Musonic Server ${version} is out`,
     updateDetail: (current) => `You have version ${current}.`,
     seeRelease: 'See the release',
+  },
+  setup: {
+    title: 'Welcome to Musonic',
+    sub: 'Your server is ready. Create your account: it is its administrator.',
+    create: 'Create my account',
   },
   login: {
     title: 'Musonic Console',
@@ -379,6 +384,7 @@ export const en: Dict = {
       'invite.revoked': (u: string) => `${u} cancelled an invitation`,
       'invite.used': (u: string, t: string) => `${u} created their account with an invitation${t ? ` from ${t}` : ''}`,
       'import.done': (u: string, t: string) => `Imported: ${t}${u ? ` · asked by ${u}` : ''}`,
+      'inbox.failed': (_u: string, t: string) => `Not filed from the watched import folder: ${t}`,
       'import.failed': (u: string, t: string) => `Import given up: ${t}${u ? ` · asked by ${u}` : ''}`,
       'backup.done': (u: string, _t: string, d: string) => (u ? `${u} backed up the database (${d})` : `Database backed up (${d})`),
       'backup.failed': () => 'The database backup failed',
@@ -428,6 +434,7 @@ export const en: Dict = {
       online: 'Online catalog',
       online_previews: '30-second previews',
       scan_interval_minutes: 'Automatic scan',
+      measure_volume: 'Measure the volume of songs',
       backup_days: 'Backups kept',
       transcode_cache_mb: 'Transcoded songs kept',
       legacy_auth: 'Legacy Subsonic sign-in',
@@ -682,6 +689,23 @@ export const en: Dict = {
     credSave: 'Check and save',
     credChecking: 'Checking…',
     credDone: 'Saved. Waiting imports start again.',
+    inbox: {
+      title: 'Watched import folder',
+      help: 'Drop audio files in this folder: the server completes their tags, files them in the library as Artist/Album, and scans it.',
+      off: 'Off. To use it, give the server a folder with MUSONIC_INBOX_DIR, then restart it.',
+      waiting: (n: number) => (n === 0 ? 'Empty' : `${n} ${plural(n, 'file', 'files')} waiting`),
+      filed: (n: number) => `${n} filed since the server started`,
+      stopped: 'Paused, the files stay in the folder:',
+      failed: (n: number) => `${n} ${plural(n, 'file', 'files')} could not be filed, kept in the “failed” folder`,
+      reasons: {
+        unreadable: 'Cannot be read as audio: damaged, incomplete or not supported.',
+        unidentified: 'Artist or title unknown. Fill in its tags, or name it “Artist - Title”, then retry.',
+        exists: 'The library already has this song.',
+      },
+      unknown: 'Unknown reason.',
+      retry: 'Retry',
+      retryAll: 'Retry all',
+    },
   },
   library: {
     title: 'Library',
@@ -689,6 +713,10 @@ export const en: Dict = {
     lastScan: (files: string, missing: number, added: number, errors: number, secs: string) =>
       `${files} files · ${added} ${plural(added, 'song', 'songs')} added · ${missing} missing · ${errors} ${plural(errors, 'error', 'errors')} · ${secs} s`,
     noFolder: 'No music folder is set on this server.',
+    folders: 'Music folders',
+    folderFiles: (n: number, text: string) => `${text} ${plural(n, 'file', 'files')}`,
+    folderOffline: 'Not reachable',
+    folderOfflineHelp: 'This folder is empty or cannot be read, as when a disk is not mounted. Its songs, likes and playlists are kept. If you emptied it on purpose, start a full scan.',
     scanning: 'Scanning…',
     quick: 'Quick scan',
     full: 'Full scan',
@@ -715,6 +743,7 @@ export const en: Dict = {
     position: 'Position in the song',
     empty: 'No song.',
     scanEvery: ['Automatic scan', 'Changes to the folder are seen at once; a regular scan catches the rest.'],
+    measureVolume: ['Measure the volume of songs', 'For the volume normalization of the apps: songs without ReplayGain tags are measured once, in the background. Files are not changed.'],
     every: { 0: 'On changes only', 60: 'And every hour', 360: 'And every 6 hours', 1440: 'And once a day' },
     everyMinutes: (n: number) => `And every ${n} min`,
   },

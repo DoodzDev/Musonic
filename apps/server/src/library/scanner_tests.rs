@@ -326,9 +326,10 @@ async fn a_deleted_file_is_marked_missing_and_its_track_kept() {
         "the track stays (likes, playlists)"
     );
 
-    // The whole folder goes: everything in it is missing, nothing is deleted.
+    // The whole folder goes: everything in it is missing, nothing is deleted (a full scan, as
+    // an empty music folder is first taken for a disk not mounted).
     std::fs::remove_dir_all(lib.root.join("A")).unwrap();
-    lib.scanner.scan(false).await.unwrap();
+    lib.scanner.scan(true).await.unwrap();
     assert_eq!(
         lib.q::<i64>("SELECT count(*) FROM track_file WHERE missing = 0")
             .await,
@@ -407,7 +408,7 @@ fn walk_skips_symlink_loops() {
     std::os::unix::fs::symlink(&b, a.join("to-b")).unwrap();
     std::os::unix::fs::symlink(&a, b.join("to-a")).unwrap();
     let mut errors = Vec::new();
-    let folders = walk(&root, &mut errors);
+    let folders = walk(&root, &mut errors, &mut Vec::new());
     // root, a, a/sub, a/to-b (= b), b, b/to-a (= a, then its own sub and to-b loop back).
     assert!(
         folders.len() < 20,
@@ -418,4 +419,223 @@ fn walk_skips_symlink_loops() {
         errors.iter().any(|e| e.contains("parent folders")),
         "{errors:?}"
     );
+}
+
+/// Volume normalization (#27): a full scan keeps what was measured, a changed file is measured
+/// again, tags win.
+#[tokio::test]
+async fn volume_is_measured_once_and_kept() {
+    if std::process::Command::new("ffmpeg")
+        .arg("-version")
+        .output()
+        .is_err()
+    {
+        return;
+    }
+    let lib = Lib::new("loudness").await;
+    let tone = |rel: &str, volume: &str, tag: Option<&str>| {
+        let path = lib.root.join(rel);
+        let mut cmd = std::process::Command::new("ffmpeg");
+        cmd.args(["-v", "error", "-y", "-f", "lavfi", "-i"])
+            .arg("sine=frequency=1000:duration=3:sample_rate=44100")
+            .args(["-af", &format!("volume={volume}")])
+            .args(["-metadata", "album=Tones", "-metadata", "artist=Test"]);
+        if let Some(t) = tag {
+            cmd.args(["-metadata", t]);
+        }
+        assert!(cmd.arg(&path).status().unwrap().success());
+    };
+    tone("loud.flac", "0dB", None);
+    tone("soft.flac", "-20dB", None);
+    tone("tagged.flac", "0dB", Some("REPLAYGAIN_TRACK_GAIN=-4.50 dB"));
+    tone("opus.opus", "0dB", Some("R128_TRACK_GAIN=-1280"));
+    lib.scanner.scan(false).await.unwrap();
+    super::super::loudness::run(&lib.db, "ffmpeg", false)
+        .await
+        .unwrap();
+    let state = "SELECT group_concat(replay_state, ',') FROM (SELECT replay_state FROM track_file ORDER BY path)";
+    assert_eq!(
+        lib.q::<String>(state).await,
+        "4,1,4,1",
+        "nothing measured when off"
+    );
+    super::super::loudness::run(&lib.db, "ffmpeg", true)
+        .await
+        .unwrap();
+    assert_eq!(lib.q::<String>(state).await, "2,1,2,1");
+    let gain = "SELECT round(max(replay_track_gain) - min(replay_track_gain)) FROM track_file WHERE replay_state = 2";
+    assert_eq!(lib.q::<f64>(gain).await, 20.0, "20 dB apart");
+    assert_eq!(
+        lib.q::<f64>("SELECT replay_track_gain FROM track_file WHERE path = 'tagged.flac'")
+            .await,
+        -4.5
+    );
+    assert_eq!(
+        lib.q::<f64>("SELECT replay_track_gain FROM track_file WHERE path = 'opus.opus'")
+            .await,
+        0.0,
+        "-5 dB to -23 LUFS is 0 to -18"
+    );
+    assert_eq!(
+        lib.q::<i64>(
+            "SELECT count(DISTINCT replay_album_gain) FROM track_file WHERE replay_state = 2"
+        )
+        .await,
+        1,
+        "one gain for the album"
+    );
+    lib.scanner.scan(true).await.unwrap();
+    assert_eq!(
+        lib.q::<String>(state).await,
+        "2,1,2,1",
+        "a full scan keeps it"
+    );
+    tone("loud.flac", "-10dB", None);
+    lib.scanner.scan(false).await.unwrap();
+    assert_eq!(
+        lib.q::<String>(state).await,
+        "0,1,2,1",
+        "a changed file is looked at again"
+    );
+}
+
+/// A second music folder, scanned into the same library.
+async fn second(lib: &Lib) -> (PathBuf, Vec<Scanner>) {
+    let other = lib.root.with_extension("disk2");
+    let _ = std::fs::remove_dir_all(&other);
+    write_song(&lib.root, "A/One/1.wav", &SONG);
+    write_song(
+        &other,
+        "B/Two/1.wav",
+        &Song {
+            title: "Second disk",
+            album: "Two",
+            ..SONG
+        },
+    );
+    std::fs::write(other.join("B/Two/cover.jpg"), b"jpg").unwrap();
+    let scanners = Scanner::all(&lib.db, &[lib.root.clone(), other.clone()])
+        .await
+        .unwrap();
+    for s in &scanners {
+        let stats = s.scan(false).await.unwrap();
+        assert!(stats.errors.is_empty() && stats.offline.is_empty());
+    }
+    (other, scanners)
+}
+
+const PRESENT: &str = "SELECT count(*) FROM track_file WHERE missing = 0";
+
+#[tokio::test]
+async fn an_unplugged_disk_keeps_its_songs_and_comes_back() {
+    let lib = Lib::new("unplugged").await;
+    let (other, scanners) = second(&lib).await;
+    assert_eq!(lib.q::<i64>(PRESENT).await, 2);
+    let cover = "SELECT cover_ref FROM album WHERE title = 'Two'";
+    let expected = format!("file:{}", other.join("B/Two/cover.jpg").display());
+    assert_eq!(lib.q::<String>(cover).await, expected);
+    let id = "SELECT id FROM track WHERE title = 'Second disk'";
+    let before: String = lib.q(id).await;
+
+    // The mount point is gone, then empty: neither tells anything about the songs.
+    let away = other.with_extension("away");
+    let _ = std::fs::remove_dir_all(&away);
+    std::fs::rename(&other, &away).unwrap();
+    for full in [false, true] {
+        let stats = scanners[1].scan(full).await.unwrap();
+        assert_eq!(stats.offline, [other.to_string_lossy()]);
+        assert_eq!(lib.q::<i64>(PRESENT).await, 2);
+    }
+    std::fs::create_dir(&other).unwrap();
+    assert_eq!(scanners[1].scan(false).await.unwrap().offline.len(), 1);
+    assert_eq!(lib.q::<i64>(PRESENT).await, 2);
+    // The other folder is scanned as usual meanwhile.
+    assert!(scanners[0].scan(false).await.unwrap().offline.is_empty());
+
+    std::fs::remove_dir(&other).unwrap();
+    std::fs::rename(&away, &other).unwrap();
+    let stats = scanners[1].scan(false).await.unwrap();
+    assert!(stats.offline.is_empty());
+    assert_eq!(stats.files_read, 0);
+    assert_eq!(lib.q::<String>(id).await, before);
+    std::fs::remove_dir_all(&other).unwrap();
+}
+
+#[tokio::test]
+async fn an_emptied_folder_loses_its_songs_only_on_a_full_scan() {
+    let lib = Lib::new("emptied").await;
+    write_song(&lib.root, "A/One/1.wav", &SONG);
+    lib.scanner.scan(false).await.unwrap();
+    std::fs::remove_dir_all(lib.root.join("A")).unwrap();
+    lib.scanner.scan(false).await.unwrap();
+    assert_eq!(lib.q::<i64>(PRESENT).await, 1);
+    let stats = lib.scanner.scan(true).await.unwrap();
+    assert!(stats.offline.is_empty());
+    assert_eq!(lib.q::<i64>(PRESENT).await, 0);
+}
+
+#[tokio::test]
+async fn a_folder_out_of_the_configuration_leaves_then_returns_with_its_likes() {
+    let lib = Lib::new("config").await;
+    let (other, _) = second(&lib).await;
+    lib.exec(
+        "INSERT INTO user(id, username, password_hash) VALUES ('u', 'u', 'x');
+         INSERT INTO annotation(user_id, item_type, item_id, starred_at)
+         SELECT 'u', 'track', id, 5 FROM track WHERE title = 'Second disk';",
+    )
+    .await;
+    let liked = "SELECT count(*) FROM annotation a JOIN track_file f ON f.track_id = a.item_id
+                  WHERE a.starred_at = 5 AND f.missing = 0";
+    assert_eq!(lib.q::<i64>(liked).await, 1);
+
+    Scanner::all(&lib.db, std::slice::from_ref(&lib.root))
+        .await
+        .unwrap();
+    assert_eq!(lib.q::<i64>(PRESENT).await, 1);
+    assert_eq!(lib.q::<i64>(liked).await, 0);
+
+    let back = Scanner::all(&lib.db, &[lib.root.clone(), other.clone()])
+        .await
+        .unwrap();
+    back[1].scan(false).await.unwrap();
+    assert_eq!(lib.q::<i64>(PRESENT).await, 2);
+    assert_eq!(lib.q::<i64>(liked).await, 1);
+
+    // The second folder becomes the main one, and the reverse: nothing is lost.
+    let swapped = Scanner::all(&lib.db, &[other.clone(), lib.root.clone()])
+        .await
+        .unwrap();
+    for s in &swapped {
+        s.scan(false).await.unwrap();
+    }
+    assert_eq!(lib.q::<i64>(PRESENT).await, 2);
+    assert_eq!(lib.q::<i64>(liked).await, 1);
+    std::fs::remove_dir_all(&other).unwrap();
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_folder_that_cannot_be_read_keeps_its_songs() {
+    use std::os::unix::fs::PermissionsExt;
+    let lib = Lib::new("denied").await;
+    write_song(&lib.root, "A/One/1.wav", &SONG);
+    write_song(
+        &lib.root,
+        "B/Two/1.wav",
+        &Song {
+            title: "Other",
+            album: "Two",
+            ..SONG
+        },
+    );
+    lib.scanner.scan(false).await.unwrap();
+    let denied = lib.root.join("B");
+    let set = |mode| std::fs::set_permissions(&denied, PermissionsExt::from_mode(mode)).unwrap();
+    set(0o000);
+    // Root reads everything: nothing to test there.
+    let readable = std::fs::read_dir(&denied).is_ok();
+    let stats = lib.scanner.scan(false).await.unwrap();
+    set(0o755);
+    assert_eq!(stats.errors.is_empty(), readable);
+    assert_eq!(lib.q::<i64>(PRESENT).await, 2);
 }

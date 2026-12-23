@@ -7,9 +7,10 @@
  *   the playback engine; queue and mode actions are handed over to it through
  *   the engine bridge (registered by the engine, so no import cycle).
  * @author DoodzProg
- * @version 2.3.0
+ * @version 2.3.1
  * @license CC-BY-NC-4.0
  */
+import type {ReplayGain} from '@musonic/core/loudness';
 import {create} from 'zustand';
 import TrackPlayer, {isPlayingState} from '../services/player';
 import {star, unstar} from '../api/endpoints/library';
@@ -33,6 +34,8 @@ export type Track = {
   artwork?: string;
   isMagic?: boolean;
   isAutoplay?: boolean;
+  /** How loud the file is, for the volume normalization. */
+  replayGain?: ReplayGain;
 };
 
 export type ShuffleMode = 'off' | 'on' | 'magic';
@@ -61,6 +64,8 @@ type PlayerState = {
   currentSourceKey: string | null;
   lastPlayedPlaylists: Record<string, number>;
   playlistVersion: number;
+  /** Last playlist changed from another device, or by someone it is shared with. */
+  remotePlaylist: {id: string; at: number} | null;
   isFetchingMagic: boolean;
   localImportedIds: Record<string, string>;
 
@@ -91,6 +96,7 @@ type PlayerState = {
   removeFromQueue: (ids: string[]) => void;
   moveToTop: (ids: string[]) => void;
   bumpPlaylistVersion: () => void;
+  playlistChangedElsewhere: (id: string) => void;
   setFetchingMagic: (v: boolean) => void;
   setShuffleMode: (mode: ShuffleMode) => void;
 };
@@ -139,6 +145,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   currentSourceKey: null,
   lastPlayedPlaylists: {},
   playlistVersion: 0,
+  remotePlaylist: null,
   isFetchingMagic: false,
   localImportedIds: {} as Record<string, string>,
 
@@ -407,6 +414,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   },
 
   bumpPlaylistVersion: () => set(s => ({playlistVersion: s.playlistVersion + 1})),
+  playlistChangedElsewhere: id => set(s => ({playlistVersion: s.playlistVersion + 1, remotePlaylist: {id, at: Date.now()}})),
   setFetchingMagic: v => set({isFetchingMagic: v}),
   setShuffleMode: mode => {
     set({shuffleMode: mode, isShuffled: mode !== 'off'});

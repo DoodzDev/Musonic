@@ -4,7 +4,7 @@
  *   the refills the playback engine asks for when its songs to come run low. Pure fetching: the
  *   engine decides where the songs go.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.0.1
  * @license CC-BY-NC-4.0
  */
 import {getRadio} from '../../api/endpoints/library';
@@ -22,6 +22,7 @@ function radioTrack(s: any): Track {
     artist: s.artist ?? '',
     album: s.album ?? '',
     duration: s.duration ?? 0,
+    replayGain: s.replayGain,
     coverArt: s.coverArt,
     streamUrl: getStreamUrl(id),
     url: getStreamUrl(id),

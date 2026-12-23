@@ -2,7 +2,7 @@
  * @file fr.ts
  * @description French texts of the console (the reference: every language has the same keys).
  * @author DoodzProg
- * @version 0.5.0
+ * @version 0.5.1
  * @license CC-BY-NC-4.0
  */
 
@@ -78,6 +78,11 @@ export const fr = {
     update: (version: string) => `Musonic Server ${version} est disponible`,
     updateDetail: (current: string) => `Vous avez la version ${current}.`,
     seeRelease: 'Voir la version',
+  },
+  setup: {
+    title: 'Bienvenue dans Musonic',
+    sub: "Votre serveur est prêt. Créez votre compte : c'est son administrateur.",
+    create: 'Créer mon compte',
   },
   login: {
     title: 'Console Musonic',
@@ -377,6 +382,7 @@ export const fr = {
       'invite.revoked': (u: string) => `${u} a annulé une invitation`,
       'invite.used': (u: string, t: string) => `${u} a créé son compte avec une invitation${t ? ` de ${t}` : ''}`,
       'import.done': (u: string, t: string) => `Importé : ${t}${u ? ` · demandé par ${u}` : ''}`,
+      'inbox.failed': (_u: string, t: string) => `Non rangé depuis le dossier d'import surveillé : ${t}`,
       'import.failed': (u: string, t: string) => `Import abandonné : ${t}${u ? ` · demandé par ${u}` : ''}`,
       'backup.done': (u: string, _t: string, d: string) => (u ? `${u} a fait une sauvegarde de la base (${d})` : `Sauvegarde de la base faite (${d})`),
       'backup.failed': () => 'La sauvegarde de la base a échoué',
@@ -426,6 +432,7 @@ export const fr = {
       online: 'Catalogue en ligne',
       online_previews: 'Extraits de 30 s',
       scan_interval_minutes: 'Scan automatique',
+      measure_volume: 'Mesurer le volume des titres',
       backup_days: 'Sauvegardes gardées',
       transcode_cache_mb: 'Titres transcodés gardés',
       legacy_auth: 'Ancienne connexion Subsonic',
@@ -680,6 +687,23 @@ export const fr = {
     credSave: 'Vérifier et enregistrer',
     credChecking: 'Vérification…',
     credDone: 'Enregistré. Les imports en attente repartent.',
+    inbox: {
+      title: "Dossier d'import surveillé",
+      help: 'Déposez des fichiers audio dans ce dossier : le serveur complète leurs tags, les range dans la bibliothèque (Artiste/Album) et la scanne.',
+      off: "Désactivé. Pour l'utiliser, indiquez un dossier au serveur avec MUSONIC_INBOX_DIR, puis redémarrez-le.",
+      waiting: (n: number) => (n === 0 ? 'Vide' : `${n} ${plural(n, 'fichier', 'fichiers')} en attente`),
+      filed: (n: number) => `${n} ${plural(n, 'rangé', 'rangés')} depuis le démarrage du serveur`,
+      stopped: 'En pause, les fichiers restent dans le dossier :',
+      failed: (n: number) => `${n} ${plural(n, "fichier n'a pas pu être rangé, gardé", "fichiers n'ont pas pu être rangés, gardés")} dans le dossier « failed »`,
+      reasons: {
+        unreadable: 'Illisible comme fichier audio : abîmé, incomplet ou format non pris en charge.',
+        unidentified: 'Artiste ou titre inconnu. Complétez ses tags, ou nommez-le « Artiste - Titre », puis réessayez.',
+        exists: 'La bibliothèque a déjà ce titre.',
+      },
+      unknown: 'Raison inconnue.',
+      retry: 'Réessayer',
+      retryAll: 'Tout réessayer',
+    },
   },
   library: {
     title: 'Bibliothèque',
@@ -687,6 +711,10 @@ export const fr = {
     lastScan: (files: string, missing: number, added: number, errors: number, secs: string) =>
       `${files} fichiers · ${added} ${plural(added, 'titre ajouté', 'titres ajoutés')} · ${missing} ${plural(missing, 'manquant', 'manquants')} · ${errors} ${plural(errors, 'erreur', 'erreurs')} · ${secs} s`,
     noFolder: "Aucun dossier de musique n'est réglé sur ce serveur.",
+    folders: 'Dossiers de musique',
+    folderFiles: (n: number, text: string) => `${text} ${plural(n, 'fichier', 'fichiers')}`,
+    folderOffline: 'Inaccessible',
+    folderOfflineHelp: "Ce dossier est vide ou illisible, comme lorsqu'un disque n'est pas branché. Ses titres, vos likes et vos playlists sont conservés. Si vous l'avez vidé volontairement, lancez un scan complet.",
     scanning: 'Scan en cours…',
     quick: 'Scan rapide',
     full: 'Scan complet',
@@ -713,6 +741,7 @@ export const fr = {
     position: 'Position dans le titre',
     empty: 'Aucun titre.',
     scanEvery: ['Scan automatique', 'Les changements du dossier sont vus tout de suite ; un scan régulier rattrape le reste.'],
+    measureVolume: ['Mesurer le volume des titres', 'Pour la normalisation du volume des applis : les titres sans tags ReplayGain sont mesurés une fois, en arrière-plan. Les fichiers ne sont pas modifiés.'],
     every: { 0: 'Aux changements seulement', 60: 'Et toutes les heures', 360: 'Et toutes les 6 heures', 1440: 'Et une fois par jour' } as Record<number, string>,
     everyMinutes: (n: number) => `Et toutes les ${n} min`,
   },

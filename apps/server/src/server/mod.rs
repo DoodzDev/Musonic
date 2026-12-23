@@ -71,10 +71,14 @@ pub struct AppState {
     pub provider_health: Arc<crate::providers::ProviderHealth>,
     /// Background imports, when a library and a provider whose files may be imported exist.
     pub imports: Option<crate::library::import::ImportService>,
+    /// The watched import folder, when one is set; why it does not run, otherwise.
+    pub inbox: Option<Result<crate::library::inbox::InboxService, String>>,
     /// Real-time events to the devices of each account.
     pub events: crate::events::Events,
     /// Musonic Connect: the devices online and what they play (ADR-019).
     pub connect: Arc<crate::connect::Connect>,
+    /// The Jams going on (ADR-035).
+    pub jams: Arc<crate::jam::Jams>,
     /// The built administration console (`index.html` and its files), when installed.
     pub admin_dir: Option<PathBuf>,
     pub music_dir: Option<PathBuf>,
@@ -125,8 +129,10 @@ impl AppState {
             sessions: Arc::default(),
             provider_health: Arc::default(),
             imports: None,
+            inbox: None,
             events: Default::default(),
             connect: Arc::default(),
+            jams: Arc::default(),
             admin_dir: None,
             music_dir: None,
             import_dir: "Musonic".to_owned(),

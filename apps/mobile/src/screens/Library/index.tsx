@@ -7,7 +7,7 @@
  *   a grid. Pinned items stay on top of their tab. Long press opens the
  *   options of an item. Offline, only what was downloaded is listed.
  * @author DoodzProg
- * @version 2.3.1
+ * @version 2.3.2
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -136,6 +136,7 @@ export default function LibraryScreen() {
     return at;
   }, [lastPlayedPlaylists, plays]);
 
+  const username = useSettingsStore(s => s.servers.find(srv => srv.id === s.activeServerId)?.username ?? '');
   const playlistEntries = useMemo<LibraryEntry[]>(() => lib.playlists.map(p => {
     // Online tracks cannot be downloaded: they do not count.
     const downloadable = (cachedPlaylistSongs[p.id] ?? []).filter(s => !String(s.id).startsWith('ext-'));
@@ -144,11 +145,13 @@ export default function LibraryScreen() {
       id: p.id,
       name: p.name,
       songCount: p.songCount,
+      owner: p.owner && p.owner !== username ? p.owner : undefined,
+      readonly: p.readonly,
       coverId: p.coverArt,
       downloadable: downloadable.length,
       downloaded: downloadable.filter(s => !!downloads[String(s.id)]).length,
     };
-  }), [lib.playlists, cachedPlaylistSongs, downloads]);
+  }), [lib.playlists, cachedPlaylistSongs, downloads, username]);
 
   const entries = useMemo<LibraryEntry[]>(() => {
     const withDownloads = playlistEntries.filter(e => (e.downloaded ?? 0) > 0);
@@ -549,14 +552,14 @@ export default function LibraryScreen() {
       <PlaylistOptionsSheet
         visible={!!playlistOptions}
         onClose={() => setPlaylistOptions(null)}
-        playlist={playlistOptions ? {id: playlistOptions.id, name: playlistOptions.name, coverArt: playlistOptions.coverId, songCount: playlistOptions.songCount ?? 0} : null}
+        playlist={playlistOptions ? {id: playlistOptions.id, name: playlistOptions.name, coverArt: playlistOptions.coverId, songCount: playlistOptions.songCount ?? 0, owner: playlistOptions.owner} : null}
         isPinned={playlistOptions ? pinned.has(playlistOptions.id) : false}
         onTogglePin={() => { if (playlistOptions) togglePinned(playlistOptions.id); }}
         onToast={showToast}
-        onDeleted={() => { setPlaylistOptions(null); bumpPlaylistVersion(); }}
-        onStartEdit={() => { const p = lastPlaylist.current; if (p) navigation.navigate('PlaylistDetail', {playlistId: p.id, autoEdit: true}); }}
-        onOpenInfo={() => openInfo('info')}
-        onOpenCover={() => openInfo('cover')}
+        onDeleted={lastPlaylist.current?.owner ? undefined : () => { setPlaylistOptions(null); bumpPlaylistVersion(); }}
+        onStartEdit={lastPlaylist.current?.readonly ? undefined : () => { const p = lastPlaylist.current; if (p) navigation.navigate('PlaylistDetail', {playlistId: p.id, autoEdit: true}); }}
+        onOpenInfo={lastPlaylist.current?.owner ? undefined : () => openInfo('info')}
+        onOpenCover={lastPlaylist.current?.owner ? undefined : () => openInfo('cover')}
         onAddAll={addAll}
         onDownload={isOfflineMode ? undefined : () => { if (lastPlaylist.current) downloadPlaylist(lastPlaylist.current); }}
         onDeleteDownloads={playlistOptions && (playlistOptions.downloaded ?? 0) > 0 ? () => { if (lastPlaylist.current) deletePlaylistDownloads(lastPlaylist.current); } : undefined}

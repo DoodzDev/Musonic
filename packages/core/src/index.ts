@@ -2,7 +2,7 @@
  * @file index.ts
  * @description Public entry point of @musonic/core.
  * @author DoodzProg
- * @version 0.12.0
+ * @version 0.12.1
  * @license CC-BY-NC-4.0
  */
 
@@ -23,6 +23,7 @@ export * from './playback/listenTracker.ts';
 export * from './ids/shortId.ts';
 export * from './connect/connect.ts';
 export * from './playback/crossfade.ts';
+export * from './playback/loudness.ts';
 export * from './search/best.ts';
 export * from './account/avatar.ts';
 export type * from './server/index.ts';

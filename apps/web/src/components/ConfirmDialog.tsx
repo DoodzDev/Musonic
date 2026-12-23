@@ -3,13 +3,14 @@
  * @description Small modal asking the user to confirm an action, with an
  *   optional warning icon. Escape or a click outside cancels.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.1.1
  * @license CC-BY-NC-4.0
  */
 
 import { useEffect, type ReactNode } from 'react';
 import { tr } from '../i18n/index.ts';
 import { AlertIcon } from './icons/AlertIcon.tsx';
+import { Backdrop } from './Backdrop.tsx';
 
 interface Props {
   title: string;
@@ -30,7 +31,7 @@ export function ConfirmDialog({ title, children, confirm, warning, onConfirm, on
   }, [onClose]);
 
   return (
-    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <Backdrop onClose={onClose}>
       <div className="dialog" role="alertdialog" aria-modal="true" aria-label={title}>
         <h2 className="dialog-title dialog-title-icon">
           {warning && <AlertIcon size={22} triangle />}
@@ -42,6 +43,6 @@ export function ConfirmDialog({ title, children, confirm, warning, onConfirm, on
           <button type="button" className="btn-primary btn-play" onClick={onConfirm}>{confirm}</button>
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }

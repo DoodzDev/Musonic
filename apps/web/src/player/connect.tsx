@@ -7,7 +7,7 @@
  *   devices, what plays elsewhere, remote control and transfer (« Listen on »).
  *   Its name and « plays alone » are kept in this browser.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.1.1
  * @license CC-BY-NC-4.0
  */
 
@@ -31,6 +31,10 @@ import { currentPosition, setStartAt, setStartPaused, subscribePosition } from '
 import { useTransport, type Transport } from './transport.ts';
 import { ConnectContext, type ConnectValue } from './ConnectContext.ts';
 import { avatarChanged } from '../lib/avatar.ts';
+import { keys } from './usePlayItem.ts';
+import { toast } from '../lib/toast.ts';
+import { tr } from '../i18n/index.ts';
+import { JamLyrics } from './JamLyrics.tsx';
 
 const ID_KEY = 'musonic.connect.device';
 const NAME_KEY = 'musonic.connect.name';
@@ -87,7 +91,7 @@ function defaultName(): string {
 }
 
 function plainSong(t: Song): Song {
-  return { id: t.id, title: t.title, artist: t.artist, album: t.album, albumId: t.albumId, artistId: t.artistId, coverArt: t.coverArt, duration: t.duration } as Song;
+  return { id: t.id, title: t.title, artist: t.artist, album: t.album, albumId: t.albumId, artistId: t.artistId, coverArt: t.coverArt, duration: t.duration, replayGain: t.replayGain } as Song;
 }
 
 /** What this browser plays, as sent to the others. */
@@ -111,7 +115,7 @@ function stateOf(player: PlayerContextValue, transport: Transport): PlayerUpdate
 }
 
 export function ConnectProvider({ children }: { children: ReactNode }) {
-  const { session } = useApp();
+  const { session, cache } = useApp();
   const musonic = useMusonicServer(session);
   const player = usePlayer();
   const transport = useTransport();
@@ -162,6 +166,14 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
         case 'transfer':
           applyHandover(params as unknown as Handover);
           break;
+        case 'queueAdd': {
+          // A guest of the account's Jam (ADR-035): after what is already waiting.
+          const { song, by } = params as { song?: Song; by?: string | null };
+          if (!song?.id) break;
+          p.addToQueue(song);
+          toast(by ? tr.jam.addedBy(by, song.title) : tr.jam.addedByGuest(song.title));
+          break;
+        }
         default:
           break;
       }
@@ -190,6 +202,10 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
           onCommand: obey,
           onCommandFailed: () => setFailed(Date.now()),
           onAvatar: (avatar) => avatarChanged(session, avatar),
+          onPlaylist: (id) => {
+            for (const key of [keys.playlists, keys.playlist(id)]) cache.invalidate(`${session.username}|${key}`);
+            window.dispatchEvent(new Event('musonic:library-changed'));
+          },
           onChange: (s) => {
             setSnapshot(s);
             // Another device started after this one: it takes over (synced playback).
@@ -305,5 +321,10 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
     };
   }, [musonic, me, snapshot, elsewhere, name, setName, alone, setAlone, setSync, failed, applyHandover]);
 
-  return <ConnectContext.Provider value={value}>{children}</ConnectContext.Provider>;
+  return (
+    <ConnectContext.Provider value={value}>
+      {children}
+      {snapshot.jam && song && !elsewhere && <JamLyrics song={song} />}
+    </ConnectContext.Provider>
+  );
 }

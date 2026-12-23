@@ -39,6 +39,9 @@ Without Docker: each [release](https://github.com/DoodzDev/Musonic/releases) tag
 - **Online catalog** (Deezer's public API, metadata only): search and browse artists and albums
   that are not in your library, and like or add them to a playlist right away: every track has a
   single id, with or without a file, and keeps it once its file is imported.
+- **Jam**: guests scan a QR code and follow what an account plays on a web page (song, queue,
+  lyrics), without an app or an account; the host lets them add songs or only look. They never
+  get the audio.
 - **Playlist imports**: any account pastes the address of a Deezer playlist (or of another
   service whose playlist source the binary plugs in) and gets it as a Musonic playlist, with a
   report of the songs not found (see [Importing playlists](#importing-playlists)).
@@ -65,8 +68,11 @@ cargo run --release
 | Configuration file (TOML) | `MUSONIC_CONFIG` | none |
 | `bind` | `MUSONIC_BIND` | `127.0.0.1:4533` |
 | `data_dir` (database, caches) | `MUSONIC_DATA_DIR` | `data` |
-| `music_dir` | `MUSONIC_MUSIC_DIR` | none |
+| `music_dir`: main music folder (imports go there) | `MUSONIC_MUSIC_DIR` | none |
+| `music_dirs`: more music folders, same library | `MUSONIC_MUSIC_DIRS` (separated by `:`, `;` on Windows) | none |
+| `inbox_dir`: watched import folder, outside the music folder | `MUSONIC_INBOX_DIR` | none |
 | `scan_interval_minutes` (0 = only on changes) | `MUSONIC_SCAN_INTERVAL_MINUTES` | `60` |
+| `measure_volume`: measure songs without ReplayGain tags (volume normalization) | `MUSONIC_MEASURE_VOLUME` | `true` |
 | `legacy_auth`: Subsonic token sign-in (`t` + `s`) | `MUSONIC_LEGACY_AUTH` | `true` |
 | `online`: online catalog in search and pages | `MUSONIC_ONLINE` | `true` |
 | `deezer_api_url` | `MUSONIC_DEEZER_API_URL` | `https://api.deezer.com` |

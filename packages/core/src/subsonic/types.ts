@@ -2,9 +2,11 @@
  * @file types.ts
  * @description Subsonic / OpenSubsonic response types used by Musonic clients.
  * @author DoodzProg
- * @version 0.4.0
+ * @version 0.4.1
  * @license CC-BY-NC-4.0
  */
+
+import type { ReplayGain } from '../playback/loudness.ts';
 
 /**
  * Credentials kept by a client once logged in. The clear password is never stored:
@@ -34,9 +36,17 @@ export interface Playlist {
   coverArt?: string;
   /** ISO date of the last change. */
   changed?: string;
+  /** The account cannot edit it (OpenSubsonic): someone else's public playlist. */
+  readonly?: boolean;
+  /** Musonic Server: accounts invited to it (absent: not shared). */
+  musonicMembers?: number;
+  /** Musonic Server: the account is one of them. */
+  musonicMember?: boolean;
 }
 
 export interface Song {
+  /** Musonic Server: who added it, in a shared playlist. */
+  musonicAddedBy?: string;
   id: string;
   title: string;
   artist?: string;
@@ -60,6 +70,8 @@ export interface Song {
   suffix?: string;
   /** Bit rate in kbit/s. */
   bitRate?: number;
+  /** How loud the file is (OpenSubsonic), for the volume normalization. */
+  replayGain?: ReplayGain;
 }
 
 /** One credited artist of a song or album (OpenSubsonic `artists`). */

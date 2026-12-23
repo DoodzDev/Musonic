@@ -5,7 +5,7 @@
  *   rename, edit cover, and delete.
  *   "Add to queue" goes through the playback engine when it drives the player.
  * @author DoodzProg
- * @version 1.3.1
+ * @version 1.3.2
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useRef} from 'react';
@@ -27,7 +27,7 @@ import {getStreamUrl, getCoverArtUrl} from '../api/client';
 import {playbackEngine} from '../services/playback/engine';
 import type {Track} from '../store/playerStore';
 import {useT, getT} from '../i18n';
-import {DownloadIcon, DragHandleIcon, ImageIcon, PencilIcon, PinIcon, PlaylistAddIcon, QueueAddIcon, TrashIcon} from './icons';
+import {DownloadIcon, DragHandleIcon, ImageIcon, PencilIcon, PeopleIcon, PinIcon, PlaylistAddIcon, QueueAddIcon, TrashIcon} from './icons';
 
 const SHEET_MAX_WIDTH = 560;
 const SHEET_MAX_HEIGHT_RATIO = 0.9;
@@ -43,6 +43,8 @@ export type PlaylistInfo = {
   name: string;
   coverArt?: string;
   songCount: number;
+  /** Set when it is someone else's: shown instead of "by you". */
+  owner?: string;
 };
 
 type Props = {
@@ -52,7 +54,10 @@ type Props = {
   isPinned: boolean;
   onTogglePin: () => void;
   onToast: (message: string) => void;
+  /** Not set: the playlist cannot be deleted (someone else's). */
   onDeleted?: () => void;
+  /** Opens its members (Musonic Server, playlist shared or that can be). */
+  onMembers?: () => void;
   onStartEdit?: () => void;
   onOpenInfo?: () => void;
   onOpenCover?: () => void;
@@ -93,6 +98,7 @@ export default function PlaylistOptionsSheet({
   onTogglePin,
   onToast,
   onDeleted,
+  onMembers,
   onStartEdit,
   onOpenInfo,
   onOpenCover,
@@ -156,6 +162,7 @@ export default function PlaylistOptionsSheet({
         coverArt: s.coverArt,
         album: s.album,
         duration: s.duration,
+        replayGain: s.replayGain,
       }));
       await playbackEngine.addToQueue(tracks as Track[]);
       onToast(getT().playlistOptions.queuedToast(tracks.length));
@@ -220,7 +227,7 @@ export default function PlaylistOptionsSheet({
                   <View style={styles.headerText}>
                     <Text style={styles.headerTitle} numberOfLines={1}>{p.name}</Text>
                     <Text style={styles.headerSub} numberOfLines={1}>
-                      {t.playlistOptions.byYou} • {t.playlistOptions.trackCount(p.songCount)}
+                      {p.owner ? t.playlistDetail.byOwner(p.owner) : t.playlistOptions.byYou} • {t.playlistOptions.trackCount(p.songCount)}
                     </Text>
                   </View>
                 </View>
@@ -229,6 +236,9 @@ export default function PlaylistOptionsSheet({
 
               {onStartEdit && (
                 <ActionRow icon={<DragHandleIcon size={24} color={ICON_COLOR} />} label={t.playlistOptions.editPlaylist} onPress={() => { onClose(); onStartEdit(); }} />
+              )}
+              {onMembers && (
+                <ActionRow icon={<PeopleIcon color={ICON_COLOR} strokeWidth={1.7} />} label={p?.owner ? t.playlistMembers.title : t.playlistMembers.share} onPress={() => { onClose(); onMembers(); }} />
               )}
               {onOpenInfo && (
                 <ActionRow icon={<PencilIcon color={ICON_COLOR} strokeWidth={1.7} />} label={t.playlistOptions.nameAndInfo} onPress={() => { onClose(); onOpenInfo(); }} />
@@ -250,11 +260,13 @@ export default function PlaylistOptionsSheet({
                 onPress={handlePin}
                 accent={isPinned}
               />
-              <ActionRow
-                icon={<TrashIcon color="#E84040" />}
-                label={t.playlistOptions.delete}
-                onPress={handleDelete}
-              />
+              {onDeleted && (
+                <ActionRow
+                  icon={<TrashIcon color="#E84040" />}
+                  label={t.playlistOptions.delete}
+                  onPress={handleDelete}
+                />
+              )}
 
               <View style={styles.bottomPad} />
             </ScrollView>

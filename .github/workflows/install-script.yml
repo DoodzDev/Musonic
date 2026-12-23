@@ -1,0 +1,35 @@
+name: Install script
+
+# Runs site/public/install.sh for real on fresh x86 and ARM machines: install, then update.
+on:
+  push:
+    branches: [main]
+    paths: ['site/public/install.sh', '.github/workflows/install-script.yml']
+  pull_request:
+    paths: ['site/public/install.sh', '.github/workflows/install-script.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -s sh site/public/install.sh
+      - name: Install
+        run: sudo MUSONIC_MUSIC_DIR=/srv/music MUSONIC_ADMIN=alice MUSONIC_PASSWORD=ci-only-password sh < site/public/install.sh
+      - name: The server answers and the account signs in
+        run: |
+          systemctl is-enabled musonic-server
+          curl -fsS http://127.0.0.1:4533/health
+          curl -fsS -o /dev/null -H 'Content-Type: application/json' -d '{"username":"alice","password":"ci-only-password"}' http://127.0.0.1:4533/v1/auth/login
+      - name: Run again (update)
+        run: |
+          sudo sh < site/public/install.sh
+          test -x /opt/musonic-server.old/musonic-server
+          curl -fsS http://127.0.0.1:4533/health

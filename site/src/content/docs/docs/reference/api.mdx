@@ -138,7 +138,7 @@ Any other endpoint answers error `0` "`<name>` is not implemented yet".
 | Endpoint | Notes |
 |---|---|
 | `getPlaylists`, `getPlaylist` | |
-| `createPlaylist`, `updatePlaylist`, `deletePlaylist` | Only the owner edits a playlist. Making it public needs the right to do so (set per account in the console). Online ids can be added. |
+| `createPlaylist`, `updatePlaylist`, `deletePlaylist` | The owner edits a playlist; the members it is shared with edit its songs only. Making it public needs the right to do so (set per account in the console). Online ids can be added. Musonic parameters: `seen` on `createPlaylist` (the `changed` read before) keeps what others added since; `songIdRemoved` on `updatePlaylist`, one per `songIndexToRemove`, removes that song even if it moved. |
 
 #### Media
 
@@ -241,7 +241,7 @@ A few routes cannot send a header (a WebSocket, an `<img>`, an `<audio>`): they 
 | Method and route | Sign-in | Purpose |
 |---|---|---|
 | `GET /health` | none | `{"status":"ok"}`, or `503` with `degraded` when the database does not answer. Nothing else. |
-| `GET /v1/info` | none | `{server: "musonic", version, api: 1, features}`. `features` lists `events`, `connect`, and `online` and `imports` when enabled. |
+| `GET /v1/info` | none | `{server: "musonic", version, api: 1, features}`. `features` lists `events`, `connect`, `jam`, and `online` and `imports` when enabled. |
 | `GET /v1/setup` | none | `{"needed": true}` while there is no account. |
 | `POST /v1/setup` | none | `{username, password}`: creates the first account, as administrator, and returns `{token, user}`. `409` once an account exists. |
 | `POST /v1/auth/login` | none | `{username, password}` (or `token` + `salt`), optional `client` → `{token, user}`. |
@@ -256,6 +256,13 @@ A few routes cannot send a header (a WebSocket, an `<img>`, an `<audio>`): they 
 | `GET /v1/me/settings` | user | `{connectSync}`: synced playback (Musonic Connect). |
 | `PUT /v1/me/settings` | user | `{connectSync}`. The account's devices get a `settings` event at once. |
 | `GET /v1/me/player` | user | `{player, updatedAt}`: the account's last listening (Musonic Connect), to resume it on another device; `player` is `null` when there is none. |
+| `GET /v1/me/jam` | user | `{jam}`: the account's Jam going on (`code`, `canAdd`, `guests`), or `null`. |
+| `PUT /v1/me/jam` | user | `{canAdd}`: starts a Jam, or changes what its guests may do. |
+| `DELETE /v1/me/jam` | user | Ends it. |
+| `GET /v1/me/jam/qr?origin=` | user | `{link, size, path}`: the guests' address on `origin`, and its QR code as an SVG path. |
+| `PUT /v1/me/jam/lyrics` | user | `{track, lyrics}`: the lyrics of the song playing, for the guests. |
+| `GET /v1/jam/{code}` | none | For a guest: the host, what plays, the queue. Also `/lyrics?track=`, `/cover?id=`, `/search?q=`. `404` `over` once ended. |
+| `POST /v1/jam/{code}/songs` | none | `{id, guest, name}`: adds a song. `403` `viewOnly`, `409` `nothingPlays` or `already`, `429` `slow`. |
 | `GET /v1/me/api-keys` | user | The account's device keys. |
 | `POST /v1/me/api-keys` | user | `{name}` → a new key, shown once (only its hash is kept). |
 | `DELETE /v1/me/api-keys/{id}` | user | Revokes a key. |
@@ -263,6 +270,14 @@ A few routes cannot send a header (a WebSocket, an `<img>`, an `<audio>`): they 
 | `PUT /v1/me/scrobbling/listenbrainz` | user | `{token}`: connects ListenBrainz; a refused token answers 422. |
 | `POST /v1/me/scrobbling/lastfm` | user | `{serverUrl}` (the server's address as the app uses it) → `{url}`, the Last.fm sign-in page to open; Last.fm sends the browser back to `GET /v1/scrobbling/lastfm/callback`. 409 when Last.fm is not set up. |
 | `DELETE /v1/me/scrobbling/{service}` | user | `listenbrainz` or `lastfm`: disconnects it. Plays waiting to be sent are dropped. |
+
+### Shared playlists
+
+| Route | Who | What it does |
+|---|---|---|
+| `GET /v1/playlists/{id}/members` | owner, member | `{owner, members}`, each with `id`, `username`, `displayName`, `avatar`. |
+| `PUT /v1/playlists/{id}/members` | owner | `{username}`: invites an account of the server. `422` when it does not exist, `403` when the account may not share, `409` beyond 50 members. |
+| `DELETE /v1/playlists/{id}/members/{userId}` | owner, member | The owner removes a member; a member removes itself (leaves). |
 
 ### Playlist imports
 

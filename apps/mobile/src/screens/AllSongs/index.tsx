@@ -14,7 +14,7 @@
  *   engine (playFromList). Offline (or when the server cannot be reached),
  *   lists the downloaded tracks: the only ones that can play.
  * @author DoodzProg
- * @version 2.2.3
+ * @version 2.2.4
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -130,6 +130,7 @@ function writeCache(songs: SubsonicSong[]) {
   const slim = songs.map(s => ({
     id: s.id, title: s.title, artist: s.artist, artistId: s.artistId, album: s.album, albumId: s.albumId,
     coverArt: s.coverArt, duration: s.duration, suffix: s.suffix, created: (s as {created?: string}).created,
+    replayGain: s.replayGain,
   }));
   storage.set(CACHE_KEY, JSON.stringify(slim));
 }

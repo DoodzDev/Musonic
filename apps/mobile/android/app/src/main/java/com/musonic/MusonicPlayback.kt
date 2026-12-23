@@ -48,6 +48,9 @@ object MusonicPlayback {
   var crossfadeSeconds = 0
     private set
 
+  /** Volume normalization: `off`, `track` or `album`. */
+  private var volumeMode = "off"
+
   /** The sleep timer stops playback at the end of this track: no fade. */
   var crossfadeHold = false
     private set
@@ -78,6 +81,14 @@ object MusonicPlayback {
     crossfadeSeconds = seconds.coerceAtLeast(0)
     crossfade?.settingsChanged()
   }
+
+  fun setVolumeMode(mode: String) {
+    volumeMode = mode
+    crossfade?.levelChanged()
+  }
+
+  /** Volume a queue item plays at, 1 = full. */
+  fun levelOf(item: MediaItem?): Float = MusonicLoudness.factor(volumeMode, trackOf(item))
 
   fun setCrossfadeHold(hold: Boolean) {
     crossfadeHold = hold

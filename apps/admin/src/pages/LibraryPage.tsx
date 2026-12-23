@@ -4,7 +4,7 @@
  *   files, the lists to look at (missing files, duplicates, no cover, online without a file),
  *   listening to check a file, the automatic scan setting. Clicking a song opens its page.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.1.1
  * @license CC-BY-NC-4.0
  */
 
@@ -17,7 +17,7 @@ import { api } from '../api.ts';
 import { relative } from '../format.ts';
 import { t } from '../i18n/index.ts';
 import { useServerSettings } from '../serverSettings.ts';
-import { ErrorLine } from '../components/ui.tsx';
+import { ErrorLine, Toggle } from '../components/ui.tsx';
 import { ListenButton } from '../components/Listen.tsx';
 import { coverUrl } from '../listen.ts';
 import { RestartNote } from '../components/Restart.tsx';
@@ -105,6 +105,21 @@ export function LibraryPage() {
       {last && <p className="muted small" style={{ marginTop: -8 }}>{last}</p>}
       <ErrorLine error={error ?? settings.error} />
 
+      {overview && (overview.folders.length > 1 || overview.folders.some((f) => f.offline)) && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <b>{t.library.folders}</b>
+          {overview.folders.map((f) => (
+            <div key={f.path} className="mt-s">
+              <div className="row spread">
+                <span style={{ wordBreak: 'break-all' }}>{f.path}</span>
+                <span className={f.offline ? 'tag bad' : 'muted small'}>{f.offline ? t.library.folderOffline : t.library.folderFiles(f.files, f.files.toLocaleString(t.locale))}</span>
+              </div>
+              {f.offline && <p className="muted small" style={{ margin: '4px 0 0' }}>{t.library.folderOfflineHelp}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="tabs" role="tablist">
         {FILTERS.map((f) => {
           const n = count(f);
@@ -152,6 +167,10 @@ export function LibraryPage() {
             <select className="input" style={{ width: 'auto' }} value={interval} onChange={(e) => settings.set('scan_interval_minutes', Number(e.target.value))}>
               {intervals.map((m) => <option key={m} value={m}>{t.library.every[m] ?? t.library.everyMinutes(m)}</option>)}
             </select>
+          </div>
+          <div className="setting">
+            <div><b>{t.library.measureVolume[0]}</b><p>{t.library.measureVolume[1]}</p></div>
+            <Toggle label={t.library.measureVolume[0]} on={settings.value('measure_volume') === true} onChange={(on) => settings.set('measure_volume', on)} />
           </div>
         </div>
       )}

@@ -4,7 +4,7 @@
  *   generated from the server's Rust code (`apps/server`, `cargo test`; see ADR-018).
  *   Never edit `generated/` by hand.
  * @author DoodzProg
- * @version 1.8.0
+ * @version 1.8.1
  * @license CC-BY-NC-4.0
  */
 
@@ -51,8 +51,13 @@ export type { Blocked } from './generated/Blocked.ts';
 export type { Device } from './generated/Device.ts';
 export type { Devices } from './generated/Devices.ts';
 export type { ImportJob } from './generated/ImportJob.ts';
+export type { InboxFailure } from './generated/InboxFailure.ts';
+export type { InboxOverview } from './generated/InboxOverview.ts';
+export type { InboxReason } from './generated/InboxReason.ts';
+export type { InboxStatus } from './generated/InboxStatus.ts';
 export type { ImportList } from './generated/ImportList.ts';
 export type { LibraryOverview } from './generated/LibraryOverview.ts';
+export type { MusicFolder } from './generated/MusicFolder.ts';
 export type { LogLine } from './generated/LogLine.ts';
 export type { ProviderInfo } from './generated/ProviderInfo.ts';
 export type { ExtensionInfo } from './generated/ExtensionInfo.ts';
@@ -75,3 +80,6 @@ export type { PlaylistImport } from './generated/PlaylistImport.ts';
 export type { PlaylistImportTrack } from './generated/PlaylistImportTrack.ts';
 export type { PlaylistImportDetail } from './generated/PlaylistImportDetail.ts';
 export type { Playback } from './generated/Playback.ts';
+export type { PlaylistMember } from './generated/PlaylistMember.ts';
+export type { PlaylistMembers } from './generated/PlaylistMembers.ts';
+export type { JamGuest } from './generated/JamGuest.ts';

@@ -4,7 +4,7 @@
  *   drawn once here and imported by name, e.g. `import {PlayIcon} from '../icons'`.
  *   States (active, shuffle or repeat mode…) are props of each icon.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.0.1
  * @license CC-BY-NC-4.0
  */
 export {default as AlertIcon} from './AlertIcon';
@@ -52,6 +52,7 @@ export {default as PersonIcon} from './PersonIcon';
 export {default as PhoneIcon} from './PhoneIcon';
 export {default as PinIcon} from './PinIcon';
 export {default as PlayIcon} from './PlayIcon';
+export {default as PeopleIcon} from './PeopleIcon';
 export {default as PlaylistAddIcon} from './PlaylistAddIcon';
 export {default as PlaylistIcon} from './PlaylistIcon';
 export {default as PlusCircleIcon} from './PlusCircleIcon';

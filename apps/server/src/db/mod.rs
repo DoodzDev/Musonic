@@ -14,7 +14,7 @@ use std::{
     },
 };
 
-use anyhow::{Context, Result, anyhow, ensure};
+use anyhow::{Context, Result, ensure};
 use rusqlite::{Connection, OpenFlags, functions::FunctionFlags};
 
 pub use migrations::{MIGRATIONS, SCHEMA_VERSION};
@@ -28,6 +28,8 @@ pub struct Db {
     library: Arc<AtomicU64>,
     /// Rows the update hook saw during the current call.
     seen: Arc<Seen>,
+    /// One daily backup at a time: they share their file's name.
+    backing_up: Arc<tokio::sync::Mutex<()>>,
 }
 
 #[derive(Default)]
@@ -136,6 +138,7 @@ impl Db {
             changes: Arc::default(),
             library: Arc::default(),
             seen,
+            backing_up: Arc::default(),
         })
     }
 
@@ -148,9 +151,9 @@ impl Db {
         let (conn, seen) = (self.conn.clone(), self.seen.clone());
         let (changes, library) = (self.changes.clone(), self.library.clone());
         tokio::task::spawn_blocking(move || {
-            let mut guard = conn
-                .lock()
-                .map_err(|_| anyhow!("database connection poisoned"))?;
+            // A call that panicked left no transaction open (undone as it unwound): the
+            // database goes on, rather than refusing everything until a restart.
+            let mut guard = conn.lock().unwrap_or_else(|e| e.into_inner());
             let before = guard.total_changes();
             for c in [&seen.unshown, &seen.library, &seen.other] {
                 c.store(0, Ordering::Relaxed);
@@ -208,7 +211,6 @@ impl Db {
         .await
     }
 
-    /// Today's backup in `dir` (`musonic-YYYY-MM-DD.db`), keeping `days` of them.
     /// Where today's backup goes in `dir`.
     pub fn todays_backup(dir: &Path) -> Result<PathBuf> {
         let day = crate::subsonic::iso_date(
@@ -219,7 +221,9 @@ impl Db {
         Ok(dir.join(format!("musonic-{day}.db")))
     }
 
+    /// Today's backup in `dir` (`musonic-YYYY-MM-DD.db`), keeping `days` of them.
     pub async fn daily_backup(&self, dir: &Path, days: u64) -> Result<PathBuf> {
+        let _one = self.backing_up.lock().await;
         std::fs::create_dir_all(dir)?;
         let dest = Self::todays_backup(dir)?;
         let day = dest

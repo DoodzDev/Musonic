@@ -334,6 +334,26 @@ In the app, **Liked Songs** also has **Recommended tracks** (songs close to the 
 Liking an online song (with Musonic Server) adds it to your library when your server can import songs: the app says "Sending to your server…", the web "Adding the song to your library…". This can take a few seconds.
 </Aside>
 
+## Share a playlist <Badge text="With Musonic Server" variant="note" />
+
+A playlist can be filled by several people of the **same server**: a family, housemates, a party.
+
+<Steps>
+
+1. Open one of your playlists, then its menu (the **three dots**).
+2. Choose **Share with accounts**.
+3. Type the **account name** of the person on this server, then **Invite**.
+
+</Steps>
+
+The playlist appears in their library, in the app and in the browser. They can **add, move and remove songs**. Everyone sees the change at once, and the menu of a song says **who added it**. If two people edit at the same time, both changes are kept.
+
+The **name, the description, the cover and the deletion** stay yours. To remove someone, open the same window and touch the minus sign next to their name. A member leaves with **Members**, then **Leave this playlist**.
+
+<Aside type="note" title="Share with accounts, or make public?">
+A **public** playlist can be listened to by every account, but only you edit it. A **shared** playlist is seen only by the people you invite, and they edit it with you. Both need the **Public playlists** right, which the administrator sets for each account.
+</Aside>
+
 ## Crossfade
 
 The crossfade makes the next song fade in over the end of the current one. It is **off by default** and goes from **0 to 12 seconds** (0 = off).
@@ -377,6 +397,21 @@ The setting is remembered by this browser.
 - at the end of the queue (nothing comes after);
 - on a song shorter than twice the fade;
 - between podcast episodes.
+
+## Volume normalization
+
+Some songs are recorded much louder than others. With the volume normalization, songs play **equally loud**: the loudest are turned down. It is **off by default**.
+
+- **By song**: every song at the same level. Best for playlists and shuffle.
+- **By album**: every album at the same level; inside an album, quiet songs stay quieter than loud ones, as the artist meant it.
+
+On **Android**: Settings, under **Playback**, **Volume normalization**. On the **web**: profile → **Settings**, under **Playback**. The setting is remembered by each device.
+
+- Songs are never turned up, as that would distort them: a very quiet song stays a little quieter.
+- The level comes from the ReplayGain tags of the files, or is measured by Musonic Server (1.15 or later). A song whose level is not known (an online song, for example) is turned down like a usual recent song.
+- Podcast episodes are left alone.
+- On an iPhone or iPad, only the device's buttons can set the volume: the setting is not shown.
+- On Android, it needs the **Android audio player** (Settings → Advanced options, on by default).
 
 ## Sleep timer
 
@@ -432,6 +467,31 @@ When the app opens, it takes up your last listening if it is newer than its own,
 
 <Aside type="note">
 As for every account on the server, the person who runs it can see the song playing and the device used, to help you if something goes wrong. With another server than Musonic Server, the Devices button does not appear.
+</Aside>
+
+## Jam: let your guests choose the music
+
+<Badge text="With Musonic Server" variant="note" /> For a party, a drive or a karaoke night. Your guests scan a QR code and a web page opens on their phone, **without an app or an account**.
+
+<Steps>
+
+1. Start the music, then open the **queue**.
+2. Choose the **Jam** tile, then **Start a Jam**.
+3. Show the **QR code**, or send the link with **Share**.
+
+</Steps>
+
+Your guests see **the song playing**, **the queue** and **the lyrics** in time with the music, word by word when they exist. You choose what else they may do:
+
+| Setting | Your guests |
+|---|---|
+| **Can add songs** | Search your library (and the online catalogue, if your account sees it) and add songs to your queue. A message tells you who added what. |
+| **Only look** | Follow, and nothing else. |
+
+**The music only plays on your devices**: no guest ever receives the audio. **End the Jam** closes the page for everyone, and the next Jam has a new address. A Jam forgotten ends by itself after 12 hours.
+
+<Aside type="caution" title="Anyone with the link is in">
+The address cannot be guessed, but a guest can pass it on. To close the door, end the Jam. If your server is only reachable at home (an address such as `192.168.1.20`), your guests must be on your Wi-Fi.
 </Aside>
 
 ## Next steps

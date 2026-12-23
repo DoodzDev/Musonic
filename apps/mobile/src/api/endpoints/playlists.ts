@@ -3,7 +3,7 @@
  * @description Subsonic playlist API endpoints: list, get, create, update,
  *   replace (full reorder/removal), and delete playlists.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.0.1
  * @license CC-BY-NC-4.0
  */
 import {subsonicGet} from '../client';
@@ -36,19 +36,24 @@ export async function updatePlaylist(
   songIdsToAdd?: string[],
   songIndexesToRemove?: number[],
   comment?: string,
+  /** The song at each removed position: Musonic Server finds it if the playlist changed meanwhile. */
+  songIdsRemoved?: string[],
 ) {
   const params: Record<string, unknown> = {playlistId: id};
   if (name !== undefined) params.name = name;
   if (comment !== undefined) params.comment = comment;
   if (songIdsToAdd?.length) params.songIdToAdd = songIdsToAdd;
   if (songIndexesToRemove?.length) params.songIndexToRemove = songIndexesToRemove;
+  if (songIdsRemoved?.length) params.songIdRemoved = songIdsRemoved;
   await subsonicGet('updatePlaylist.view', params);
 }
 
-export async function replacePlaylist(id: string, songIds: string[]): Promise<void> {
+/** `seen`: its `changed` when it was read; Musonic Server then keeps what others added since. */
+export async function replacePlaylist(id: string, songIds: string[], seen?: string): Promise<void> {
   await subsonicGet('createPlaylist.view', {
     playlistId: id,
     songId: songIds,
+    ...(seen ? {seen} : {}),
   });
 }
 

@@ -22,9 +22,23 @@ use serde_json::{Map, Value, json};
 use super::{ApiError, Ctx, Params, Reply, dispatch, model, one};
 
 /// Fields of a song the clients read; the others (likes, plays, paths…) stay out of the list.
-const LIBRARY_FIELDS: [&str; 15] = [
-    "id", "title", "artist", "artistId", "artists", "album", "albumId", "coverArt", "duration",
-    "suffix", "bitRate", "created", "track", "year", "genre",
+const LIBRARY_FIELDS: [&str; 16] = [
+    "id",
+    "title",
+    "artist",
+    "artistId",
+    "artists",
+    "album",
+    "albumId",
+    "coverArt",
+    "duration",
+    "suffix",
+    "bitRate",
+    "created",
+    "track",
+    "year",
+    "genre",
+    "replayGain",
 ];
 
 pub async fn library(ctx: &Ctx) -> Reply {

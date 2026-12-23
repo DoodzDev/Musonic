@@ -4,7 +4,7 @@
  *   Add keys here first, then mirror them in en.ts. The i18n/index.ts hook
  *   selects the active locale based on settingsStore.language.
  * @author DoodzProg
- * @version 1.9.0
+ * @version 1.9.1
  * @license CC-BY-NC-4.0
  */
 // French UI strings — single source of truth for all user-visible text.
@@ -464,6 +464,22 @@ export const t = {
   },
 
   // ─── Playlist Options Sheet ────────────────────────────────────────────────
+  playlistMembers: {
+    title: 'Membres',
+    share: 'Partager avec des comptes',
+    help: 'Les personnes invitées voient cette playlist dans leur bibliothèque, et peuvent ajouter, déplacer et retirer des titres. Le nom et la pochette restent les vôtres.',
+    name: 'Nom du compte sur ce serveur',
+    invite: 'Inviter',
+    owner: 'Propriétaire',
+    remove: (name: string) => `Retirer ${name}`,
+    leave: 'Quitter cette playlist',
+    left: 'Vous avez quitté la playlist',
+    unknown: 'Aucun compte de ce serveur ne porte ce nom.',
+    notAllowed: "Votre compte ne peut pas partager de playlists. Demandez à l'administrateur du serveur.",
+    failed: "Le serveur n'a pas répondu. Réessayez.",
+    addedBy: (name: string) => `Ajouté par ${name}`,
+    by: (owner: string, n: number) => `${owner} + ${n}`,
+  },
   playlistOptions: {
     addToQueue: "Ajouter à la file d'attente",
     download: 'Télécharger',
@@ -548,6 +564,27 @@ export const t = {
   },
 
   // ─── Queue Sheet ───────────────────────────────────────────────────────────
+  jam: {
+    tile: 'Jam',
+    title: 'Jam',
+    help: 'Vos invités scannent ce code : une page web s’ouvre, sans appli ni compte, avec le titre en cours, la file d’attente et les paroles. La musique ne joue que sur vos appareils.',
+    start: 'Démarrer un Jam',
+    guestsMay: 'Vos invités',
+    canAdd: 'Peuvent ajouter',
+    viewOnly: 'Regardent',
+    copy: 'Copier le lien',
+    copied: 'Lien copié',
+    share: 'Partager',
+    qr: 'QR code du Jam',
+    local: 'Cette adresse ne marche que sur votre réseau : vos invités doivent être sur votre Wi-Fi.',
+    guests: (n: number) => (n === 0 ? 'Personne n’a encore rejoint' : n === 1 ? '1 invité' : `${n} invités`),
+    guest: 'Invité',
+    added: (n: number) => (n === 1 ? '1 titre ajouté' : `${n} titres ajoutés`),
+    end: 'Terminer le Jam',
+    failed: 'Le serveur n’a pas répondu. Réessayez.',
+    addedBy: (name: string, title: string) => `${name} a ajouté « ${title} »`,
+    addedByGuest: (title: string) => `Un invité a ajouté « ${title} »`,
+  },
   queue: {
     title: "File d'attente",
     close: "Fermer la file d'attente",
@@ -657,6 +694,13 @@ export const t = {
         "Choisissez comment visualiser l'avancement de la musique dans le lecteur complet.",
       classic: 'Classique',
       waveform: 'Onde sonore',
+    },
+    volume: {
+      label: 'Normalisation du volume',
+      desc: 'Les titres sont lus au même niveau sonore : les plus forts sont baissés. Par album garde l’écart entre les titres calmes et forts d’un album.',
+      off: 'Désactivée',
+      track: 'Par titre',
+      album: 'Par album',
     },
     transitions: {
       crossfadeLabel: 'Fondu entre les titres',

@@ -1,0 +1,106 @@
+---
+title: Installer en une commande
+description: Comment installer Musonic Server sur une machine Linux avec une seule commande, ce qu'elle demande, ce qu'elle met où, comment mettre à jour avec la même commande et comment tout retirer.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+Une commande installe Musonic Server sur une machine Linux, pose deux ou trois questions et affiche l'adresse à ouvrir. Comptez quelques minutes.
+
+**Ce qu'il vous faut**
+
+- Une machine Linux qui reste allumée, en **64 bits** : x86_64, ou ARM64 comme un Raspberry Pi 3, 4 ou 5 avec un système 64 bits.
+- **systemd** : Debian, Ubuntu, Raspberry Pi OS, Fedora et Arch l'utilisent tous. Sur un NAS ou un autre système, passez par [Docker](/fr/docs/install/docker/).
+- Un terminal sur cette machine (directement, ou par `ssh`), et un compte qui peut utiliser `sudo`.
+- Votre musique dans un dossier de cette machine, ou un dossier vide à remplir plus tard.
+
+## Installer
+
+<Steps>
+
+1. **Lancez la commande.**
+
+   ```sh
+   curl -fsSL https://musonic.doodz.dev/install.sh | sudo sh
+   ```
+
+   Ses messages sont en anglais.
+
+2. **Donnez votre dossier de musique** (« Folder with your music »), par exemple `/home/alice/Musique`. S'il n'existe pas, il est créé.
+
+3. **Choisissez le nom et le mot de passe de votre compte** (« Name », « Password »). C'est l'administrateur du serveur. Le mot de passe ne s'affiche pas pendant la saisie.
+
+4. **Ouvrez l'adresse affichée**, par exemple `http://192.168.1.20:4533`, dans un navigateur du même réseau. Connectez-vous : vous êtes dans la [console](/fr/docs/admin/console/), et votre musique est déjà en cours d'analyse.
+
+</Steps>
+
+Continuez avec le [premier démarrage](/fr/docs/install/first-start/) : installez le lecteur web, puis invitez vos proches.
+
+<Aside type="tip" title="Lisez-la avant de la lancer">
+Une commande lancée avec `sudo` mérite un coup d'œil : [ouvrir le script](https://musonic.doodz.dev/install.sh). Chaque étape est aussi expliquée à la main dans [Installer sans Docker](/fr/docs/install/binary/).
+</Aside>
+
+## Ce qu'elle fait
+
+| Étape | Détail |
+|---|---|
+| Télécharge le programme | La dernière version du serveur, pour votre machine, depuis les [versions publiées sur GitHub](https://github.com/DoodzDev/Musonic/releases). |
+| Installe ffmpeg | Depuis votre distribution, s'il manque. Il allège les titres en données mobiles. |
+| Choisit qui fait tourner le serveur | Le propriétaire du dossier de musique, jamais `root`. Si le dossier est à `root` : votre propre compte, ou un utilisateur `musonic` créé pour cela. |
+| Choisit l'adresse | Voir plus bas. |
+| Lance un service | `musonic-server`, tout de suite et à chaque démarrage. |
+
+**L'adresse.** Sur un réseau domestique, le serveur répond à tout le réseau, pour que les téléphones l'atteignent. Sur une machine à adresse publique (un serveur loué), il ne répond que sur la machine elle-même : sans HTTPS, les mots de passe circuleraient en clair. La commande affiche alors comment ouvrir la console depuis votre ordinateur ; l'étape suivante est [HTTPS](/fr/docs/install/https/). Si le port 4533 est pris (Navidrome utilise le même), le port libre suivant est utilisé.
+
+| Quoi | Où |
+|---|---|
+| Le programme et sa console | `/opt/musonic-server/` |
+| Les réglages | `/etc/musonic-server/config.toml` |
+| Comptes, base de données, sauvegardes | `/var/lib/musonic-server/` |
+| Le service | `/etc/systemd/system/musonic-server.service` |
+
+Pour changer le dossier de musique ou l'adresse, modifiez les réglages, puis lancez `sudo systemctl restart musonic-server`.
+
+## Mettre à jour
+
+Relancez la même commande. Elle remplace le programme, garde vos réglages, vos comptes et votre musique, et ne demande rien. La version d'avant reste dans `/opt/musonic-server.old` : voir [Mettre à jour le serveur](/fr/docs/install/update/).
+
+## Sans questions
+
+Pour un script, donnez les réponses à l'avance :
+
+```sh
+curl -fsSL https://musonic.doodz.dev/install.sh | sudo MUSONIC_MUSIC_DIR=/srv/music sh
+```
+
+| Variable | Ce qu'elle règle |
+|---|---|
+| `MUSONIC_MUSIC_DIR` | Le dossier de musique. |
+| `MUSONIC_ADMIN`, `MUSONIC_PASSWORD` | Le premier compte. Sans elles et sans terminal, créez-le dans le navigateur juste après : voir [Premier démarrage](/fr/docs/install/first-start/). |
+| `MUSONIC_BIND` | L'adresse et le port, par exemple `127.0.0.1:4533` derrière un reverse proxy. |
+| `MUSONIC_VERSION` | Une version précise, par exemple `1.14.0`. |
+
+## Tout retirer
+
+```sh
+sudo systemctl disable --now musonic-server
+sudo rm /etc/systemd/system/musonic-server.service
+sudo rm -r /opt/musonic-server /etc/musonic-server
+```
+
+Votre musique n'est pas touchée. Les comptes, playlists et likes restent dans `/var/lib/musonic-server` : supprimez aussi ce dossier si vous n'en voulez plus.
+
+## En cas de problème
+
+| Ce que vous voyez | Que faire |
+|---|---|
+| `this machine does not use systemd` | Passez par [Docker](/fr/docs/install/docker/). |
+| `the user "…" cannot read …` | Donnez à cet utilisateur l'accès au dossier et à ceux qui le contiennent, ou choisissez un autre dossier. |
+| `the server does not answer` | Les dernières lignes de son journal s'affichent juste au-dessus. Pour en voir plus : `journalctl -u musonic-server -n 50`. |
+| L'adresse ne s'ouvre pas depuis un autre appareil | Le pare-feu de la machine : la commande affiche la ligne qui ouvre le port. |
+
+## Et ensuite
+
+- [Premier démarrage](/fr/docs/install/first-start/) : le lecteur web et les invitations.
+- [Y accéder de l'extérieur (HTTPS)](/fr/docs/install/https/).
+- [Venir de Navidrome](/fr/docs/migration/navidrome/).

@@ -73,7 +73,10 @@ class MusonicCrossfade(private val newDeck: () -> ExoPlayer, private val setOffl
       if (reason == Player.DISCONTINUITY_REASON_SEEK) restart()
     }
 
-    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = restart()
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+      restart()
+      levelChanged()
+    }
 
     override fun onRepeatModeChanged(repeatMode: Int) = restart()
 
@@ -100,6 +103,11 @@ class MusonicCrossfade(private val newDeck: () -> ExoPlayer, private val setOffl
   fun settingsChanged() {
     current?.let { setOffload(it, MusonicPlayback.crossfadeSeconds <= 0) }
     restart()
+  }
+
+  /** The volume normalization changed: a fade under way takes it at its next step. */
+  fun levelChanged() {
+    if (!fading) current?.let { it.volume = levelOf(it) }
   }
 
   fun release() {
@@ -172,8 +180,8 @@ class MusonicCrossfade(private val newDeck: () -> ExoPlayer, private val setOffl
     val rising = deck ?: return
     val progress = ((SystemClock.elapsedRealtime() - fadeStartedAt).toFloat() / fadeLengthMs).coerceIn(0f, 1f)
     val angle = progress * (PI / 2).toFloat()
-    player.volume = cos(angle)
-    rising.volume = sin(angle)
+    player.volume = cos(angle) * levelOf(player)
+    rising.volume = sin(angle) * levelOf(rising)
     // The current player only ends the fade by reaching its end; a stalled stream never would.
     if (progress < 1f) {
       handler.postDelayed(ramp, RAMP_STEP_MS)
@@ -207,7 +215,7 @@ class MusonicCrossfade(private val newDeck: () -> ExoPlayer, private val setOffl
     if (wasFading) {
       current?.run {
         pauseAtEndOfMediaItems = false
-        volume = 1f
+        volume = levelOf(this)
       }
     }
   }
@@ -240,7 +248,7 @@ class MusonicCrossfade(private val newDeck: () -> ExoPlayer, private val setOffl
         (index + 2 until outgoing.mediaItemCount).map(outgoing::getMediaItemAt),
     )
     incoming.repeatMode = outgoing.repeatMode
-    incoming.volume = 1f
+    incoming.volume = levelOf(incoming)
     // Two players holding audio focus take it from each other: one at a time.
     outgoing.setAudioAttributes(outgoing.audioAttributes, false)
     incoming.setAudioAttributes(incoming.audioAttributes, true)
@@ -253,6 +261,9 @@ class MusonicCrossfade(private val newDeck: () -> ExoPlayer, private val setOffl
     handler.post { outgoing.release() }
     arm()
   }
+
+  /** Full volume of what a player plays: lower for a loud track (volume normalization). */
+  private fun levelOf(player: Player): Float = MusonicPlayback.levelOf(player.currentMediaItem)
 
   private fun nextOf(player: Player): MediaItem? {
     val index = player.currentMediaItemIndex + 1

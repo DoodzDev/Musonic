@@ -3,7 +3,7 @@
  * @description English UI strings. Mirrors the structure of fr.ts exactly.
  *   Swap the active locale in i18n/index.ts to enable English.
  * @author DoodzProg
- * @version 1.9.0
+ * @version 1.9.1
  * @license CC-BY-NC-4.0
  */
 export const en = {
@@ -458,6 +458,22 @@ export const en = {
   },
 
   // ─── Playlist Options Sheet ────────────────────────────────────────────────
+  playlistMembers: {
+    title: 'Members',
+    share: 'Share with accounts',
+    help: 'The people you invite see this playlist in their library, and can add, move and remove songs. The name and the cover stay yours.',
+    name: 'Account name on this server',
+    invite: 'Invite',
+    owner: 'Owner',
+    remove: (name: string) => `Remove ${name}`,
+    leave: 'Leave this playlist',
+    left: 'You left the playlist',
+    unknown: 'No account of this server has this name.',
+    notAllowed: 'Your account cannot share playlists. Ask the administrator of the server.',
+    failed: 'The server did not answer. Try again.',
+    addedBy: (name: string) => `Added by ${name}`,
+    by: (owner: string, n: number) => `${owner} + ${n}`,
+  },
   playlistOptions: {
     removeDownloads: 'Delete downloads',
     addToQueue: 'Add to queue',
@@ -541,6 +557,27 @@ export const en = {
   },
 
   // ─── Queue Sheet ───────────────────────────────────────────────────────────
+  jam: {
+    tile: 'Jam',
+    title: 'Jam',
+    help: 'Your guests scan this code: a web page opens, without an app or an account, with what is playing, the queue and the lyrics. The music only plays on your devices.',
+    start: 'Start a Jam',
+    guestsMay: 'Your guests',
+    canAdd: 'Can add songs',
+    viewOnly: 'Only look',
+    copy: 'Copy the link',
+    copied: 'Link copied',
+    share: 'Share',
+    qr: 'QR code of the Jam',
+    local: 'This address only works on your home network: your guests must be on your Wi-Fi.',
+    guests: (n: number) => (n === 0 ? 'Nobody has joined yet' : n === 1 ? '1 guest' : `${n} guests`),
+    guest: 'Guest',
+    added: (n: number) => (n === 1 ? '1 song added' : `${n} songs added`),
+    end: 'End the Jam',
+    failed: 'The server did not answer. Try again.',
+    addedBy: (name: string, title: string) => `${name} added “${title}”`,
+    addedByGuest: (title: string) => `A guest added “${title}”`,
+  },
   queue: {
     title: 'Queue',
     close: 'Close the queue',
@@ -649,6 +686,13 @@ export const en = {
       progressDesc: 'Choose how playback progress is shown in the full player.',
       classic: 'Classic',
       waveform: 'Waveform',
+    },
+    volume: {
+      label: 'Volume normalization',
+      desc: 'Songs play equally loud: the loudest are turned down. By album keeps the difference between the quiet and loud songs of an album.',
+      off: 'Off',
+      track: 'By song',
+      album: 'By album',
     },
     transitions: {
       crossfadeLabel: 'Crossfade',

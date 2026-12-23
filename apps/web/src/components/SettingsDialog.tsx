@@ -7,13 +7,13 @@
  *   Last.fm) on a Musonic Server, in two columns on a computer. Explanations hide
  *   behind a circled "i". Escape or a click outside closes it.
  * @author DoodzProg
- * @version 0.6.0
+ * @version 0.6.1
  * @license CC-BY-NC-4.0
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MAX_CROSSFADE } from '@musonic/core';
+import { MAX_CROSSFADE, type VolumeMode } from '@musonic/core';
 import { useApp } from '../context/AppContext.tsx';
 import { lang, setLang, tr, type Lang } from '../i18n/index.ts';
 import { ApiError, v1 } from '../lib/musonicApi.ts';
@@ -27,7 +27,7 @@ import { usePlayer } from '../player/PlayerContext.tsx';
 import { usePosition } from '../player/position.ts';
 import { useTransport } from '../player/transport.ts';
 import { Slider } from './Slider.tsx';
-import { alwaysPrevious, magicShuffle, startTab, streamQuality, waveform, type StartTab, type StreamQuality } from '../player/prefs.ts';
+import { alwaysPrevious, magicShuffle, startTab, streamQuality, volumeIsLocked, volumeMode, waveform, type StartTab, type StreamQuality } from '../player/prefs.ts';
 
 const t = tr.settings;
 // Each language is named in itself, so it can be found whatever the current one.
@@ -249,8 +249,11 @@ function Choice<T extends string | number>({ id, label, hint, value, options, on
   );
 }
 
-/** The app's playback settings: autoplay, Magic shuffle, previous, progress style, quality, start tab. */
+const VOLUME_LOCKED = volumeIsLocked();
+
+/** The app's playback settings: volume normalization, autoplay, Magic shuffle, previous, progress style, quality, start tab. */
 function MoreSettings() {
+  const loudness = volumeMode.use();
   const { autoplay, setAutoplay } = usePlayer();
   const magic = magicShuffle.use();
   const previous = alwaysPrevious.use();
@@ -260,6 +263,16 @@ function MoreSettings() {
   const q = t.qualities;
   return (
     <>
+      {!VOLUME_LOCKED && (
+        <Choice<VolumeMode>
+          id="setting-volume"
+          label={t.volumeMode}
+          hint={t.volumeModeHint}
+          value={loudness}
+          options={[{ value: 'off', name: t.volumeOff }, { value: 'track', name: t.volumeTrack }, { value: 'album', name: t.volumeAlbum }]}
+          onChange={volumeMode.set}
+        />
+      )}
       <Toggle label={t.autoplay} hint={t.autoplayHint} on={autoplay} onChange={setAutoplay} />
       <Toggle label={t.magicShuffle} hint={t.magicShuffleHint} on={magic} onChange={magicShuffle.set} />
       <Toggle label={t.alwaysPrevious} hint={t.alwaysPreviousHint} on={previous} onChange={alwaysPrevious.set} />

@@ -3,7 +3,7 @@
  * @description Tests for Subsonic token authentication, Musonic Server device
  *   keys (ADR-021) and the API client.
  * @author DoodzProg
- * @version 0.2.0
+ * @version 0.2.1
  * @license CC-BY-NC-4.0
  */
 
@@ -112,6 +112,12 @@ describe('SubsonicClient', () => {
     const q = new URL(url).searchParams;
     expect(new URL(url).pathname).toBe('/rest/createPlaylist.view');
     expect([q.get('playlistId'), q.getAll('songId')]).toEqual(['p1', ['b', 'a', 'b']]);
+    // Without a date, the parameter is not sent: other servers get the usual request.
+    expect(q.has('seen')).toBe(false);
+    await client.replacePlaylistSongs('p1', ['b'], '2026-12-23T18:40:39Z');
+    expect(new URL(url).searchParams.get('seen')).toBe('2026-12-23T18:40:39Z');
+    await client.updatePlaylist('p1', { removeIndexes: [2], removeIds: ['b'] });
+    expect([...new URL(url).searchParams].slice(-3)).toEqual([['playlistId', 'p1'], ['songIndexToRemove', '2'], ['songIdRemoved', 'b']]);
   });
 
   it('sends a device key alone', () => {

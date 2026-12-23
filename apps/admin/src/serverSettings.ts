@@ -3,7 +3,7 @@
  * @description The server's settings changed from the console (`/v1/admin/settings`): each
  *   page shows the ones it is about. A changed setting is applied at the next restart.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.1.1
  * @license CC-BY-NC-4.0
  */
 
@@ -17,6 +17,7 @@ export type SettingKey =
   | 'online'
   | 'online_previews'
   | 'scan_interval_minutes'
+  | 'measure_volume'
   | 'backup_days'
   | 'transcode_cache_mb'
   | 'legacy_auth'

@@ -7,9 +7,10 @@
  *   once the player is set up; a headless task only keeps JS timers running
  *   in the background while music plays.
  * @author DoodzProg
- * @version 1.3.0
+ * @version 1.3.1
  * @license CC-BY-NC-4.0
  */
+import type {VolumeMode} from '@musonic/core/loudness';
 import {useEffect, useRef, useState} from 'react';
 import {AppRegistry, DeviceEventEmitter, NativeModules} from 'react-native';
 import {
@@ -76,6 +77,9 @@ const TrackPlayer = {
 };
 
 export default TrackPlayer;
+
+/** Volume normalization: the native side sets the volume of each track (`MusonicLoudness.kt`). */
+export const setVolumeMode = (mode: VolumeMode): Promise<void> => Native.setVolumeMode(mode);
 
 /** Crossfade length in seconds, 0 = off; the native side times the fade (ADR-028). */
 export const setCrossfade = (seconds: number): Promise<void> => Native.setCrossfade(seconds);

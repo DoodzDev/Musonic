@@ -17,7 +17,7 @@
  *   screen gets back 15 s, forward 30 s and the speed in place of the
  *   shuffle / repeat / like buttons.
  * @author DoodzProg
- * @version 1.7.1
+ * @version 1.7.2
  * @license CC-BY-NC-4.0
  */
 import {AppState, NativeEventEmitter, NativeModules, Platform} from 'react-native';
@@ -169,6 +169,7 @@ function downloadedSongs(): SubsonicSong[] {
       album: d.album,
       coverArt: d.coverArt,
       duration: d.duration,
+      replayGain: d.replayGain,
     }) as SubsonicSong);
 }
 

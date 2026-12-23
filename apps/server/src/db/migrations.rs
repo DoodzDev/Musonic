@@ -75,6 +75,14 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0017_avatar",
         include_str!("../../migrations/0017_avatar.sql"),
     ),
+    (
+        "0018_loudness",
+        include_str!("../../migrations/0018_loudness.sql"),
+    ),
+    (
+        "0019_shared_playlists",
+        include_str!("../../migrations/0019_shared_playlists.sql"),
+    ),
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -359,6 +367,43 @@ mod tests {
         assert_eq!(kept, T, "the copy is the base as it was");
         drop(c);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn two_backups_at_once_both_succeed() {
+        let dir = crate::testing::temp_dir("backups-at-once");
+        let db = Db::open(&dir.join("musonic.db")).unwrap();
+        let to = dir.join("backups");
+        let all = tokio::join!(
+            db.daily_backup(&to, 2),
+            db.daily_backup(&to, 2),
+            db.daily_backup(&to, 2)
+        );
+        assert!(all.0.is_ok() && all.1.is_ok() && all.2.is_ok(), "{all:?}");
+        crate::db::check_file(&all.0.unwrap()).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_failure_inside_a_call_does_not_close_the_database() {
+        let db = Db::memory().unwrap();
+        let count = "SELECT count(*) FROM user";
+        let failed = db
+            .call(|c| -> Result<()> {
+                let tx = c.transaction()?;
+                tx.execute(
+                    "INSERT INTO user(id, username, password_hash) VALUES ('u', 'u', 'x')",
+                    [],
+                )?;
+                panic!("in the middle of a change");
+            })
+            .await;
+        assert!(failed.is_err());
+        let n: i64 = db
+            .call(move |c| Ok(c.query_row(count, [], |r| r.get(0))?))
+            .await
+            .expect("still open");
+        assert_eq!(n, 0, "the change was undone");
     }
 
     #[tokio::test]

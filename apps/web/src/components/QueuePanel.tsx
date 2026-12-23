@@ -10,7 +10,7 @@
  *   current track, and "Edit" to select tracks (play them next, remove them)
  *   or clear everything, with Undo in a toast.
  * @author DoodzProg
- * @version 0.4.0
+ * @version 0.4.1
  * @license CC-BY-NC-4.0
  */
 
@@ -27,6 +27,9 @@ import { SparkleIcon } from './icons/SparkleIcon.tsx';
 import { ShuffleIcon } from './icons/ShuffleIcon.tsx';
 import { RepeatIcon } from './icons/RepeatIcon.tsx';
 import { InfinityIcon } from './icons/InfinityIcon.tsx';
+import { Icon } from '@musonic/icons';
+import { useConnect } from '../player/ConnectContext.ts';
+import { JamDialog } from './JamDialog.tsx';
 import { toast } from '../lib/toast.ts';
 
 const t = tr.queue;
@@ -118,11 +121,15 @@ function useTouchDrag(move: (key: string, over: string, after: boolean) => void,
       handle.removeEventListener('pointermove', onMove);
       handle.removeEventListener('pointerup', onUp);
       handle.removeEventListener('pointercancel', onCancel);
+      document.removeEventListener('touchmove', holdScroll);
       if (s) cancelAnimationFrame(s.frame);
       if (drop && s?.over) move(s.key, s.over, s.after);
       setDrag(null);
       setOffset(0);
     };
+    // iOS may still scroll the list under the finger: refused as long as the drag lasts.
+    const holdScroll = (e: TouchEvent) => e.preventDefault();
+    document.addEventListener('touchmove', holdScroll, { passive: false });
     const onUp = () => finish(true);
     const onCancel = () => finish(false);
     handle.addEventListener('pointermove', onMove);
@@ -248,9 +255,11 @@ function Section({ title, tracks, action, drag, setDrag, touch, selection }: { t
   );
 }
 
-/** Shuffle, Repeat and Autoplay, as the app's tiles under the current track. */
+/** Shuffle, Repeat, Autoplay and the Jam (Musonic Server), as the app's tiles under the current track. */
 function ModeTiles() {
   const { modes, cycleShuffle, cycleRepeat, autoplay, setAutoplay } = usePlayer();
+  const jam = useConnect()?.snapshot.jam;
+  const [jamOpen, setJamOpen] = useState(false);
   const tile = (label: string, active: boolean, onClick: () => void, icon: React.ReactNode, state: string) => (
     <button type="button" className={'queue-tile' + (active ? ' is-active' : '')} onClick={onClick} aria-pressed={active} title={state}>
       {icon}
@@ -262,6 +271,8 @@ function ModeTiles() {
       {tile(t.shuffleTile, modes.shuffle !== 'off', cycleShuffle, <ShuffleIcon mode={modes.shuffle} size={18} />, tr.player.shuffle[modes.shuffle])}
       {tile(t.repeatTile, modes.repeat !== 'none', cycleRepeat, <RepeatIcon mode={modes.repeat} size={18} />, tr.player.repeat[modes.repeat])}
       {tile(t.autoplayTile, autoplay, () => setAutoplay(!autoplay), <InfinityIcon size={18} />, t.autoplayTile)}
+      {jam !== undefined && tile(tr.jam.tile, !!jam, () => setJamOpen(true), <Icon name="people" size={18} />, tr.jam.title)}
+      {jamOpen && <JamDialog jam={jam ?? null} onClose={() => setJamOpen(false)} />}
     </div>
   );
 }

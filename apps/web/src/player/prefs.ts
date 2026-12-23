@@ -6,11 +6,12 @@
  *   (one choice: a browser cannot tell Wi-Fi from mobile data) and the start tab. Autoplay lives
  *   with the playback modes (usePlaybackEngine).
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.0.1
  * @license CC-BY-NC-4.0
  */
 
 import { useSyncExternalStore } from 'react';
+import type { VolumeMode } from '@musonic/core';
 
 export type StreamQuality = 0 | 320 | 192 | 128;
 export type StartTab = 'home' | 'search' | 'library';
@@ -58,6 +59,15 @@ export const magicShuffle = pref('musonic.magicShuffle', true, isBool);
 export const alwaysPrevious = pref('musonic.alwaysPrevious', false, isBool);
 export const waveform = pref('musonic.waveform', false, isBool);
 export const streamQuality = pref<StreamQuality>('musonic.streamQuality', 0, (v): v is StreamQuality => v === 0 || v === 320 || v === 192 || v === 128);
+/** Every song (or album) equally loud; off by default, as in the app. */
+export const volumeMode = pref<VolumeMode>('musonic.volumeMode', 'off', (v): v is VolumeMode => v === 'off' || v === 'track' || v === 'album');
 export const startTab = pref<StartTab>('musonic.startTab', 'home', (v): v is StartTab => v === 'home' || v === 'search' || v === 'library');
+
+/** iPhone and iPad: only the buttons of the device set the volume, a page cannot. */
+export function volumeIsLocked(): boolean {
+  const el = document.createElement('audio');
+  el.volume = 0.5;
+  return el.volume !== 0.5;
+}
 
 export const START_PATHS: Record<StartTab, string> = { home: '/', search: '/search', library: '/library' };

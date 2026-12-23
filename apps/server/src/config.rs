@@ -15,8 +15,14 @@ pub struct Config {
     pub data_dir: PathBuf,
     /// Root of the music library. Without it the server starts with an empty library.
     pub music_dir: Option<PathBuf>,
+    /// More music folders (another disk, a network share), scanned like the main one into the same
+    /// library. Imports go to the main one.
+    pub music_dirs: Vec<PathBuf>,
     /// Minutes between scheduled scans (0 = none; changes are picked up as they happen anyway).
     pub scan_interval_minutes: u64,
+    /// Measure the volume of files without ReplayGain tags (ffmpeg, in the background), so the
+    /// clients can play every song equally loud.
+    pub measure_volume: bool,
     /// Accept the Subsonic token auth (`t` + `s`) used by many clients. It needs the password
     /// kept encrypted next to its hash; off = only password, API key and session sign-ins.
     pub legacy_auth: bool,
@@ -35,6 +41,9 @@ pub struct Config {
     pub import: bool,
     /// Folder of the imports, inside the music folder.
     pub import_dir: String,
+    /// Watched import folder: audio files dropped there are tagged and filed in the library.
+    /// Relative: inside the data folder. Off when not set.
+    pub inbox_dir: Option<PathBuf>,
     /// Quality of imported files: `mp3_128`, `mp3_320` or `flac` (the best a provider has, up
     /// to it).
     pub import_quality: String,
@@ -69,7 +78,9 @@ impl Default for Config {
             bind: ([127, 0, 0, 1], 4533).into(),
             data_dir: "data".into(),
             music_dir: None,
+            music_dirs: Vec::new(),
             scan_interval_minutes: 60,
+            measure_volume: true,
             legacy_auth: true,
             online: true,
             deezer_api_url: crate::online::deezer::DEFAULT_URL.to_owned(),
@@ -78,6 +89,7 @@ impl Default for Config {
             subsonic_provider_user: None,
             import: true,
             import_dir: "Musonic".to_owned(),
+            inbox_dir: None,
             import_quality: "mp3_320".to_owned(),
             backup_days: 14,
             transcode_cache_mb: 500,
@@ -117,6 +129,12 @@ impl Config {
         if let Some(v) = env("MUSONIC_MUSIC_DIR") {
             cfg.music_dir = Some(v.into());
         }
+        if let Some(v) = env("MUSONIC_MUSIC_DIRS") {
+            // Separated as in PATH: `:`, or `;` on Windows.
+            cfg.music_dirs = std::env::split_paths(&v)
+                .filter(|p| !p.as_os_str().is_empty())
+                .collect();
+        }
         if let Some(v) = env("MUSONIC_LEGACY_AUTH") {
             cfg.legacy_auth =
                 matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on");
@@ -134,11 +152,18 @@ impl Config {
         if let Some(v) = env("MUSONIC_IMPORT") {
             cfg.import = matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on");
         }
+        if let Some(v) = env("MUSONIC_INBOX_DIR") {
+            cfg.inbox_dir = Some(v.into());
+        }
         if let Some(v) = env("MUSONIC_IMPORT_DIR") {
             cfg.import_dir = v;
         }
         if let Some(v) = env("MUSONIC_IMPORT_QUALITY") {
             cfg.import_quality = v;
+        }
+        if let Some(v) = env("MUSONIC_MEASURE_VOLUME") {
+            cfg.measure_volume =
+                matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on");
         }
         if let Some(v) = env("MUSONIC_UPDATE_CHECK") {
             cfg.update_check =
@@ -183,9 +208,44 @@ impl Config {
     }
 }
 
+impl Config {
+    /// Every music folder, the main one first. A folder inside another, or given twice, would
+    /// show its songs twice: left out.
+    pub fn music_folders(&self) -> Vec<PathBuf> {
+        let mut out: Vec<(PathBuf, PathBuf)> = Vec::new();
+        for dir in self.music_dir.iter().chain(&self.music_dirs) {
+            let real = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.clone());
+            match out
+                .iter()
+                .find(|(_, r)| real.starts_with(r) || r.starts_with(&real))
+            {
+                None => out.push((dir.clone(), real)),
+                Some((kept, _)) if kept != dir => tracing::warn!(
+                    "music folder {} left out: it overlaps {}",
+                    dir.display(),
+                    kept.display()
+                ),
+                Some(_) => {}
+            }
+        }
+        out.into_iter().map(|(dir, _)| dir).collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn music_folders_do_not_overlap() {
+        let cfg: Config =
+            toml::from_str("music_dir = \"/a/music\"\nmusic_dirs = [\"/b\", \"/a/music/rock\", \"/b\", \"/a/musicals\"]")
+                .unwrap();
+        let names: Vec<_> = cfg.music_folders();
+        assert_eq!(names, ["/a/music", "/b", "/a/musicals"].map(PathBuf::from));
+        let only: Config = toml::from_str("music_dirs = [\"/b\"]").unwrap();
+        assert_eq!(only.music_folders(), [PathBuf::from("/b")]);
+    }
 
     #[test]
     fn reads_toml_with_defaults() {

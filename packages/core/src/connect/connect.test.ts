@@ -5,7 +5,7 @@
  *   computes positions from the server's times, keeps only its own commands, and
  *   the rule of who pauses when another device starts.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.0.1
  * @license CC-BY-NC-4.0
  */
 
@@ -46,6 +46,7 @@ function client(now = () => 50_000) {
   const sockets: FakeSocket[] = [];
   const onCommand = vi.fn();
   const onAvatar = vi.fn();
+  const onPlaylist = vi.fn();
   const changes: ConnectSnapshot[] = [];
   const c = new ConnectClient({
     baseUrl: 'https://music.example.org',
@@ -54,6 +55,7 @@ function client(now = () => 50_000) {
     device,
     onCommand,
     onAvatar,
+    onPlaylist,
     onChange: (s) => changes.push(s),
     createSocket: (url) => {
       const s = new FakeSocket(url);
@@ -62,7 +64,7 @@ function client(now = () => 50_000) {
     },
     now,
   });
-  return { c, sockets, onCommand, onAvatar, changes };
+  return { c, sockets, onCommand, onAvatar, onPlaylist, changes };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -86,6 +88,31 @@ describe('ConnectClient', () => {
     c.stop();
     vi.advanceTimersByTime(60_000);
     expect(sockets).toHaveLength(2);
+  });
+
+  it('after a cut, says where the song is now, not where it was', () => {
+    let now = 50_000;
+    const { c, sockets } = client(() => now);
+    c.start();
+    sockets[0].open();
+    c.publish({ playing: true, position: 10_000, track: 't1', duration: 60 } as never);
+    sockets[0].drop();
+    now += 20_000;
+    vi.advanceTimersByTime(1000);
+    sockets[1].open();
+    expect(sockets[1].sent.at(-1)).toMatchObject({ type: 'player', position: 30_000 });
+    // Never past the end; and a paused song has not moved.
+    sockets[1].drop();
+    now += 600_000;
+    vi.advanceTimersByTime(1000);
+    sockets[2].open();
+    expect(sockets[2].sent.at(-1)).toMatchObject({ position: 60_000 });
+    c.publish({ playing: false, position: 5_000, track: 't1', duration: 60 } as never);
+    sockets[2].drop();
+    now += 20_000;
+    vi.advanceTimersByTime(1000);
+    sockets[3].open();
+    expect(sockets[3].sent.at(-1)).toMatchObject({ position: 5_000 });
   });
 
   it('follows the devices and dates positions with the server clock', () => {
@@ -116,6 +143,15 @@ describe('ConnectClient', () => {
     sockets[0].receive({ type: 'avatar', avatar });
     sockets[0].receive({ type: 'avatar', avatar: null });
     expect(onAvatar.mock.calls).toEqual([[avatar], [null]]);
+  });
+
+  it('says which playlist changed elsewhere', () => {
+    const { c, sockets, onPlaylist } = client();
+    c.start();
+    sockets[0].open();
+    sockets[0].receive({ type: 'playlist', id: 'p1', action: 'updated' });
+    sockets[0].receive({ type: 'playlist' });
+    expect(onPlaylist.mock.calls).toEqual([['p1']]);
   });
 
   it('keeps only the commands meant for this device', () => {

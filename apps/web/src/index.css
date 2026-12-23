@@ -225,6 +225,12 @@ h1, h2, p { margin: 0; }
 .picker-row:hover:not(:disabled) { background: var(--hover); }
 .picker-row:disabled { opacity: 1; cursor: progress; }
 .picker-row .item-title { font-weight: 600; }
+.member-row { cursor: default; }
+.member-row .icon-btn { margin-left: auto; }
+.member-invite { display: flex; flex-direction: column; gap: 12px; }
+.member-invite p { margin: 0; font-size: 14px; }
+.member-field { display: flex; gap: 8px; align-items: center; }
+.member-field .field { flex: 1; min-width: 0; }
 .picker-new { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); background: var(--surface-2); color: var(--text); box-shadow: var(--rim); }
 .picker-state { flex: none; display: flex; color: var(--text-3); }
 .picker-note { padding: 8px; font-size: 14px; }
@@ -942,7 +948,7 @@ body:has(.is-phone .top-actions .profile) .phone-top-right { right: 72px; }
 /* Touch: no hover, so the remove buttons stay visible. */
 .full.is-phone .queue-remove { opacity: 1; }
 /* Phone: the handle drags the row with a finger; the page must not scroll from it. */
-.queue-handle { flex: none; width: 44px; height: 44px; color: var(--text-3); touch-action: none; cursor: grab; }
+.queue-handle { flex: none; width: 44px; height: 44px; color: var(--text-3); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .queue-row.is-lifted { opacity: 1; z-index: 2; background: var(--panel); box-shadow: var(--shadow-lg); transition: none; }
 .queue-row.is-lifted::before, .queue-row.is-lifted::after { display: none; }
 .full.is-phone .full-bottom { padding: 0 24px calc(12px + env(safe-area-inset-bottom)); gap: 12px; }
@@ -1172,8 +1178,16 @@ body:has(.is-phone .top-actions .profile) .phone-top-right { right: 72px; }
 .queue-edit { padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text); background: var(--hover); }
 .queue-edit.is-on { background: var(--accent); color: #000; }
 .queue-select { flex: none; margin-right: 6px; }
-.queue-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.queue-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 10px; }
 .queue-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border-radius: var(--radius-md); background: var(--hover); color: var(--text-2); font-size: 12px; font-weight: 600; }
+.jam-qr { align-self: center; padding: 16px; border-radius: var(--radius-lg); background: #fff; line-height: 0; }
+.jam-link { font-size: 13px; text-align: center; overflow-wrap: anywhere; user-select: all; }
+.jam-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--radius-md); background: var(--fill); }
+.jam-modes button { min-height: 36px; border-radius: 9px; color: var(--text-2); font-weight: 600; }
+.jam-modes button.is-active { background: var(--surface-2); color: var(--text); box-shadow: var(--shadow-sm); }
+.jam-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.jam-guests { max-height: 180px; overflow-y: auto; font-size: 14px; }
+.jam-guests li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; }
 .queue-tile .icon-mode { display: inline-flex; }
 .queue-tile.is-active { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
 .queue-actions { position: sticky; bottom: 12px; display: flex; gap: 8px; justify-content: center; padding: 8px; margin: 0 8px; border-radius: 28px; background: color-mix(in srgb, var(--surface-1) 88%, transparent); backdrop-filter: blur(16px); box-shadow: var(--shadow-lg); z-index: 2; }

@@ -5,7 +5,7 @@ description: How to create the administrator account of Musonic Server, open and
 
 import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
-This page takes you from a server that answers to people listening: your administrator account, the console, the first scan, the web player, and the invitations. Do it once, right after [installing with Docker](/docs/install/docker/) or [without Docker](/docs/install/binary/).
+This page takes you from a server that answers to people listening: your administrator account, the console, the first scan, the web player, and the invitations. Do it once, right after [installing in one command](/docs/install/quick/) (your account already exists: start at [step 2](#2-open-the-console)), [with Docker](/docs/install/docker/) or [without Docker](/docs/install/binary/).
 
 **What you need**
 
@@ -15,7 +15,9 @@ This page takes you from a server that answers to people listening: your adminis
 
 ## 1. Create the administrator account
 
-The first account is created on the command line. There is no account at all before it, and nobody can sign in.
+**In the browser**: [open the console](#2-open-the-console). While the server has no account, it shows "Welcome to Musonic" instead of the sign-in page: choose a name and a password, and you are the administrator. Do it right after the install, since the first person to open this page gets it.
+
+**Or on the command line**, on the server machine:
 
 <Steps>
 
@@ -47,7 +49,7 @@ The first account is created on the command line. There is no account at all bef
 
 2. **Type your password, then press Enter.**
 
-   The command shows `Password for <name>:`. The password **shows on the screen as you type it**: make sure nobody is looking.
+   The command shows `Password for <name>:`. The password is **not shown** as you type it.
 
 3. **Check the answer.**
 

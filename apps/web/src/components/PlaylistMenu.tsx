@@ -5,7 +5,7 @@
  *   phone), add it to the queue or to another playlist, delete it. Same icons,
  *   same order, same wording as the app.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.1.1
  * @license CC-BY-NC-4.0
  */
 
@@ -29,8 +29,12 @@ const icon = (name: IconName) => <Icon name={name} size={22} />;
 
 export interface PlaylistMenuProps {
   playlist: PlaylistWithSongs;
-  /** The playlist belongs to the person: edit, cover and delete are theirs. */
+  /** The playlist belongs to the person: cover and delete are theirs. */
   mine: boolean;
+  /** Its songs may be edited: theirs, or shared with them. */
+  canEdit: boolean;
+  /** Opens its members (Musonic Server, playlist shared or that can be). */
+  onMembers?: () => void;
   x: number;
   y: number;
   onClose: () => void;
@@ -40,7 +44,7 @@ export interface PlaylistMenuProps {
   onDelete: () => void;
 }
 
-export function PlaylistMenu({ playlist, mine, x, y, onClose, onEdit, onPickCover, onResetCover, onDelete }: PlaylistMenuProps) {
+export function PlaylistMenu({ playlist, mine, canEdit, onMembers, x, y, onClose, onEdit, onPickCover, onResetCover, onDelete }: PlaylistMenuProps) {
   const { addToQueue } = usePlayer();
   const { client } = useApp();
   const own = usePlaylistCover(playlist.id);
@@ -91,7 +95,8 @@ export function PlaylistMenu({ playlist, mine, x, y, onClose, onEdit, onPickCove
         </div>
       </div>
       <div className="menu-separator" />
-      {mine && <ActionRow icon={icon('pencil')} label={t.edit} onClick={then(onEdit)} />}
+      {canEdit && <ActionRow icon={icon('pencil')} label={t.edit} onClick={then(onEdit)} />}
+      {onMembers && <ActionRow icon={icon('people')} label={mine ? tr.playlistMembers.share : tr.playlistMembers.title} onClick={then(onMembers)} />}
       {mine && <ActionRow icon={icon('image')} label={t.editCover} onClick={then(onPickCover)} />}
       {mine && own && <ActionRow icon={icon('refresh')} label={t.resetCover} onClick={then(onResetCover)} />}
       {songs.length > 0 && (

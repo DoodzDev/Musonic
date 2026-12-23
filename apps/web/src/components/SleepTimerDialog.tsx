@@ -5,7 +5,7 @@
  *   click on a visible number picks it), quick presets, the end of the
  *   current track, or off; shows what is set.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.1.1
  * @license CC-BY-NC-4.0
  */
 
@@ -13,6 +13,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { tr } from '../i18n/index.ts';
 import { secondsLeft, setSleepTimer, useSleepTimer } from '../player/sleepTimer.ts';
 import { CloseIcon } from './icons/CloseIcon.tsx';
+import { Backdrop } from './Backdrop.tsx';
 
 const PRESETS = [15, 30, 45, 60, 90];
 const ROW = 36;
@@ -128,7 +129,7 @@ export function SleepTimerDialog({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="dialog-backdrop sleep-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <Backdrop onClose={onClose} className="sleep-backdrop">
       <div className="dialog sleep-dialog" role="dialog" aria-modal="true" aria-label={t.title}>
         <div className="dialog-head">
           <h2 className="dialog-title">{t.title}</h2>
@@ -165,6 +166,6 @@ export function SleepTimerDialog({ onClose }: { onClose: () => void }) {
           {active && <button type="button" className="btn-quiet sleep-off" onClick={() => choose(null)}>{t.off}</button>}
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }

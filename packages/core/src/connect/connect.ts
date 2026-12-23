@@ -9,16 +9,17 @@
  *   decided here too (`shouldYield`): the last one to start takes over, unless
  *   synced playback is off or either device plays alone.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.1.1
  * @license CC-BY-NC-4.0
  */
 
 import type { Avatar } from '../server/generated/Avatar.ts';
 import type { Command } from '../server/generated/Command.ts';
 import type { ConnectDevice } from '../server/generated/ConnectDevice.ts';
+import type { Jam } from '../server/generated/Jam.ts';
 import type { Player } from '../server/generated/Player.ts';
 
-export type { Command, ConnectDevice, Player };
+export type { Command, ConnectDevice, Jam, Player };
 
 /** What this device says of itself (its id is the one it connects with). */
 export type DeviceInfo = Omit<ConnectDevice, 'id'>;
@@ -36,6 +37,8 @@ export type ConnectSnapshot = {
   players: Record<string, RemotePlayer>;
   /** Synced playback (account setting). */
   sync: boolean;
+  /** The account's Jam (ADR-035); null: none, undefined: the server does not have Jams. */
+  jam?: Jam | null;
 };
 
 /** The minimal WebSocket both the browser and React Native provide. */
@@ -66,6 +69,8 @@ export type ConnectOptions = {
   onChange: (snapshot: ConnectSnapshot) => void;
   /** The account's avatar changed on another device (ADR-039); null: back to the default. */
   onAvatar?: (avatar: Avatar | null) => void;
+  /** A playlist of the account changed, from another device or by someone it is shared with. */
+  onPlaylist?: (id: string) => void;
   /** Injected in tests. */
   createSocket?: (url: string) => Socket;
   now?: () => number;
@@ -112,6 +117,8 @@ export class ConnectClient {
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private stopped = true;
   private last: PlayerUpdate | null = null;
+  /** When `last` was true (this device's clock). */
+  private lastAt = 0;
   private snapshot: ConnectSnapshot;
   private readonly now: () => number;
   private readonly options: ConnectOptions;
@@ -159,6 +166,7 @@ export class ConnectClient {
   /** What this device plays now; kept and sent again after a reconnection. */
   publish(player: PlayerUpdate): void {
     this.last = player;
+    this.lastAt = this.now();
     this.send({ type: 'player', ...player });
   }
 
@@ -189,7 +197,11 @@ export class ConnectClient {
       this.retryMs = RETRY_MIN_MS;
       this.update({ connected: true });
       this.send({ type: 'register', ...this.options.device });
-      if (this.last) this.send({ type: 'player', ...this.last });
+      if (this.last) {
+        // The server dates it on arrival: the song went on during the cut.
+        const position = positionOf({ ...this.last, anchor: this.lastAt } as RemotePlayer, this.now());
+        this.send({ type: 'player', ...this.last, position });
+      }
     };
     socket.onmessage = (ev) => {
       if (typeof ev.data === 'string') this.receive(ev.data);
@@ -246,8 +258,14 @@ export class ConnectClient {
       case 'settings':
         if (typeof message.connectSync === 'boolean') this.update({ sync: message.connectSync });
         break;
+      case 'jam':
+        this.update({ jam: (message.jam as Jam | null | undefined) ?? null });
+        break;
       case 'avatar':
         this.options.onAvatar?.((message.avatar as Avatar | null | undefined) ?? null);
+        break;
+      case 'playlist':
+        if (typeof message.id === 'string') this.options.onPlaylist?.(message.id);
         break;
       default:
         break;

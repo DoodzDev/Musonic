@@ -3,7 +3,7 @@
  * @description French strings of the web client (source of truth: en.ts
  *   must have the same shape). Pick the active language through i18n/index.ts.
  * @author DoodzProg
- * @version 0.9.0
+ * @version 0.9.1
  * @license CC-BY-NC-4.0
  */
 
@@ -225,6 +225,22 @@ export const fr = {
     },
     refresh: 'Nouvelles suggestions',
   },
+  playlistMembers: {
+    title: 'Membres',
+    share: 'Partager avec des comptes',
+    help: 'Les personnes invitées voient cette playlist dans leur bibliothèque, et peuvent ajouter, déplacer et retirer des titres. Le nom et la pochette restent les vôtres.',
+    name: 'Nom du compte sur ce serveur',
+    invite: 'Inviter',
+    owner: 'Propriétaire',
+    remove: (name: string) => `Retirer ${name}`,
+    leave: 'Quitter cette playlist',
+    left: 'Vous avez quitté la playlist',
+    unknown: 'Aucun compte de ce serveur ne porte ce nom.',
+    notAllowed: 'Votre compte ne peut pas partager de playlists. Demandez à l’administrateur du serveur.',
+    failed: 'Le serveur n’a pas répondu. Réessayez.',
+    addedBy: (name: string) => `Ajouté par ${name}`,
+    by: (owner: string, n: number) => `${owner} + ${n}`,
+  },
   playlistMenu: {
     more: 'Plus d’options pour la playlist',
     label: (name: string) => `Options de la playlist ${name}`,
@@ -305,6 +321,11 @@ export const fr = {
     languageHint: 'Partagée avec le site de Musonic. La page se recharge pour l’appliquer.',
     player: 'Lecture',
     showRemaining: 'Afficher le temps restant',
+    volumeMode: 'Normalisation du volume',
+    volumeModeHint: 'Les titres sont lus au même niveau sonore : les plus forts sont baissés. Par album garde l’écart entre les titres calmes et forts d’un album.',
+    volumeOff: 'Désactivée',
+    volumeTrack: 'Par titre',
+    volumeAlbum: 'Par album',
     crossfade: 'Fondu entre les titres',
     crossfadeOff: 'Désactivé',
     crossfadeSeconds: (seconds: number) => `${seconds} s`,
@@ -506,6 +527,27 @@ export const fr = {
     keyEscape: 'Échap',
     shuffle: { off: 'Aléatoire : désactivé, dans l’ordre', on: 'Aléatoire : activé', magic: 'Aléatoire : Magique' },
     repeat: { none: 'Répétition : désactivée', all: 'Répétition : tout', one: 'Répétition : ce titre' },
+  },
+  jam: {
+    tile: 'Jam',
+    title: 'Jam',
+    help: 'Vos invités scannent ce code : une page web s’ouvre, sans appli ni compte, avec le titre en cours, la file d’attente et les paroles. La musique ne joue que sur vos appareils.',
+    start: 'Démarrer un Jam',
+    guestsMay: 'Vos invités',
+    canAdd: 'Peuvent ajouter',
+    viewOnly: 'Regardent',
+    copy: 'Copier le lien',
+    copied: 'Lien copié',
+    share: 'Partager',
+    qr: 'QR code du Jam',
+    local: 'Cette adresse ne marche que sur votre réseau : vos invités doivent être sur votre Wi-Fi.',
+    guests: (n: number) => (n === 0 ? 'Personne n’a encore rejoint' : n === 1 ? '1 invité' : `${n} invités`),
+    guest: 'Invité',
+    added: (n: number) => (n === 1 ? '1 titre ajouté' : `${n} titres ajoutés`),
+    end: 'Terminer le Jam',
+    failed: 'Le serveur n’a pas répondu. Réessayez.',
+    addedBy: (name: string, title: string) => `${name} a ajouté « ${title} »`,
+    addedByGuest: (title: string) => `Un invité a ajouté « ${title} »`,
   },
   queue: {
     title: 'File d’attente',

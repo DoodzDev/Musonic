@@ -5,7 +5,7 @@
  *   playlist, or to a new one. Library songs go in one request; online songs
  *   are imported one by one, as for a single track.
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.1.1
  * @license CC-BY-NC-4.0
  */
 
@@ -22,6 +22,7 @@ import { TextDialog } from './TextDialog.tsx';
 import { CloseIcon } from './icons/CloseIcon.tsx';
 import { PlusCircleIcon } from './icons/PlusCircleIcon.tsx';
 import { PlusIcon } from './icons/PlusIcon.tsx';
+import { Backdrop } from './Backdrop.tsx';
 
 const t = tr.trackMenu;
 
@@ -78,7 +79,7 @@ export function SongsPlaylistPicker({ songs, title, onClose }: { songs: Song[]; 
   }
 
   return (
-    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <Backdrop onClose={onClose}>
       <div className="dialog picker" role="dialog" aria-modal="true" aria-label={t.addToPlaylist}>
         <div className="dialog-head">
           <div className="picker-head">
@@ -98,7 +99,7 @@ export function SongsPlaylistPicker({ songs, title, onClose }: { songs: Song[]; 
           </li>
           {playlists.status === 'loading' && <li className="muted picker-note">{tr.page.loading}</li>}
           {playlists.status === 'ready' &&
-            playlists.data.map((p) => (
+            playlists.data.filter((p) => !p.readonly).map((p) => (
               <li key={p.id}>
                 <button type="button" className="picker-row" onClick={() => void pick(p.id, p.name)} disabled={busy} title={t.addTo(p.name)}>
                   <Cover coverArt={p.coverArt} playlistId={p.id} size={44} className="cover-44" />
@@ -112,6 +113,6 @@ export function SongsPlaylistPicker({ songs, title, onClose }: { songs: Song[]; 
             ))}
         </ul>
       </div>
-    </div>
+    </Backdrop>
   );
 }

@@ -138,7 +138,7 @@ Toute autre route répond l'erreur `0` « `<nom>` is not implemented yet ».
 | Route | Remarques |
 |---|---|
 | `getPlaylists`, `getPlaylist` | |
-| `createPlaylist`, `updatePlaylist`, `deletePlaylist` | Seul le propriétaire modifie une playlist. La rendre publique demande le droit correspondant (réglé par compte dans la console). On peut y ajouter des identifiants en ligne. |
+| `createPlaylist`, `updatePlaylist`, `deletePlaylist` | Le propriétaire modifie une playlist ; les membres avec qui elle est partagée n'en modifient que les titres. La rendre publique demande le droit correspondant (réglé par compte dans la console). Les identifiants en ligne peuvent être ajoutés. Paramètres Musonic : `seen` sur `createPlaylist` (le `changed` lu avant) garde ce que les autres ont ajouté depuis ; `songIdRemoved` sur `updatePlaylist`, un par `songIndexToRemove`, retire ce titre même s'il a bougé. |
 
 #### Médias
 
@@ -241,7 +241,7 @@ Quelques routes ne peuvent pas envoyer d'en-tête (un WebSocket, une balise `<im
 | Méthode et route | Connexion | Rôle |
 |---|---|---|
 | `GET /health` | aucune | `{"status":"ok"}`, ou `503` avec `degraded` si la base ne répond pas. Rien d'autre. |
-| `GET /v1/info` | aucune | `{server: "musonic", version, api: 1, features}`. `features` contient `events`, `connect`, et `online` et `imports` quand ils sont activés. |
+| `GET /v1/info` | aucune | `{server: "musonic", version, api: 1, features}`. `features` contient `events`, `connect`, `jam`, et `online` et `imports` quand ils sont activés. |
 | `GET /v1/setup` | aucune | `{"needed": true}` tant qu'aucun compte n'existe. |
 | `POST /v1/setup` | aucune | `{username, password}` : crée le premier compte, administrateur, et renvoie `{token, user}`. `409` dès qu'un compte existe. |
 | `POST /v1/auth/login` | aucune | `{username, password}` (ou `token` + `salt`), `client` facultatif → `{token, user}`. |
@@ -256,6 +256,13 @@ Quelques routes ne peuvent pas envoyer d'en-tête (un WebSocket, une balise `<im
 | `GET /v1/me/settings` | compte | `{connectSync}` : lecture synchronisée (Musonic Connect). |
 | `PUT /v1/me/settings` | compte | `{connectSync}`. Les appareils du compte reçoivent aussitôt un événement `settings`. |
 | `GET /v1/me/player` | compte | `{player, updatedAt}` : la dernière écoute du compte (Musonic Connect), pour la reprendre sur un autre appareil ; `player` vaut `null` s'il n'y en a pas. |
+| `GET /v1/me/jam` | compte | `{jam}` : le Jam en cours du compte (`code`, `canAdd`, `guests`), ou `null`. |
+| `PUT /v1/me/jam` | compte | `{canAdd}` : démarre un Jam, ou change ce que ses invités peuvent faire. |
+| `DELETE /v1/me/jam` | compte | Le termine. |
+| `GET /v1/me/jam/qr?origin=` | compte | `{link, size, path}` : l'adresse des invités sur `origin`, et son QR code en tracé SVG. |
+| `PUT /v1/me/jam/lyrics` | compte | `{track, lyrics}` : les paroles du titre en cours, pour les invités. |
+| `GET /v1/jam/{code}` | aucune | Pour un invité : l'hôte, le titre en cours, la file. Aussi `/lyrics?track=`, `/cover?id=`, `/search?q=`. `404` `over` une fois terminé. |
+| `POST /v1/jam/{code}/songs` | aucune | `{id, guest, name}` : ajoute un titre. `403` `viewOnly`, `409` `nothingPlays` ou `already`, `429` `slow`. |
 | `GET /v1/me/api-keys` | compte | Les clés d'appareil du compte. |
 | `POST /v1/me/api-keys` | compte | `{name}` → une nouvelle clé, affichée une seule fois (seule son empreinte est gardée). |
 | `DELETE /v1/me/api-keys/{id}` | compte | Révoque une clé. |
@@ -263,6 +270,14 @@ Quelques routes ne peuvent pas envoyer d'en-tête (un WebSocket, une balise `<im
 | `PUT /v1/me/scrobbling/listenbrainz` | compte | `{token}` : connecte ListenBrainz ; un jeton refusé répond 422. |
 | `POST /v1/me/scrobbling/lastfm` | compte | `{serverUrl}` (l'adresse du serveur telle que l'appli l'utilise) → `{url}`, la page de connexion Last.fm à ouvrir ; Last.fm renvoie ensuite le navigateur vers `GET /v1/scrobbling/lastfm/callback`. 409 si Last.fm n'est pas configuré. |
 | `DELETE /v1/me/scrobbling/{service}` | compte | `listenbrainz` ou `lastfm` : le déconnecte. Les écoutes en attente d'envoi sont abandonnées. |
+
+### Playlists partagées
+
+| Route | Qui | Ce qu'elle fait |
+|---|---|---|
+| `GET /v1/playlists/{id}/members` | propriétaire, membre | `{owner, members}`, chacun avec `id`, `username`, `displayName`, `avatar`. |
+| `PUT /v1/playlists/{id}/members` | propriétaire | `{username}` : invite un compte du serveur. `422` s'il n'existe pas, `403` si le compte n'a pas le droit de partager, `409` au-delà de 50 membres. |
+| `DELETE /v1/playlists/{id}/members/{userId}` | propriétaire, membre | Le propriétaire retire un membre ; un membre se retire lui-même (il quitte). |
 
 ### Import de playlists
 

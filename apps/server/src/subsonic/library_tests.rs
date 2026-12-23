@@ -6,7 +6,7 @@ use axum::{
     http::{Request, StatusCode, header},
 };
 use http_body_util::BodyExt;
-use serde_json::Value;
+use serde_json::{Value, json};
 use tower::ServiceExt;
 
 use std::sync::{
@@ -737,6 +737,132 @@ async fn playlists_are_edited_by_the_positions_clients_see() {
             .await,
         70
     );
+}
+
+#[tokio::test]
+async fn members_edit_the_songs_of_a_shared_playlist() {
+    let lib = library("shared").await;
+    let a = lib.song_id("hoppipolla").await;
+    let b = lib.song_id("takk").await;
+    let c = lib.song_id("lucky").await;
+    let alice = lib
+        .st
+        .users
+        .create("Alice", "alice password", false)
+        .await
+        .unwrap();
+    lib.st
+        .users
+        .create("Bob", "other password", false)
+        .await
+        .unwrap();
+    let call = async |who: &str, q: String| -> Value {
+        let auth = match who {
+            "Alice" => "u=Alice&p=alice%20password",
+            _ => "u=Bob&p=other%20password",
+        };
+        let (_, _, body) = lib.raw(&format!("{q}&{auth}&f=json"), None).await;
+        serde_json::from_slice::<Value>(&body).unwrap()["subsonic-response"].clone()
+    };
+    let r = lib
+        .get(&format!("createPlaylist?name=Trip&songId={a}&songId={b}"))
+        .await;
+    let pl = r["playlist"]["id"].as_str().unwrap().to_owned();
+    assert_eq!(r["playlist"]["readonly"], false);
+    assert!(r["playlist"].get("musonicMembers").is_none());
+
+    // Private: nobody else sees it.
+    let get = format!("getPlaylist?id={pl}");
+    assert_eq!(call("Alice", get.clone()).await["error"]["code"], 70);
+    let (p, u) = (pl.clone(), alice.id.clone());
+    lib.st
+        .db
+        .call(move |c| {
+            c.execute(
+                "INSERT INTO playlist_member(playlist_id, user_id) VALUES (?1, ?2)",
+                [&p, &u],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    let mut events = lib.st.events.subscribe();
+    let r = call("Alice", get.clone()).await;
+    assert_eq!(r["playlist"]["musonicMember"], true);
+    assert_eq!(r["playlist"]["readonly"], false);
+    assert_eq!(r["playlist"]["owner"], "Doodz");
+    let seen = r["playlist"]["changed"].as_str().unwrap().to_owned();
+    assert_eq!(
+        call("Alice", "getPlaylists?".into()).await["playlists"]["playlist"][0]["id"],
+        pl.as_str()
+    );
+    assert_eq!(call("Bob", get.clone()).await["error"]["code"], 70);
+
+    // Alice adds a song; both hear of it, and who added it is known.
+    let r = call(
+        "Alice",
+        format!("updatePlaylist?playlistId={pl}&songIdToAdd={c}&name=Trip"),
+    )
+    .await;
+    assert_eq!(r["status"], "ok");
+    let told = [
+        events.try_recv().unwrap().user_id,
+        events.try_recv().unwrap().user_id,
+    ];
+    assert!(told.contains(&alice.id) && told[0] != told[1]);
+    let r = lib.get(&get).await;
+    let by: Vec<_> = r["playlist"]["entry"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["musonicAddedBy"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(by, ["Doodz", "Doodz", "Alice"]);
+
+    // The owner saves an order made before Alice's song: it stays. (Dates are in seconds.)
+    lib.st
+        .db
+        .call(|c| {
+            c.execute(
+                "UPDATE playlist_track SET added_at = added_at + 5 WHERE added_by IS NOT NULL",
+                [],
+            )?;
+            Ok(())
+        })
+        .await
+        .unwrap();
+    lib.get(&format!(
+        "createPlaylist?playlistId={pl}&songId={b}&songId={a}&seen={seen}"
+    ))
+    .await;
+    assert_eq!(lib.entries(&pl).await, [b.clone(), a.clone(), c.clone()]);
+    // Alice removes what she saw first; it moved to the second place.
+    call(
+        "Alice",
+        format!("updatePlaylist?playlistId={pl}&songIndexToRemove=0&songIdRemoved={a}"),
+    )
+    .await;
+    assert_eq!(lib.entries(&pl).await, [b.clone(), c.clone()]);
+
+    // The rest is the owner's.
+    for q in [
+        format!("updatePlaylist?playlistId={pl}&name=Mine"),
+        format!("updatePlaylist?playlistId={pl}&comment=x"),
+        format!("updatePlaylist?playlistId={pl}&public=true"),
+        format!("createPlaylist?playlistId={pl}&name=Mine&songId={b}"),
+        format!("deletePlaylist?id={pl}"),
+    ] {
+        assert_eq!(call("Alice", q.clone()).await["error"]["code"], 50, "{q}");
+    }
+    assert_eq!(
+        call(
+            "Bob",
+            format!("updatePlaylist?playlistId={pl}&songIdToAdd={a}")
+        )
+        .await["error"]["code"],
+        50
+    );
+    assert_eq!(lib.entries(&pl).await, [b, c]);
 }
 
 #[tokio::test]
@@ -4160,4 +4286,211 @@ async fn stats_of_a_busy_year_are_fast() {
     lib.get(&format!("getMusonicRecaps?tz=Europe/Paris&{DEC_19}"))
         .await;
     eprintln!("getMusonicRecaps: {:?}", t.elapsed());
+}
+
+/// One call to the native API, signed in as the host or not (a Jam's guest).
+async fn v1(
+    lib: &Lib,
+    method: &str,
+    uri: &str,
+    token: Option<&str>,
+    body: Option<Value>,
+) -> (StatusCode, Value) {
+    let mut req = Request::builder()
+        .method(method)
+        .uri(uri)
+        .header(header::CONTENT_TYPE, "application/json");
+    if let Some(t) = token {
+        req = req.header(header::AUTHORIZATION, format!("Bearer {t}"));
+    }
+    let body = body.map_or(Body::empty(), |b| Body::from(b.to_string()));
+    let res = lib
+        .app
+        .clone()
+        .oneshot(req.body(body).unwrap())
+        .await
+        .unwrap();
+    let status = res.status();
+    let bytes = res.into_body().collect().await.unwrap().to_bytes();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+/// Issue #17: a guest without an account follows what plays, adds a song to the host's queue
+/// when allowed to, and gets no sound whatever it asks.
+#[tokio::test]
+async fn a_jam_lets_guests_add_songs_but_never_listen() {
+    let lib = library("jam").await;
+    let host = lib.st.users.list().await.unwrap().remove(0);
+    let token = lib.st.users.create_session(&host.id).await.unwrap();
+    let token = Some(token.as_str());
+    let (lucky, takk) = (
+        lib.song_id("get lucky").await,
+        lib.song_id("Hoppípolla").await,
+    );
+    assert_eq!(
+        v1(
+            &lib,
+            "PUT",
+            "/v1/me/jam",
+            None,
+            Some(json!({"canAdd": true}))
+        )
+        .await
+        .0,
+        StatusCode::UNAUTHORIZED
+    );
+    let (_, r) = v1(
+        &lib,
+        "PUT",
+        "/v1/me/jam",
+        token,
+        Some(json!({"canAdd": true})),
+    )
+    .await;
+    let jam = format!("/v1/jam/{}", r["jam"]["code"].as_str().unwrap());
+    let add = |id: &str| json!({"id": id, "guest": "g1", "name": "Léa"});
+
+    // The host plays nothing yet.
+    let (_, news) = v1(&lib, "GET", &jam, None, None).await;
+    assert_eq!(
+        (news["playing"].clone(), news["canAdd"].clone()),
+        (Value::Null, json!(true))
+    );
+    let songs = format!("{jam}/songs");
+    let (s, r) = v1(&lib, "POST", &songs, None, Some(add(&lucky))).await;
+    assert_eq!(
+        (s, r["error"].clone()),
+        (StatusCode::CONFLICT, json!("nothingPlays"))
+    );
+
+    // Its phone plays a song, another one waits.
+    let phone: crate::connect::Device =
+        serde_json::from_value(json!({"id": "phone", "name": "Phone", "kind": "phone"})).unwrap();
+    lib.st.connect.register(&lib.st.events, &host.id, 1, phone);
+    let playing: crate::connect::Player = serde_json::from_value(json!({
+        "track": takk, "title": "Hoppípolla", "artist": "Sigur Rós", "playing": true, "position": 1000,
+        "queue": {"tracks": [{"id": takk, "title": "Hoppípolla"}, {"id": "x", "title": "Next"}]},
+    }))
+    .unwrap();
+    lib.st
+        .connect
+        .player(&lib.st.events, &host.id, "phone", playing.clone());
+    let (_, found) = v1(&lib, "GET", &format!("{jam}/search?q=lucky"), None, None).await;
+    assert_eq!(found["songs"][0]["id"], lucky.as_str());
+    assert!(found["songs"][0].get("path").is_none(), "{found}");
+    let (_, all) = v1(&lib, "GET", &format!("{jam}/search?q=%20"), None, None).await;
+    assert_eq!(all["songs"], json!([]), "the library is not listed");
+
+    let mut events = lib.st.events.subscribe();
+    let (s, _) = v1(&lib, "POST", &songs, None, Some(add(&lucky))).await;
+    assert_eq!(s, StatusCode::OK);
+    let sent = events.recv().await.unwrap();
+    assert_eq!(sent.user_id, host.id);
+    let command = &sent.message["command"];
+    assert_eq!(
+        (command["to"].as_str(), command["action"].as_str()),
+        (Some("phone"), Some("queueAdd"))
+    );
+    assert_eq!(command["params"]["song"]["title"], "Get Lucky");
+    assert_eq!(command["params"]["by"], "Léa");
+
+    // The phone put it in its queue: guests see it there, signed; not twice.
+    let mut now = playing;
+    now.queue = Some(json!({"tracks": [{"id": takk}, {"id": lucky, "title": "Get Lucky"}]}));
+    lib.st
+        .connect
+        .player(&lib.st.events, &host.id, "phone", now);
+    let (_, news) = v1(&lib, "GET", &jam, None, None).await;
+    assert_eq!(news["playing"]["title"], "Hoppípolla");
+    assert_eq!(
+        (
+            news["queue"][0]["title"].clone(),
+            news["queue"][0]["by"].clone()
+        ),
+        (json!("Get Lucky"), json!("Léa"))
+    );
+    let (s, r) = v1(&lib, "POST", &songs, None, Some(add(&lucky))).await;
+    assert_eq!(
+        (s, r["error"].clone()),
+        (StatusCode::CONFLICT, json!("already"))
+    );
+    let (s, _) = v1(&lib, "POST", &songs, None, Some(add("nothing"))).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+
+    // The code opens nothing else: no stream, no download, no account.
+    let code = jam.rsplit('/').next().unwrap();
+    for uri in [
+        format!("stream?id={lucky}&apiKey={code}&v=1.16.1&c=t&f=json"),
+        format!("download?id={lucky}&apiKey={code}&v=1.16.1&c=t&f=json"),
+    ] {
+        let (_, headers, body) = lib.raw(&uri, None).await;
+        let kind = headers[header::CONTENT_TYPE].to_str().unwrap();
+        assert!(kind.starts_with("application/json"), "{kind}");
+        assert!(String::from_utf8(body).unwrap().contains("failed"));
+    }
+    assert_eq!(
+        v1(&lib, "GET", "/v1/me", Some(code), None).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+
+    // View only, then over.
+    v1(
+        &lib,
+        "PUT",
+        "/v1/me/jam",
+        token,
+        Some(json!({"canAdd": false})),
+    )
+    .await;
+    let (s, r) = v1(&lib, "POST", &songs, None, Some(add(&takk))).await;
+    assert_eq!(
+        (s, r["error"].clone()),
+        (StatusCode::FORBIDDEN, json!("viewOnly"))
+    );
+    let (s, _) = v1(&lib, "GET", &format!("{jam}/search?q=lucky"), None, None).await;
+    assert_eq!(s, StatusCode::FORBIDDEN);
+    v1(&lib, "DELETE", "/v1/me/jam", token, None).await;
+    let (s, r) = v1(&lib, "GET", &jam, None, None).await;
+    assert_eq!(
+        (s, r["error"].clone()),
+        (StatusCode::NOT_FOUND, json!("over"))
+    );
+}
+
+/// The guests' page loads its own files only, and a suspended host's Jam is over.
+#[tokio::test]
+async fn the_jam_page_is_closed_to_other_sites() {
+    let lib = library("jam-page").await;
+    let res = lib
+        .app
+        .clone()
+        .oneshot(Request::get("/jam/abc").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(res.status(), StatusCode::OK);
+    let policy = res.headers()[header::CONTENT_SECURITY_POLICY]
+        .to_str()
+        .unwrap()
+        .to_owned();
+    assert!(policy.contains("default-src 'none'") && !policy.contains("unsafe"));
+    let html =
+        String::from_utf8(res.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert!(
+        !html.contains("http://") && !html.contains("https://"),
+        "{html}"
+    );
+
+    let host = lib.st.users.list().await.unwrap().remove(0);
+    let code = lib.st.jams.start(&host.id, true).code;
+    lib.st
+        .db
+        .call(|c| Ok(c.execute("UPDATE user SET suspended = 1", [])?))
+        .await
+        .unwrap();
+    let (s, _) = v1(&lib, "GET", &format!("/v1/jam/{code}"), None, None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    assert!(lib.st.jams.of(&host.id).is_none());
 }

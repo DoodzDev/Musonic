@@ -25,7 +25,7 @@ pub fn open_subsonic_extensions() -> Reply {
             // version 9: an online song opened ahead of its turn (`getMusonicPrepare`).
             // version 10: "Recently played" kept per account (`getMusonicRecent`, `addMusonicRecent`).
             // version 11: listening statistics and recaps (`getMusonicStats`, `getMusonicRecaps`).
-            { "name": "musonicServer", "versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+            { "name": "musonicServer", "versions": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
         ]),
     ))
 }
@@ -174,10 +174,18 @@ pub async fn music_folders(ctx: &Ctx) -> Reply {
         .state
         .db
         .call(|c| {
-            let mut st = c.prepare("SELECT id, name FROM library ORDER BY id")?;
+            let mut st = c.prepare(
+                "SELECT id, name FROM library l
+                  WHERE name = 'Music'
+                     OR EXISTS (SELECT 1 FROM track_file f WHERE f.library_id = l.id AND f.missing = 0)
+                  ORDER BY id",
+            )?;
             Ok(st
                 .query_map([], |r| {
-                    Ok(json!({ "id": r.get::<_, i64>(0)?, "name": r.get::<_, String>(1)? }))
+                    // The other folders are named by their path: only its end is shown.
+                    let name: String = r.get(1)?;
+                    let name = name.rsplit(['/', '\\']).find(|n| !n.is_empty()).unwrap_or(&name);
+                    Ok(json!({ "id": r.get::<_, i64>(0)?, "name": name }))
                 })?
                 .collect::<rusqlite::Result<Vec<_>>>()?)
         })

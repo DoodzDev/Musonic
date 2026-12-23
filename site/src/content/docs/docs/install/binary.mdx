@@ -9,6 +9,8 @@ import Version from '../../../../components/Version.astro';
 
 This page installs Musonic Server without Docker: you download one program, give it a configuration file, and let systemd start it at boot. Choose it if you do not want Docker on the machine. Otherwise, [Docker](/docs/install/docker/) is simpler.
 
+[One command](/docs/install/quick/) does all of this for you: this page is for doing it by hand, or for understanding what it did.
+
 **What you need**
 
 - A Linux machine that stays on, **64-bit**: x86_64, or ARM64 (`aarch64`, such as a Raspberry Pi 3, 4 or 5 with a 64-bit system). The program is built to run on any distribution: it needs no other library.
@@ -149,6 +151,7 @@ User=<user>
 Environment=MUSONIC_CONFIG=/etc/musonic-server/config.toml
 ExecStart=/opt/musonic-server/musonic-server
 StateDirectory=musonic-server
+StateDirectoryMode=0700
 Restart=always
 RestartSec=3
 KillSignal=SIGINT
@@ -168,6 +171,7 @@ Replace `<user>` with the name of the user who owns your music (yours: `whoami` 
 | `Environment=MUSONIC_CONFIG=…` | Where the configuration file is. |
 | `ExecStart=/opt/musonic-server/musonic-server` | The program, with no argument: it serves. The console in `/opt/musonic-server/admin` is found next to it. |
 | `StateDirectory=musonic-server` | systemd creates `/var/lib/musonic-server`, owned by `<user>`: the `data_dir` of the configuration. |
+| `StateDirectoryMode=0700` | Only that user can open the folder: the other accounts of the machine cannot read the database. |
 | `Restart=always` | **Required**: the console's **Restart** button stops the server and counts on systemd to start it again. It also starts it again after a crash. |
 | `KillSignal=SIGINT` | `systemctl stop` asks the server to stop cleanly, as **Ctrl+C** would: it finishes the requests in progress. |
 | `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=full` | The service cannot gain rights, has its own `/tmp`, and cannot change system folders. |

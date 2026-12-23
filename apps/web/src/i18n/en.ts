@@ -2,7 +2,7 @@
  * @file en.ts
  * @description English strings of the web client. Same shape as fr.ts (checked by the type).
  * @author DoodzProg
- * @version 0.5.0
+ * @version 0.5.1
  * @license CC-BY-NC-4.0
  */
 
@@ -225,6 +225,22 @@ export const en: typeof fr = {
     },
     refresh: 'New suggestions',
   },
+  playlistMembers: {
+    title: 'Members',
+    share: 'Share with accounts',
+    help: 'The people you invite see this playlist in their library, and can add, move and remove songs. The name and the cover stay yours.',
+    name: 'Account name on this server',
+    invite: 'Invite',
+    owner: 'Owner',
+    remove: (name: string) => `Remove ${name}`,
+    leave: 'Leave this playlist',
+    left: 'You left the playlist',
+    unknown: 'No account of this server has this name.',
+    notAllowed: 'Your account cannot share playlists. Ask the administrator of the server.',
+    failed: 'The server did not answer. Try again.',
+    addedBy: (name: string) => `Added by ${name}`,
+    by: (owner: string, n: number) => `${owner} + ${n}`,
+  },
   playlistMenu: {
     more: 'More options for the playlist',
     label: (name: string) => `Options of the playlist ${name}`,
@@ -305,6 +321,11 @@ export const en: typeof fr = {
     languageHint: 'Shared with the Musonic website. The page reloads to apply it.',
     player: 'Playback',
     showRemaining: 'Show the time left',
+    volumeMode: 'Volume normalization',
+    volumeModeHint: 'Songs play equally loud: the loudest are turned down. By album keeps the difference between the quiet and loud songs of an album.',
+    volumeOff: 'Off',
+    volumeTrack: 'By song',
+    volumeAlbum: 'By album',
     crossfade: 'Crossfade between tracks',
     crossfadeOff: 'Off',
     crossfadeSeconds: (seconds: number) => `${seconds} s`,
@@ -505,6 +526,27 @@ export const en: typeof fr = {
     keyEscape: 'Esc',
     shuffle: { off: 'Shuffle: off, in order', on: 'Shuffle: on', magic: 'Shuffle: Magic' },
     repeat: { none: 'Repeat: off', all: 'Repeat: all', one: 'Repeat: this song' },
+  },
+  jam: {
+    tile: 'Jam',
+    title: 'Jam',
+    help: 'Your guests scan this code: a web page opens, without an app or an account, with what is playing, the queue and the lyrics. The music only plays on your devices.',
+    start: 'Start a Jam',
+    guestsMay: 'Your guests',
+    canAdd: 'Can add songs',
+    viewOnly: 'Only look',
+    copy: 'Copy the link',
+    copied: 'Link copied',
+    share: 'Share',
+    qr: 'QR code of the Jam',
+    local: 'This address only works on your home network: your guests must be on your Wi-Fi.',
+    guests: (n: number) => (n === 0 ? 'Nobody has joined yet' : n === 1 ? '1 guest' : `${n} guests`),
+    guest: 'Guest',
+    added: (n: number) => (n === 1 ? '1 song added' : `${n} songs added`),
+    end: 'End the Jam',
+    failed: 'The server did not answer. Try again.',
+    addedBy: (name: string, title: string) => `${name} added “${title}”`,
+    addedByGuest: (title: string) => `A guest added “${title}”`,
   },
   queue: {
     title: 'Queue',

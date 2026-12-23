@@ -3,7 +3,7 @@
  * @description Imperative playback action helpers used across screens. Every list now starts through the playback engine (launchers.ts); the
  *   legacy loaders are gone. Skips always go through the engine.
  * @author DoodzProg
- * @version 2.4.1
+ * @version 2.4.2
  * @license CC-BY-NC-4.0
  */
 import TrackPlayer from './player';
@@ -54,6 +54,7 @@ export function toRNTPTrack(t: Track) {
     album: t.album,
     artwork: playerArtwork(t),
     duration: t.duration,
+    replayGain: t.replayGain,
     coverArt: t.coverArt,
     artistId: t.artistId,
     isMagic: t.isMagic,
@@ -123,6 +124,7 @@ export async function fetchAutoplayTracks(
           artist: s.artist ?? '',
           album: s.album ?? '',
           duration: s.duration ?? 0,
+          replayGain: s.replayGain,
           coverArt: s.coverArt,
           streamUrl: getStreamUrl(sid),
           url: getStreamUrl(sid),

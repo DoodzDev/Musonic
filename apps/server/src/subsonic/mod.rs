@@ -13,7 +13,7 @@ pub(crate) mod media;
 mod model;
 mod musonic;
 mod online;
-mod playlists;
+pub mod playlists;
 mod podcasts;
 mod queue;
 mod radio;
@@ -26,6 +26,7 @@ mod xml;
 
 pub use annotations::NowPlaying;
 pub use cache::{Answer, AnswerCache, Snapshot};
+pub(crate) use media::ffmpeg_bin;
 pub use model::iso_date;
 pub use transcoded::dir as transcoded_dir;
 
@@ -252,8 +253,13 @@ impl Ctx {
 
     /// Tells the user's devices what changed (see [`crate::events`]).
     pub fn emit(&self, event: crate::events::Event) {
+        self.emit_to(&self.user.id, event);
+    }
+
+    /// To the devices of another account.
+    pub fn emit_to(&self, user_id: &str, event: crate::events::Event) {
         let by = crate::events::device(&self.headers, self.params.get("device"));
-        self.state.events.emit(&self.user.id, by.as_deref(), event);
+        self.state.events.emit(user_id, by.as_deref(), event);
     }
 }
 
@@ -766,6 +772,35 @@ fn valid_callback(cb: &str) -> bool {
         && cb
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+}
+
+/// A Subsonic answer for `user`, asked by the server itself (a Jam's guests search as their host).
+pub async fn ask(state: &AppState, user: User, name: &str, params: &[(&str, &str)]) -> Reply {
+    dispatch(&asking(state, user, params), name).await
+}
+
+/// A picture (`getCoverArt`) for `user`, online catalog included.
+pub async fn cover_for(
+    state: &AppState,
+    user: User,
+    id: &str,
+    size: &str,
+) -> Result<Response, ApiError> {
+    media::cover_art(&asking(state, user, &[("id", id), ("size", size)])).await
+}
+
+fn asking(state: &AppState, user: User, params: &[(&str, &str)]) -> Ctx {
+    Ctx {
+        state: state.clone(),
+        user,
+        params: Params(
+            params
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect(),
+        ),
+        headers: HeaderMap::new(),
+    }
 }
 
 /// Shared helper: `{"key": value}`.

@@ -33,6 +33,7 @@ export default defineConfig({
             { slug: 'docs', label: 'Overview', translations: { fr: 'Vue d’ensemble' } },
             { slug: 'docs/start/how-it-works', label: 'How Musonic works', translations: { fr: 'Comment marche Musonic' } },
             { slug: 'docs/start/compatibility', label: 'What works with which server', translations: { fr: 'Ce qui marche avec quel serveur' } },
+            { slug: 'docs/install/quick', label: 'Install in one command', translations: { fr: 'Installer en une commande' } },
             { slug: 'docs/install/docker', label: 'Install with Docker', translations: { fr: 'Installer avec Docker' } },
             { slug: 'docs/install/binary', label: 'Install without Docker', translations: { fr: 'Installer sans Docker' } },
             { slug: 'docs/install/first-start', label: 'First start', translations: { fr: 'Premier démarrage' } },

@@ -69,7 +69,8 @@ Valeurs oui/non : dans l'environnement, `1`, `true`, `yes` et `on` veulent dire 
 | `MUSONIC_CONFIG` | — | chemin | aucun | Fichier de configuration à lire (TOML). |
 | `MUSONIC_BIND` | `bind` | adresse:port | `127.0.0.1:4533` (image Docker : `0.0.0.0:4533`) | Adresse et port d'écoute du serveur. |
 | `MUSONIC_DATA_DIR` | `data_dir` | chemin | `data` (image Docker : `/data`) | Base de données, caches, sauvegardes. Voir [Le dossier de données](#le-dossier-de-données). |
-| `MUSONIC_MUSIC_DIR` | `music_dir` | chemin | aucun (image Docker : `/music`) | Racine de la bibliothèque musicale. Sans lui, la bibliothèque reste vide. |
+| `MUSONIC_MUSIC_DIR` | `music_dir` | chemin | aucun (image Docker : `/music`) | Dossier de musique principal : les imports y vont. Sans dossier de musique, la bibliothèque reste vide. |
+| `MUSONIC_MUSIC_DIRS` | `music_dirs` | chemins séparés par `:` (`;` sous Windows) ; une liste dans le fichier | aucun | D'autres dossiers de musique, sur d'autres disques par exemple, dans la même bibliothèque. Avec Docker, montez d'abord chacun dans le conteneur (`- /mnt/disk2:/music2:ro`), puis donnez le chemin du conteneur (`/music2`). Si un disque n'est pas branché, ses titres, vos likes et vos playlists sont conservés. |
 | `MUSONIC_ADMIN_DIR` | `admin_dir` | chemin | `admin` à côté du programme, sinon `/usr/share/musonic/admin` | Dossier de la console construite. Sans elle, l'adresse affiche une courte page à la place. |
 | `MUSONIC_HOST_NET_DEV` | `host_net_dev` | chemin | `/host/net/dev` | Le `/proc/net/dev` de la machine vu depuis un conteneur, pour compter le trafic de toute la machine dans l'écran Données. |
 | `MUSONIC_FFMPEG` | — | chemin | `ffmpeg` | Le programme ffmpeg utilisé pour transcoder. |
@@ -79,6 +80,8 @@ Valeurs oui/non : dans l'environnement, `1`, `true`, `yes` et `on` veulent dire 
 | Variable | Clé du fichier | Type | Par défaut | Effet |
 |---|---|---|---|---|
 | `MUSONIC_SCAN_INTERVAL_MINUTES` | `scan_interval_minutes` | minutes | `60` | Temps entre deux scans programmés. `0` = aucun : les changements du dossier sont de toute façon vus au fil de l'eau. |
+| `MUSONIC_MEASURE_VOLUME` | `measure_volume` | true / false | `true` | Mesure le volume des titres sans tags ReplayGain, pour la normalisation du volume des applis. Demande ffmpeg ; un titre à la fois, à la priorité la plus basse. Les fichiers ne sont pas modifiés. |
+| `measure_volume` | Bibliothèque | Mesurer le volume des titres | activé / désactivé |
 
 ### Catalogue en ligne, fournisseurs et imports
 
@@ -91,6 +94,7 @@ Valeurs oui/non : dans l'environnement, `1`, `true`, `yes` et `on` veulent dire 
 | `MUSONIC_SUBSONIC_PROVIDER_USER` | `subsonic_provider_user` | texte | aucun | Son nom de compte. Obligatoire avec l'URL. Si un compte de ce nom existe sur ce serveur, il ne voit que la bibliothèque (pour un OctoFiesta placé devant ce serveur, voir [Catalogue en ligne](/fr/docs/library/online-catalogue/)). |
 | `MUSONIC_SUBSONIC_PROVIDER_PASSWORD` | — | texte | aucun | Son mot de passe. Environnement uniquement. Obligatoire avec l'URL. |
 | `MUSONIC_IMPORT` | `import` | oui/non | oui | Importer en fichiers les titres en ligne likés ou ajoutés à une playlist (il faut un fournisseur qui importe). |
+| `MUSONIC_INBOX_DIR` | `inbox_dir` | chemin | aucun | Dossier d'import surveillé : déposez-y des fichiers audio, le serveur complète leurs tags et les range dans la bibliothèque. Il doit être en dehors du dossier de musique. Un chemin relatif se trouve dans le dossier de données : avec Docker, `inbox` est le dossier `inbox` de `./data`. Ce qui ne peut pas être rangé va dans son dossier `failed`, avec la raison. |
 | `MUSONIC_IMPORT_DIR` | `import_dir` | nom de dossier | `Musonic` | Dossier des imports, dans le dossier de musique. |
 | `MUSONIC_IMPORT_QUALITY` | `import_quality` | `mp3_128`, `mp3_320`, `flac` | `mp3_320` | Qualité maximale des fichiers importés (le meilleur qu'a le fournisseur, jusqu'à ce niveau). |
 

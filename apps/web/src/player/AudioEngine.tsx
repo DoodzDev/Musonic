@@ -11,18 +11,19 @@
  *   shortcuts and the system media controls (media keys, desktop media
  *   widget, phone lock screen with its progress bar), reports plays to the server (useScrobbler). Podcast episodes
  *   resume where the account stopped, save their position, may play faster
- *   and never crossfade. Musonic Connect may ask the next track to start at a
+ *   and never crossfade. Loud songs are turned down when the volume
+ *   normalization is on (`volumeFactor` in @musonic/core). Musonic Connect may ask the next track to start at a
  *   position, or paused. Components read the controls with `useTransport`
  *   (transport.ts).
  * @author DoodzProg
- * @version 0.7.0
+ * @version 0.7.1
  * @license CC-BY-NC-4.0
  */
 
 import { offlineAudioUrl } from '../lib/offline.ts';
-import { streamQuality } from './prefs.ts';
+import { streamQuality, volumeMode } from './prefs.ts';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
-import { crossfadeLength } from '@musonic/core';
+import { crossfadeLength, volumeFactor, type Song } from '@musonic/core';
 import { entryKey, peekNext } from '@musonic/core/playback';
 import { useApp } from '../context/AppContext.tsx';
 import { useMusonicServer } from '../lib/musonicApi.ts';
@@ -36,6 +37,8 @@ import { isEpisode, SPEEDS } from '../lib/podcasts.ts';
 
 const VOLUME_KEY = 'musonic.volume';
 const SPEED_KEY = 'musonic.podcastSpeed';
+/** Waits before trying a song again after an error, seconds: about a minute in all. */
+const RETRIES_S = [1, 2, 4, 8, 15, 30];
 /** How often an episode's position is saved while it plays. */
 const SAVE_EVERY_S = 10;
 
@@ -75,6 +78,9 @@ export function AudioEngine({ children }: { children: ReactNode }) {
   const deckB = useRef<HTMLAudioElement>(null);
   const active = useRef<Deck>(0);
   const mixer = useRef<Mixer | null>(null);
+  // What each element plays, for the volume normalization.
+  const loaded = useRef<[Song | null, Song | null]>([null, null]);
+  const equalize = volumeMode.use();
   // The next entry fading in on the other element while the current one, still shown, fades out.
   const fade = useRef<{ next: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   // The entry the queue moves to at the end of a fade: already playing, it is not loaded again.
@@ -90,6 +96,9 @@ export function AudioEngine({ children }: { children: ReactNode }) {
   const [speed, setSpeed] = useState(readSpeed);
   // An episode resumes once its length is known; its position is saved every few seconds.
   const pendingSeek = useRef(0);
+  /** The listener wants music: a song stopped by an error is tried again. */
+  const wanted = useRef(false);
+  const retry = useRef<{ count: number; from: number; timer?: ReturnType<typeof setTimeout> }>({ count: 0, from: 0 });
   const savedAt = useRef(0);
   // Sleep timer "end of track": the next track (loaded within 2 s of the end) does not start.
   const holdNext = useRef(0);
@@ -152,6 +161,13 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     setGain(d, 1);
   }
 
+  /** Volume of an element: the listener's, turned down for a loud song (volume normalization). */
+  function setLevel(d: Deck) {
+    const el = deck(d);
+    const playing = loaded.current[d];
+    if (el) el.volume = volume * (playing && !isEpisode(playing.id) ? volumeFactor(equalize, playing.replayGain) : 1);
+  }
+
   /** Near the end of the track: the next entry starts on the other element and fades in as this one fades out. */
   function startFade(next: WebTrack, seconds: number) {
     const el = deck(other());
@@ -159,6 +175,8 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     el.crossOrigin = 'anonymous';
     el.src = offlineAudioUrl(next.id) ?? client.streamUrl(next.id, streamQuality.get());
     el.playbackRate = 1;
+    loaded.current[other()] = next;
+    setLevel(other());
     rampGain(other(), true, seconds);
     rampGain(active.current, false, seconds);
     fade.current = { next: entryKey(next), timer: setTimeout(() => latest.current.handOver(), seconds * 1000 + 250) };
@@ -192,7 +210,31 @@ export function AudioEngine({ children }: { children: ReactNode }) {
   }
 
   function startPlay(el: HTMLAudioElement) {
+    wanted.current = true;
+    // After an error (network cut, server restarting) an element plays nothing until it is
+    // loaded again: at the second it had reached.
+    if (el.error) {
+      pendingSeek.current ||= el.currentTime;
+      setFailed(false);
+      el.load();
+    }
     el.play().catch(() => setPlaying(false));
+  }
+
+  /** Tried again by itself for a minute, unless paused meanwhile. */
+  function retryLater() {
+    const delay = RETRIES_S[retry.current.count];
+    if (!wanted.current || delay === undefined) return;
+    clearTimeout(retry.current.timer);
+    const at = pendingSeek.current || (audio()?.currentTime ?? 0);
+    if (retry.current.count === 0) retry.current.from = at;
+    retry.current.count += 1;
+    retry.current.timer = setTimeout(() => latest.current.retryNow(), delay * 1000);
+  }
+
+  function retryNow() {
+    const el = audio();
+    if (el?.error && wanted.current) startPlay(el);
   }
 
   useEffect(() => registerSleepPause(() => latest.current.sleepPause()), []);
@@ -216,6 +258,9 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     cancelFade();
     if (!el) return;
     setFailed(false);
+    clearTimeout(retry.current.timer);
+    retry.current.count = 0;
+    wanted.current = false;
     publishPosition(0);
     setDuration(song.duration ?? 0);
     // A transfer (Musonic Connect) resumes where the other device was; an episode where the account stopped.
@@ -225,6 +270,8 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     el.crossOrigin = mixer.current || getCrossfade() > 0 ? 'anonymous' : null;
     el.src = offlineAudioUrl(song.id) ?? client.streamUrl(song.id, streamQuality.get());
     el.playbackRate = isEpisode(song.id) ? speed : 1;
+    loaded.current[active.current] = song;
+    setLevel(active.current);
     connectMixer();
     if (takeStartPaused()) {
       setPlaying(false);
@@ -240,17 +287,18 @@ export function AudioEngine({ children }: { children: ReactNode }) {
   }, [client, entry, setPlaying]);
 
   useEffect(() => {
-    for (const el of [deckA.current, deckB.current]) {
-      if (!el) continue;
-      el.volume = volume;
-      el.muted = muted;
+    for (const d of [0, 1] as const) {
+      const el = deck(d);
+      if (el) el.muted = muted;
+      setLevel(d);
     }
     try {
       localStorage.setItem(VOLUME_KEY, String(volume));
     } catch {
       // Volume is a convenience: losing it is harmless.
     }
-  }, [volume, muted]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volume, muted, equalize]);
 
   useEffect(() => {
     const el = audio();
@@ -288,8 +336,10 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     togglePlay() {
       const el = audio();
       if (!el || !song) return;
-      if (el.paused) startPlay(el);
-      else {
+      if (el.paused || el.error) {
+        retry.current.count = 0;
+        startPlay(el);
+      } else {
         cancelFade();
         el.pause();
       }
@@ -322,14 +372,25 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     },
   };
   const sleepPause = () => {
+    wanted.current = false;
     cancelFade();
     audio()?.pause();
   };
   // Event listeners registered once read the latest controls through this ref.
-  const latest = useRef({ transport, player, sleepPause, handOver });
+  const latest = useRef({ transport, player, sleepPause, handOver, retryNow });
   useLayoutEffect(() => {
-    latest.current = { transport, player, sleepPause, handOver };
+    latest.current = { transport, player, sleepPause, handOver, retryNow };
   });
+
+  useEffect(() => {
+    const online = () => latest.current.retryNow();
+    const waiting = retry.current;
+    window.addEventListener('online', online);
+    return () => {
+      window.removeEventListener('online', online);
+      clearTimeout(waiting.timer);
+    };
+  }, []);
 
   // The queue changed during a fade (track removed, moved, shuffle, repeat one): the fade starts again with what now comes next.
   useEffect(() => {
@@ -354,24 +415,32 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // System media controls: media keys and the desktop's media widget.
+  // System media controls: media keys, the desktop's media widget, a phone's lock screen.
+  const setMediaActions = useRef(() => {});
   useEffect(() => {
     if (!('mediaSession' in navigator)) return;
     const session = navigator.mediaSession;
-    const actions: [MediaSessionAction, MediaSessionActionHandler][] = [
+    const actions: [MediaSessionAction, MediaSessionActionHandler | null][] = [
+      // iOS shows its own "10 s" buttons in place of previous / next unless they are refused.
+      ['seekbackward', null],
+      ['seekforward', null],
       ['play', () => latest.current.transport.togglePlay()],
       ['pause', () => latest.current.transport.togglePlay()],
       ['previoustrack', () => latest.current.transport.previous()],
       ['nexttrack', () => latest.current.player.hasNext && latest.current.player.next()],
       ['seekto', (details) => details.seekTime != null && latest.current.transport.seek(details.seekTime)],
     ];
-    for (const [action, handler] of actions) {
-      try {
-        session.setActionHandler(action, handler);
-      } catch {
-        // Action not supported by this browser.
+    const apply = () => {
+      for (const [action, handler] of actions) {
+        try {
+          session.setActionHandler(action, handler);
+        } catch {
+          // Action not supported by this browser.
+        }
       }
-    }
+    };
+    apply();
+    setMediaActions.current = apply;
     return () => {
       for (const [action] of actions) {
         try {
@@ -420,6 +489,8 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     onPause: (e: SyntheticEvent<HTMLAudioElement>) => {
       // The end of a track fading out is no pause: the next one already plays.
       if (!isActive(e) || (fade.current && e.currentTarget.ended)) return;
+      // Browsers also say « pause » after an error: that is no choice of the listener.
+      if (!e.currentTarget.error) wanted.current = false;
       setPlaying(false);
       scrobbler.interrupt();
       savePosition(e.currentTarget.currentTime);
@@ -431,13 +502,21 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     },
     onSeeking: (e: SyntheticEvent<HTMLAudioElement>) => isActive(e) && scrobbler.interrupt(),
     onSeeked: (e: SyntheticEvent<HTMLAudioElement>) => isActive(e) && syncPositionState(e.currentTarget),
-    onPlaying: (e: SyntheticEvent<HTMLAudioElement>) => isActive(e) && syncPositionState(e.currentTarget),
+    onPlaying: (e: SyntheticEvent<HTMLAudioElement>) => {
+      if (!isActive(e)) return;
+      // iOS picks the lock screen's buttons when an element starts: with two of them (crossfade),
+      // the second one needs them given again.
+      setMediaActions.current();
+      syncPositionState(e.currentTarget);
+    },
     onRateChange: (e: SyntheticEvent<HTMLAudioElement>) => isActive(e) && syncPositionState(e.currentTarget),
     onTimeUpdate: (e: SyntheticEvent<HTMLAudioElement>) => {
       if (!isActive(e)) return;
       const el = e.currentTarget;
       publishPosition(el.currentTime);
       if (el.paused) return;
+      // Really playing again (some browsers say « playing » just before failing).
+      if (retry.current.count && el.currentTime > retry.current.from + 3) retry.current.count = 0;
       scrobbler.progress(el.currentTime);
       if (episode && Math.abs(el.currentTime - savedAt.current) >= SAVE_EVERY_S) savePosition(el.currentTime);
       if (fade.current || !mixer.current?.gains) return;
@@ -475,7 +554,12 @@ export function AudioEngine({ children }: { children: ReactNode }) {
         setPlaying(false);
       } else if (replay) restart();
     },
-    onError: (e: SyntheticEvent<HTMLAudioElement>) => isActive(e) && song && setFailed(true),
+    onError: (e: SyntheticEvent<HTMLAudioElement>) => {
+      if (!isActive(e) || !song) return;
+      setFailed(true);
+      setPlaying(false);
+      retryLater();
+    },
   };
 
   return (

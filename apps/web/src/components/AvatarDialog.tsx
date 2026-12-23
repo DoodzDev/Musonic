@@ -5,7 +5,7 @@
  *   app and the other browsers of the account show the same one. "Default" goes back
  *   to the initial on orange.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.0.1
  * @license CC-BY-NC-4.0
  */
 
@@ -26,6 +26,7 @@ import { tr } from '../i18n/index.ts';
 import { saveAvatar } from '../lib/avatar.ts';
 import { AccountAvatar } from './AccountAvatar.tsx';
 import { CloseIcon } from './icons/CloseIcon.tsx';
+import { Backdrop } from './Backdrop.tsx';
 
 const t = tr.avatar;
 
@@ -59,7 +60,7 @@ export function AvatarDialog({ avatar, onClose }: { avatar: Avatar | null; onClo
   }
 
   return (
-    <div className="dialog-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
+    <Backdrop onClose={onClose}>
       <div className="dialog avatar-dialog" role="dialog" aria-modal="true" aria-label={t.title}>
         <div className="dialog-head">
           <h2 className="dialog-title">{t.title}</h2>
@@ -121,6 +122,6 @@ export function AvatarDialog({ avatar, onClose }: { avatar: Avatar | null; onClo
           <button type="button" className="btn-primary" disabled={busy} onClick={() => void save(draft)}>{t.save}</button>
         </div>
       </div>
-    </div>
+    </Backdrop>
   );
 }

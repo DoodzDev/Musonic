@@ -9,7 +9,7 @@
  *   layouts. Updates are checked from Profile > About. The visual choices show a
  *   small preview of each option.
  * @author DoodzProg
- * @version 3.3.0
+ * @version 3.3.1
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useState} from 'react';
@@ -229,6 +229,8 @@ export default function SettingsScreen({advanced = false}: {advanced?: boolean})
       setUseWaveformScrubber: st.setUseWaveformScrubber,
       crossfadeDuration: st.crossfadeDuration,
       setCrossfadeDuration: st.setCrossfadeDuration,
+      volumeMode: st.volumeMode,
+      setVolumeMode: st.setVolumeMode,
       rotationLocked: st.rotationLocked,
       setRotationLocked: st.setRotationLocked,
       navBarPosition: st.navBarPosition,
@@ -338,6 +340,17 @@ export default function SettingsScreen({advanced = false}: {advanced?: boolean})
             />
             <Text variant="subhead" color="textSecondary" style={styles.sliderValue}>{s.crossfadeDuration} s</Text>
           </View>
+        </Block>
+        <Block label={t.settings.volume.label} description={t.settings.volume.desc}>
+          <SegmentedControl
+            options={[
+              {value: 'off', label: t.settings.volume.off},
+              {value: 'track', label: t.settings.volume.track},
+              {value: 'album', label: t.settings.volume.album},
+            ]}
+            value={s.volumeMode}
+            onChange={s.setVolumeMode}
+          />
         </Block>
       </ListGroup>
 

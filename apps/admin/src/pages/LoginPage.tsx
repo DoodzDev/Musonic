@@ -3,23 +3,30 @@
  * @description Signing in to the console, and the page for accounts that are not
  *   administrators (they listen with Musonic Web or an app, same address).
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.1.1
  * @license CC-BY-NC-4.0
  */
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Icon } from '@musonic/icons';
 import { api, ApiError, session } from '../api.ts';
 import { ErrorLine } from '../components/ui.tsx';
 import { t } from '../i18n/index.ts';
+import { SetupPage } from './SetupPage.tsx';
 
 export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [empty, setEmpty] = useState(false);
   const navigate = useNavigate();
+
+  // A server just installed has no account yet: it is created here, not signed in to.
+  useEffect(() => {
+    api<{ needed: boolean }>('/v1/setup', { auth: false }).then((r) => setEmpty(r.needed)).catch(() => {});
+  }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -38,6 +45,7 @@ export function LoginPage({ onSignedIn }: { onSignedIn: () => void }) {
     }
   }
 
+  if (empty) return <SetupPage onSignedIn={onSignedIn} onTaken={() => setEmpty(false)} />;
   return (
     <div className="public">
       <form className="box" onSubmit={submit}>

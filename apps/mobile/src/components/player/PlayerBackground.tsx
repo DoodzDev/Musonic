@@ -11,16 +11,15 @@
  *   white text stays readable. Without a cover, a radial wash of the cover
  *   colour is drawn instead.
  * @author DoodzProg
- * @version 3.1.0
+ * @version 3.2.0
  * @license CC-BY-NC-4.0
  */
 import React, {useEffect, useRef, useState} from 'react';
 import {Animated, StyleSheet, View} from 'react-native';
-import Svg, {Defs, RadialGradient, Rect, Stop} from 'react-native-svg';
 import LinearGradient from 'react-native-linear-gradient';
-import MaskedView from '@react-native-masked-view/masked-view';
 import {getCoverArtUrl} from '../../api/client';
 import {coverTone} from '../../services/coverTone';
+import {hexToRgba} from '../../utils/colorUtils';
 import BlurredCover, {BLURRED_COVER_SOURCE_SIZE} from '../ui/BlurredCover';
 
 const BASE = '#0A0A0B';
@@ -41,20 +40,15 @@ type Layer = {
   opacity: Animated.Value;
 };
 
-/** Mask of the square: opaque centre, edges fading to transparent (a soft disc). */
-function SoftEdgeMask({side}: {side: number}) {
-  return (
-    <Svg width={side} height={side}>
-      <Defs>
-        <RadialGradient id="softEdge" cx={side / 2} cy={side / 2} r={side / 2} gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor="#000" stopOpacity={1} />
-          <Stop offset={SOLID_UNTIL} stopColor="#000" stopOpacity={1} />
-          <Stop offset="1" stopColor="#000" stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Rect width={side} height={side} fill="url(#softEdge)" />
-    </Svg>
-  );
+/**
+ * Edges of the square fading into the fill colour (a soft disc): the colour drawn over the cover
+ * gives the same pixels as a mask on the cover. Drawn by the GPU: the mask kept three pictures of
+ * 1400 px a side in memory for as long as the player was built, that is for the whole session.
+ */
+function SoftEdge({side, fill}: {side: number; fill: string}) {
+  const clear = hexToRgba(fill, 0);
+  const image = `radial-gradient(circle ${side / 2}px at center, ${clear} 0%, ${clear} ${SOLID_UNTIL * 100}%, ${hexToRgba(fill, 1)} 100%)`;
+  return <View style={[StyleSheet.absoluteFill, {experimental_backgroundImage: image}]} />;
 }
 
 function CoverLayer({layer, width, height, center, onLoad}: {
@@ -68,29 +62,18 @@ function CoverLayer({layer, width, height, center, onLoad}: {
   const side = (width > height ? height : width) * EXTEND;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, {backgroundColor: layer.fill, opacity: layer.opacity}]}>
-      <MaskedView
-        style={[styles.square, {width: side, height: side, left: center.x - side / 2, top: center.y - side / 2}]}
-        maskElement={<SoftEdgeMask side={side} />}>
+      <View style={[styles.square, {width: side, height: side, left: center.x - side / 2, top: center.y - side / 2}]}>
         <BlurredCover uri={layer.uri} side={side} onLoad={onLoad} />
-      </MaskedView>
+        <SoftEdge side={side} fill={layer.fill} />
+      </View>
       <View style={[StyleSheet.absoluteFill, styles.dim, {opacity: layer.dim}]} />
     </Animated.View>
   );
 }
 
 function TintFallback({tint, width, height}: {tint: string; width: number; height: number}) {
-  return (
-    <Svg width={width} height={height}>
-      <Defs>
-        <RadialGradient id="playerTint" cx={width / 2} cy={0} rx={width * 1.4} ry={height * 0.85} fx={width / 2} fy={0} gradientUnits="userSpaceOnUse">
-          <Stop offset="0" stopColor={tint} stopOpacity={1} />
-          <Stop offset="0.5" stopColor={tint} stopOpacity={0.35} />
-          <Stop offset="1" stopColor={tint} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Rect width={width} height={height} fill="url(#playerTint)" />
-    </Svg>
-  );
+  const image = `radial-gradient(ellipse ${width * 1.4}px ${height * 0.85}px at 50% 0%, ${tint} 0%, ${hexToRgba(tint, 0.35)} 50%, ${hexToRgba(tint, 0)} 100%)`;
+  return <View style={[StyleSheet.absoluteFill, {experimental_backgroundImage: image}]} />;
 }
 
 type Props = {

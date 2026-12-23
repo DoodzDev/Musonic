@@ -69,7 +69,8 @@ Yes/no values: in the environment, `1`, `true`, `yes` and `on` mean **yes** (any
 | `MUSONIC_CONFIG` | — | path | none | Configuration file to read (TOML). |
 | `MUSONIC_BIND` | `bind` | address:port | `127.0.0.1:4533` (Docker image: `0.0.0.0:4533`) | Address and port the server listens on. |
 | `MUSONIC_DATA_DIR` | `data_dir` | path | `data` (Docker image: `/data`) | Database, caches, backups. See [The data folder](#the-data-folder). |
-| `MUSONIC_MUSIC_DIR` | `music_dir` | path | none (Docker image: `/music`) | Root of the music library. Without it, the library stays empty. |
+| `MUSONIC_MUSIC_DIR` | `music_dir` | path | none (Docker image: `/music`) | Main music folder: the imports go there. Without a music folder, the library stays empty. |
+| `MUSONIC_MUSIC_DIRS` | `music_dirs` | paths, separated by `:` (`;` on Windows); a list in the file | none | More music folders, on other disks for instance, in the same library. In Docker, mount each one in the container first (`- /mnt/disk2:/music2:ro`), then give the container's path (`/music2`). If a disk is not mounted, its songs, likes and playlists are kept. |
 | `MUSONIC_ADMIN_DIR` | `admin_dir` | path | `admin` next to the program, else `/usr/share/musonic/admin` | Folder of the built console. Without one, the address shows a short page instead. |
 | `MUSONIC_HOST_NET_DEV` | `host_net_dev` | path | `/host/net/dev` | The machine's `/proc/net/dev` seen from a container, to count the whole machine's traffic on the Data screen. |
 | `MUSONIC_FFMPEG` | — | path | `ffmpeg` | The ffmpeg program used to transcode. |
@@ -79,6 +80,8 @@ Yes/no values: in the environment, `1`, `true`, `yes` and `on` mean **yes** (any
 | Variable | File key | Type | Default | Effect |
 |---|---|---|---|---|
 | `MUSONIC_SCAN_INTERVAL_MINUTES` | `scan_interval_minutes` | minutes | `60` | Time between scheduled scans. `0` = none: changes in the folder are picked up as they happen anyway. |
+| `MUSONIC_MEASURE_VOLUME` | `measure_volume` | true / false | `true` | Measure the volume of songs without ReplayGain tags, for the volume normalization of the apps. Needs ffmpeg; one song at a time, at the lowest priority. Files are not changed. |
+| `measure_volume` | Library | Measure the volume of songs | on / off |
 
 ### Online catalog, providers and imports
 
@@ -91,6 +94,7 @@ Yes/no values: in the environment, `1`, `true`, `yes` and `on` mean **yes** (any
 | `MUSONIC_SUBSONIC_PROVIDER_USER` | `subsonic_provider_user` | text | none | Its account name. Required with the URL. If an account of that name exists on this server, it sees the library only (for an OctoFiesta in front of this server, see [Online catalogue](/docs/library/online-catalogue/)). |
 | `MUSONIC_SUBSONIC_PROVIDER_PASSWORD` | — | text | none | Its password. Environment only. Required with the URL. |
 | `MUSONIC_IMPORT` | `import` | yes/no | yes | Import online songs as files when they are liked or added to a playlist (needs a provider that imports). |
+| `MUSONIC_INBOX_DIR` | `inbox_dir` | path | none | Watched import folder: drop audio files in it, the server completes their tags and files them in the library. It must be outside the music folder. A relative path is inside the data folder: with Docker, `inbox` is the `inbox` folder of `./data`. What cannot be filed goes to its `failed` folder, with the reason. |
 | `MUSONIC_IMPORT_DIR` | `import_dir` | folder name | `Musonic` | Folder of the imports, inside the music folder. |
 | `MUSONIC_IMPORT_QUALITY` | `import_quality` | `mp3_128`, `mp3_320`, `flac` | `mp3_320` | Highest quality of imported files (the best the provider has, up to it). |
 

@@ -5,7 +5,7 @@ description: Comment créer le compte administrateur de Musonic Server, ouvrir l
 
 import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
-Cette page vous mène d'un serveur qui répond à des personnes qui écoutent : votre compte administrateur, la console, le premier scan, le lecteur web et les invitations. Faites-la une fois, juste après l'installation [avec Docker](/fr/docs/install/docker/) ou [sans Docker](/fr/docs/install/binary/).
+Cette page vous mène d'un serveur qui répond à des personnes qui écoutent : votre compte administrateur, la console, le premier scan, le lecteur web et les invitations. Faites-la une fois, juste après l'installation [en une commande](/fr/docs/install/quick/) (votre compte existe déjà : commencez à l'étape 2), [avec Docker](/fr/docs/install/docker/) ou [sans Docker](/fr/docs/install/binary/).
 
 **Ce qu'il vous faut**
 
@@ -15,7 +15,9 @@ Cette page vous mène d'un serveur qui répond à des personnes qui écoutent : 
 
 ## 1. Créer le compte administrateur
 
-Le premier compte se crée en ligne de commande. Avant lui, il n'existe aucun compte, et personne ne peut se connecter.
+**Dans le navigateur** : [ouvrez la console](#2-ouvrir-la-console). Tant que le serveur n'a aucun compte, elle affiche « Bienvenue dans Musonic » à la place de la connexion : choisissez un nom et un mot de passe, et vous êtes l'administrateur. Faites-le juste après l'installation : la première personne qui ouvre cette page l'obtient.
+
+**Ou en ligne de commande**, sur la machine du serveur :
 
 <Steps>
 
@@ -47,7 +49,7 @@ Le premier compte se crée en ligne de commande. Avant lui, il n'existe aucun co
 
 2. **Tapez votre mot de passe, puis appuyez sur Entrée.**
 
-   La commande affiche `Password for <name>:`. Le mot de passe **s'affiche à l'écran pendant que vous le tapez** : vérifiez que personne ne regarde.
+   La commande affiche `Password for <name>:`. Le mot de passe **ne s'affiche pas** pendant la saisie.
 
 3. **Vérifiez la réponse.**
 

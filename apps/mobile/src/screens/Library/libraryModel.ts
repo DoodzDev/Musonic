@@ -5,7 +5,7 @@
  *   list built from starred artists, starred albums and liked songs, and
  *   the sort with pinned entries on top. No React, for the tests.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.1.1
  * @license CC-BY-NC-4.0
  */
 import type {SubsonicAlbum, SubsonicArtist, SubsonicSong} from '../../api/types';
@@ -21,6 +21,10 @@ export type LibraryEntry = {
   /** Album artist; a show's author. */
   artist?: string;
   songCount?: number;
+  /** A playlist of another account: its owner. */
+  owner?: string;
+  /** A playlist the account cannot edit. */
+  readonly?: boolean;
   coverId?: string;
   /** Playlists: downloaded tracks, out of `downloadable` (non-online tracks). */
   downloaded?: number;
