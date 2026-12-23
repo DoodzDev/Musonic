@@ -1,0 +1,104 @@
+---
+title: Install in one command
+description: How to install Musonic Server on a Linux machine with one command, what it asks, what it puts where, how to update with the same command and how to remove it.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+One command installs Musonic Server on a Linux machine, asks two or three questions, and prints the address to open. It takes a few minutes.
+
+**What you need**
+
+- A Linux machine that stays on, **64-bit**: x86_64, or ARM64 such as a Raspberry Pi 3, 4 or 5 with a 64-bit system.
+- **systemd**: Debian, Ubuntu, Raspberry Pi OS, Fedora and Arch all use it. On a NAS or another system, use [Docker](/docs/install/docker/).
+- A terminal on that machine (directly, or through `ssh`), and an account that can use `sudo`.
+- Your music in a folder on that machine, or an empty folder to fill later.
+
+## Install
+
+<Steps>
+
+1. **Run the command.**
+
+   ```sh
+   curl -fsSL https://musonic.doodz.dev/install.sh | sudo sh
+   ```
+
+2. **Give your music folder**, for example `/home/alice/Music`. If it does not exist, it is created.
+
+3. **Choose the name and the password of your account.** It is the administrator of the server. The password is not shown while you type it.
+
+4. **Open the address it prints**, for example `http://192.168.1.20:4533`, in a browser on the same network. Sign in: you are in the [console](/docs/admin/console/), and your music is already being scanned.
+
+</Steps>
+
+Go on with the [first start](/docs/install/first-start/#3-sign-in): install the web player, then invite people.
+
+<Aside type="tip" title="Read it before you run it">
+A command that runs as `sudo` deserves a look: [open the script](https://musonic.doodz.dev/install.sh). Every step is also explained by hand in [Install without Docker](/docs/install/binary/).
+</Aside>
+
+## What it does
+
+| Step | Detail |
+|---|---|
+| Downloads the program | The newest server version, for your machine, from the [GitHub releases](https://github.com/DoodzDev/Musonic/releases). |
+| Installs ffmpeg | From your distribution, if it is not there. It makes songs lighter on mobile data. |
+| Chooses who runs the server | The owner of the music folder, never `root`. If the folder belongs to `root`, your own account, or a `musonic` user created for it. |
+| Chooses the address | See below. |
+| Starts a service | `musonic-server`, now and at every boot. |
+
+**The address.** On a home network, the server answers to the whole network, so that phones reach it. On a machine with a public address (a rented server), it only answers on the machine itself: without HTTPS, passwords would travel in clear. The command then prints how to open the console from your computer; the next step is [HTTPS](/docs/install/https/). If port 4533 is taken (Navidrome uses the same one), the next free port is used.
+
+| What | Where |
+|---|---|
+| The program and its console | `/opt/musonic-server/` |
+| The settings | `/etc/musonic-server/config.toml` |
+| Accounts, database, backups | `/var/lib/musonic-server/` |
+| The service | `/etc/systemd/system/musonic-server.service` |
+
+To change the music folder or the address, edit the settings, then run `sudo systemctl restart musonic-server`.
+
+## Update
+
+Run the same command again. It replaces the program, keeps your settings, accounts and music, and asks nothing. The version you had stays in `/opt/musonic-server.old`: see [Go back to an older version](/docs/install/update/#go-back-to-an-older-version).
+
+## Without questions
+
+For a script, give the answers in advance:
+
+```sh
+curl -fsSL https://musonic.doodz.dev/install.sh | sudo MUSONIC_MUSIC_DIR=/srv/music sh
+```
+
+| Variable | What it sets |
+|---|---|
+| `MUSONIC_MUSIC_DIR` | The music folder. |
+| `MUSONIC_ADMIN`, `MUSONIC_PASSWORD` | The first account. Without them and without a terminal, no account is created: see [First start](/docs/install/first-start/#1-create-the-administrator-account). |
+| `MUSONIC_BIND` | The address and port, for example `127.0.0.1:4533` behind a reverse proxy. |
+| `MUSONIC_VERSION` | A given version, for example `1.14.0`. |
+
+## Remove it
+
+```sh
+sudo systemctl disable --now musonic-server
+sudo rm /etc/systemd/system/musonic-server.service
+sudo rm -r /opt/musonic-server /etc/musonic-server
+```
+
+Your music is not touched. The accounts, playlists and likes stay in `/var/lib/musonic-server`: delete that folder too if you do not want them any more.
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `this machine does not use systemd` | Use [Docker](/docs/install/docker/). |
+| `the user "…" cannot read …` | Give that user access to the folder and to the folders above it, or choose another folder. |
+| `the server does not answer` | The last lines of its log are printed just above. More: `journalctl -u musonic-server -n 50`. |
+| The address does not open from another device | The firewall of the machine: the command prints the line that opens the port. |
+
+## Next steps
+
+- [First start](/docs/install/first-start/): the web player and the invitations.
+- [Reach it from outside (HTTPS)](/docs/install/https/).
+- [Coming from Navidrome](/docs/migration/navidrome/).

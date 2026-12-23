@@ -9,6 +9,8 @@ import Version from '../../../../../components/Version.astro';
 
 Cette page installe Musonic Server sans Docker : vous téléchargez un programme, vous lui donnez un fichier de configuration, et systemd le lance au démarrage de la machine. Choisissez-la si vous ne voulez pas de Docker sur la machine. Sinon, [Docker](/fr/docs/install/docker/) est plus simple.
 
+[Une seule commande](/fr/docs/install/quick/) fait tout cela pour vous : cette page sert à le faire à la main, ou à comprendre ce qu'elle a fait.
+
 **Ce qu'il vous faut**
 
 - Une machine Linux qui reste allumée, en **64 bits** : x86_64, ou ARM64 (`aarch64`, comme un Raspberry Pi 3, 4 ou 5 avec un système 64 bits). Le programme est fait pour tourner sur n'importe quelle distribution : il n'a besoin d'aucune autre bibliothèque.
@@ -149,6 +151,7 @@ User=<user>
 Environment=MUSONIC_CONFIG=/etc/musonic-server/config.toml
 ExecStart=/opt/musonic-server/musonic-server
 StateDirectory=musonic-server
+StateDirectoryMode=0700
 Restart=always
 RestartSec=3
 KillSignal=SIGINT
@@ -168,6 +171,7 @@ Remplacez `<user>` par le nom de l'utilisateur à qui appartient votre musique (
 | `Environment=MUSONIC_CONFIG=…` | L'emplacement du fichier de configuration. |
 | `ExecStart=/opt/musonic-server/musonic-server` | Le programme, sans argument : il sert. La console dans `/opt/musonic-server/admin` est trouvée à côté. |
 | `StateDirectory=musonic-server` | systemd crée `/var/lib/musonic-server`, appartenant à `<user>` : le `data_dir` de la configuration. |
+| `StateDirectoryMode=0700` | Seul cet utilisateur peut ouvrir le dossier : les autres comptes de la machine ne peuvent pas lire la base. |
 | `Restart=always` | **Indispensable** : le bouton **Redémarrer** de la console arrête le serveur et compte sur systemd pour le relancer. Il le relance aussi après un plantage. |
 | `KillSignal=SIGINT` | `systemctl stop` demande au serveur de s'arrêter proprement, comme **Ctrl+C** : il termine les requêtes en cours. |
 | `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=full` | Le service ne peut pas obtenir de droits, a son propre `/tmp`, et ne peut pas modifier les dossiers du système. |

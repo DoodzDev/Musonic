@@ -126,7 +126,7 @@ Creates an account. With `--admin`, the account is an administrator.
 </Steps>
 
 <Aside type="caution">
-The password is shown on screen as you type it. Clear the terminal afterwards if someone can see it. You can also give it in the `MUSONIC_PASSWORD` environment variable (`docker compose exec -e MUSONIC_PASSWORD=<password> musonic-server musonic-server user add <name>`), but it then stays in your shell history.
+The password is not shown as you type it. You can also give it in the `MUSONIC_PASSWORD` environment variable (`docker compose exec -e MUSONIC_PASSWORD=<password> musonic-server musonic-server user add <name>`), but it then stays in your shell history.
 </Aside>
 
 Errors: `usage: user add <name> [--admin]` (no name), `invalid username`, `the password needs at least 8 characters`, `this username is taken`.
