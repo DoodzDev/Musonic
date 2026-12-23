@@ -6,14 +6,14 @@
 
   const TEXT = {
     en: {
-      jam: (host) => `${host}'s Jam`, queue: 'Up next', lyrics: 'Lyrics', add: 'Add a song', name: 'Your name (optional)', search: 'Song or artist',
+      jam: (host) => `${host}'s Jam`, queue: 'Up next', lyrics: 'Lyrics', add: 'Add a song', name: 'Your name', nameLabel: 'Your name (optional), shown with the songs you add', search: 'Search a song or an artist',
       added: (name) => `Added by ${name}`, guest: 'Added by a guest', nothing: 'Nothing is playing for now.', emptyQueue: 'The queue is empty.',
       noLyrics: 'No lyrics for this song.', noFound: 'No song found.', ok: 'Added to the queue', over: 'This Jam is over. Thank you for coming!',
       lost: 'Connection lost, trying again…', viewOnly: 'The host no longer takes songs.', nothingPlays: 'The host must start the music first.',
       already: 'This song is already in the queue.', slow: 'That is a lot of songs! Wait a few minutes.', failed: 'It did not work. Try again.', from: 'Lyrics from lrc.red', put: (title) => `Add ${title}`,
     },
     fr: {
-      jam: (host) => `Le Jam de ${host}`, queue: 'À suivre', lyrics: 'Paroles', add: 'Ajouter', name: 'Votre nom (facultatif)', search: 'Titre ou artiste',
+      jam: (host) => `Le Jam de ${host}`, queue: 'À suivre', lyrics: 'Paroles', add: 'Ajouter', name: 'Votre nom', nameLabel: 'Votre nom (facultatif), affiché avec les titres que vous ajoutez', search: 'Rechercher un titre, un artiste',
       added: (name) => `Ajouté par ${name}`, guest: 'Ajouté par un invité', nothing: 'Rien ne joue pour le moment.', emptyQueue: 'La file d’attente est vide.',
       noLyrics: 'Pas de paroles pour ce titre.', noFound: 'Aucun titre trouvé.', ok: 'Ajouté à la file d’attente', over: 'Ce Jam est terminé. Merci d’être venu !',
       lost: 'Connexion perdue, nouvel essai…', viewOnly: 'L’hôte ne prend plus de titres.', nothingPlays: 'L’hôte doit d’abord lancer la musique.',
@@ -122,6 +122,7 @@
     document.title = `${t.jam(state.host)} · Musonic`;
     $('message').textContent = '';
     $('live').hidden = false;
+    $('name').hidden = !state.canAdd;
     $('now-title').textContent = p ? p.title : t.nothing;
     $('now-artist').textContent = p ? p.artist || '' : '';
     picture($('now-cover'), p && p.cover, 300);
@@ -281,6 +282,7 @@
       if (e.status === 404) {
         over = true;
         $('live').hidden = true;
+        $('name').hidden = true;
         $('message').textContent = t.over;
         awake(false);
         return;
@@ -292,7 +294,9 @@
   }
 
   $('name').placeholder = t.name;
-  $('name').setAttribute('aria-label', t.name);
+  $('name').setAttribute('aria-label', t.nameLabel);
+  $('name').title = t.nameLabel;
+  $('name').onkeydown = (e) => { if (e.key === 'Enter') $('name').blur(); };
   $('name').value = store.get('musonic.jam.name');
   $('name').onchange = () => store.set('musonic.jam.name', $('name').value.trim());
   $('search').placeholder = t.search;

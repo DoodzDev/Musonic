@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-23
+
 ### Added
 - **Shared playlists** (#24, ADR-034, with a Musonic Server that has them): "Share with accounts" in a playlist's menu invites people of your server by their account name. They add, move and remove songs; everyone sees the change at once, without reloading, and a song's menu says who added it. A member can leave from the same menu.
 - **Jam** (#17, ADR-035, with a Musonic Server that has it): in the queue, the **Jam** tile shows a QR code. Your guests scan it and a web page opens, without an app or an account: the song playing, the queue and the lyrics. You choose whether they add songs or only look, see who is there, and end it when you want. The music only plays on your devices.

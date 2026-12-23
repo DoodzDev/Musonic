@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-23
+
 ### Added
 - **First account in the browser**: a server without any account shows "Welcome to Musonic" in its console, to create the administrator. It showed a sign-in page nobody could pass.
 - **Shared playlists** (#24, ADR-034): the owner of a playlist invites other accounts of the server, up to 50. A member finds it in their library and adds, moves and removes songs; the name, the comment, the cover and the deletion stay the owner's. `GET /v1/playlists/{id}/members`, `PUT` with `{username}` to invite, `DELETE /v1/playlists/{id}/members/{userId}` to remove a member or leave. Inviting needs the "public playlists" right. Every member's devices learn of a change at once (`playlist` event).
