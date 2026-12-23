@@ -105,6 +105,21 @@ export function LibraryPage() {
       {last && <p className="muted small" style={{ marginTop: -8 }}>{last}</p>}
       <ErrorLine error={error ?? settings.error} />
 
+      {overview && (overview.folders.length > 1 || overview.folders.some((f) => f.offline)) && (
+        <div className="card" style={{ marginBottom: 16 }}>
+          <b>{t.library.folders}</b>
+          {overview.folders.map((f) => (
+            <div key={f.path} className="mt-s">
+              <div className="row spread">
+                <span style={{ wordBreak: 'break-all' }}>{f.path}</span>
+                <span className={f.offline ? 'tag bad' : 'muted small'}>{f.offline ? t.library.folderOffline : t.library.folderFiles(f.files, f.files.toLocaleString(t.locale))}</span>
+              </div>
+              {f.offline && <p className="muted small" style={{ margin: '4px 0 0' }}>{t.library.folderOfflineHelp}</p>}
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="tabs" role="tablist">
         {FILTERS.map((f) => {
           const n = count(f);

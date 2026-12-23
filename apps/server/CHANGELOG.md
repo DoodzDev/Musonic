@@ -12,6 +12,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Volume of each song** (#27), for the volume normalization of the clients: songs carry the OpenSubsonic `replayGain` (`trackGain`, `trackPeak`, `albumGain`, `albumPeak`), read from the ReplayGain tags of the files, or the R128 ones of Opus files. Songs without them are measured once by ffmpeg (EBU R128) in the background, one at a time at the lowest priority; files are never changed. Setting `measure_volume` (console, Library), on by default. New columns `track_file.replay_*` (migration 18); a library already scanned gets them without a full scan.
+- **Several music folders** (#26): `music_dirs` (`MUSONIC_MUSIC_DIRS`) adds folders to the main one, on other disks for instance, in a single library. A folder inside another is left out. The console's Library page lists them, with the number of files of each.
+
+### Changed
+- **A disk that is not mounted no longer empties the library**: a music folder that is gone, unreadable or empty keeps its songs, likes and playlists, and the console says so. The songs play again as soon as the disk is back. After emptying a folder on purpose, start a full scan.
+- A song present in several copies plays from one that can be read.
+
+### Fixed
+- A subfolder that could not be read (rights, failing disk) made its songs missing: they are kept.
 
 ## [1.14.0] - 2026-12-22
 

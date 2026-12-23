@@ -44,22 +44,28 @@ async fn audio_file(ctx: &Ctx, id: &str) -> Result<AudioFile, ApiError> {
         .state
         .db
         .call(move |c| {
-            Ok(c.query_row(
+            let mut st = c.prepare_cached(
                 "SELECT l.path, f.path, f.format, f.bit_rate, f.size FROM track_file f
                    JOIN library l ON l.id = f.library_id
                   WHERE f.track_id = ?1 AND f.missing = 0
-                  ORDER BY coalesce(f.bit_rate, 0) DESC, f.id LIMIT 1",
-                [&id],
-                |r| {
+                  ORDER BY coalesce(f.bit_rate, 0) DESC, f.id",
+            )?;
+            let mut files = st
+                .query_map([&id], |r| {
                     Ok(AudioFile {
                         path: Path::new(&r.get::<_, String>(0)?).join(r.get::<_, String>(1)?),
                         format: r.get(2)?,
                         bit_rate: r.get(3)?,
                         size: r.get::<_, i64>(4)? as u64,
                     })
-                },
-            )
-            .optional()?)
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            // Several copies: one that can be read (a disk may not be mounted), else the best.
+            let n = match files.len() {
+                0 | 1 => 0,
+                _ => files.iter().position(|f| f.path.is_file()).unwrap_or(0),
+            };
+            Ok((!files.is_empty()).then(|| files.swap_remove(n)))
         })
         .await?;
     found.ok_or_else(|| ApiError::not_found("Song"))
@@ -635,11 +641,12 @@ async fn cover_source(state: &AppState, id: &str) -> Result<Option<Cover>, ApiEr
                 )?;
                 return Ok(url.map(Cover::Remote));
             };
-            let root: String =
-                c.query_row("SELECT path FROM library ORDER BY id LIMIT 1", [], |r| {
-                    r.get(0)
-                })?;
             if let Some(rel) = cover_ref.strip_prefix("file:") {
+                // Relative to the main folder, or in full for the others.
+                let root: String =
+                    c.query_row("SELECT path FROM library WHERE name = 'Music'", [], |r| {
+                        r.get(0)
+                    })?;
                 return Ok(Some(Cover::Local {
                     kind: "file".to_owned(),
                     path: Path::new(&root).join(rel),
@@ -647,14 +654,15 @@ async fn cover_source(state: &AppState, id: &str) -> Result<Option<Cover>, ApiEr
                 }));
             }
             if let Some(file_id) = cover_ref.strip_prefix("embedded:") {
-                let rel: Option<String> = c
+                let file: Option<(String, String)> = c
                     .query_row(
-                        "SELECT path FROM track_file WHERE id = ?1",
+                        "SELECT l.path, f.path FROM track_file f
+                           JOIN library l ON l.id = f.library_id WHERE f.id = ?1",
                         [file_id],
-                        |r| r.get(0),
+                        |r| Ok((r.get(0)?, r.get(1)?)),
                     )
                     .optional()?;
-                return Ok(rel.map(|rel| Cover::Local {
+                return Ok(file.map(|(root, rel)| Cover::Local {
                     kind: "embedded".to_owned(),
                     path: Path::new(&root).join(rel),
                     stamp,

@@ -688,6 +688,10 @@ export const fr = {
     lastScan: (files: string, missing: number, added: number, errors: number, secs: string) =>
       `${files} fichiers · ${added} ${plural(added, 'titre ajouté', 'titres ajoutés')} · ${missing} ${plural(missing, 'manquant', 'manquants')} · ${errors} ${plural(errors, 'erreur', 'erreurs')} · ${secs} s`,
     noFolder: "Aucun dossier de musique n'est réglé sur ce serveur.",
+    folders: 'Dossiers de musique',
+    folderFiles: (n: number, text: string) => `${text} ${plural(n, 'fichier', 'fichiers')}`,
+    folderOffline: 'Inaccessible',
+    folderOfflineHelp: "Ce dossier est vide ou illisible, comme lorsqu'un disque n'est pas branché. Ses titres, vos likes et vos playlists sont conservés. Si vous l'avez vidé volontairement, lancez un scan complet.",
     scanning: 'Scan en cours…',
     quick: 'Scan rapide',
     full: 'Scan complet',

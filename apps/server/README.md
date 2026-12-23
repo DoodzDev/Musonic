@@ -65,7 +65,8 @@ cargo run --release
 | Configuration file (TOML) | `MUSONIC_CONFIG` | none |
 | `bind` | `MUSONIC_BIND` | `127.0.0.1:4533` |
 | `data_dir` (database, caches) | `MUSONIC_DATA_DIR` | `data` |
-| `music_dir` | `MUSONIC_MUSIC_DIR` | none |
+| `music_dir`: main music folder (imports go there) | `MUSONIC_MUSIC_DIR` | none |
+| `music_dirs`: more music folders, same library | `MUSONIC_MUSIC_DIRS` (separated by `:`, `;` on Windows) | none |
 | `scan_interval_minutes` (0 = only on changes) | `MUSONIC_SCAN_INTERVAL_MINUTES` | `60` |
 | `measure_volume`: measure songs without ReplayGain tags (volume normalization) | `MUSONIC_MEASURE_VOLUME` | `true` |
 | `legacy_auth`: Subsonic token sign-in (`t` + `s`) | `MUSONIC_LEGACY_AUTH` | `true` |

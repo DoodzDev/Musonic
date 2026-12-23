@@ -15,6 +15,9 @@ pub struct Config {
     pub data_dir: PathBuf,
     /// Root of the music library. Without it the server starts with an empty library.
     pub music_dir: Option<PathBuf>,
+    /// More music folders (another disk, a network share), scanned like the main one into the same
+    /// library. Imports go to the main one.
+    pub music_dirs: Vec<PathBuf>,
     /// Minutes between scheduled scans (0 = none; changes are picked up as they happen anyway).
     pub scan_interval_minutes: u64,
     /// Measure the volume of files without ReplayGain tags (ffmpeg, in the background), so the
@@ -72,6 +75,7 @@ impl Default for Config {
             bind: ([127, 0, 0, 1], 4533).into(),
             data_dir: "data".into(),
             music_dir: None,
+            music_dirs: Vec::new(),
             scan_interval_minutes: 60,
             measure_volume: true,
             legacy_auth: true,
@@ -120,6 +124,12 @@ impl Config {
         }
         if let Some(v) = env("MUSONIC_MUSIC_DIR") {
             cfg.music_dir = Some(v.into());
+        }
+        if let Some(v) = env("MUSONIC_MUSIC_DIRS") {
+            // Separated as in PATH: `:`, or `;` on Windows.
+            cfg.music_dirs = std::env::split_paths(&v)
+                .filter(|p| !p.as_os_str().is_empty())
+                .collect();
         }
         if let Some(v) = env("MUSONIC_LEGACY_AUTH") {
             cfg.legacy_auth =
@@ -191,9 +201,44 @@ impl Config {
     }
 }
 
+impl Config {
+    /// Every music folder, the main one first. A folder inside another, or given twice, would
+    /// show its songs twice: left out.
+    pub fn music_folders(&self) -> Vec<PathBuf> {
+        let mut out: Vec<(PathBuf, PathBuf)> = Vec::new();
+        for dir in self.music_dir.iter().chain(&self.music_dirs) {
+            let real = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.clone());
+            match out
+                .iter()
+                .find(|(_, r)| real.starts_with(r) || r.starts_with(&real))
+            {
+                None => out.push((dir.clone(), real)),
+                Some((kept, _)) if kept != dir => tracing::warn!(
+                    "music folder {} left out: it overlaps {}",
+                    dir.display(),
+                    kept.display()
+                ),
+                Some(_) => {}
+            }
+        }
+        out.into_iter().map(|(dir, _)| dir).collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn music_folders_do_not_overlap() {
+        let cfg: Config =
+            toml::from_str("music_dir = \"/a/music\"\nmusic_dirs = [\"/b\", \"/a/music/rock\", \"/b\", \"/a/musicals\"]")
+                .unwrap();
+        let names: Vec<_> = cfg.music_folders();
+        assert_eq!(names, ["/a/music", "/b", "/a/musicals"].map(PathBuf::from));
+        let only: Config = toml::from_str("music_dirs = [\"/b\"]").unwrap();
+        assert_eq!(only.music_folders(), [PathBuf::from("/b")]);
+    }
 
     #[test]
     fn reads_toml_with_defaults() {

@@ -690,6 +690,10 @@ export const en: Dict = {
     lastScan: (files: string, missing: number, added: number, errors: number, secs: string) =>
       `${files} files · ${added} ${plural(added, 'song', 'songs')} added · ${missing} missing · ${errors} ${plural(errors, 'error', 'errors')} · ${secs} s`,
     noFolder: 'No music folder is set on this server.',
+    folders: 'Music folders',
+    folderFiles: (n: number, text: string) => `${text} ${plural(n, 'file', 'files')}`,
+    folderOffline: 'Not reachable',
+    folderOfflineHelp: 'This folder is empty or cannot be read, as when a disk is not mounted. Its songs, likes and playlists are kept. If you emptied it on purpose, start a full scan.',
     scanning: 'Scanning…',
     quick: 'Quick scan',
     full: 'Full scan',

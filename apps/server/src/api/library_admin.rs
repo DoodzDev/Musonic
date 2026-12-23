@@ -63,10 +63,24 @@ const DUPLICATES: &str = "(SELECT count(*) FROM track_file f WHERE f.track_id = 
 /// Online songs (liked, in a playlist) without a file.
 const ONLINE: &str = "NOT EXISTS (SELECT 1 FROM track_file f WHERE f.track_id = t.id)";
 
+/// A music folder of the server.
+#[derive(Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MusicFolder {
+    pub path: String,
+    /// Audio files found in it.
+    pub files: u32,
+    /// It could not be reached at the last scan (a disk not mounted).
+    pub offline: bool,
+}
+
 #[derive(Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct LibraryOverview {
+    /// The music folders, the main one first.
+    pub folders: Vec<MusicFolder>,
     /// A music folder is set.
     pub enabled: bool,
     pub scanning: bool,
@@ -82,15 +96,12 @@ pub struct LibraryOverview {
     pub online: u32,
 }
 
-/// Folders holding a picture (cover.jpg, folder.png…), relative to the library root.
-fn folders_with_picture(
-    root: &std::path::Path,
-    folders: impl Iterator<Item = String>,
-) -> HashMap<String, bool> {
+/// Folders holding a picture (cover.jpg, folder.png…).
+fn folders_with_picture(folders: impl Iterator<Item = String>) -> HashMap<String, bool> {
     let mut out = HashMap::new();
     for folder in folders {
         out.entry(folder.clone()).or_insert_with(|| {
-            std::fs::read_dir(root.join(&folder))
+            std::fs::read_dir(&folder)
                 .map(|entries| {
                     entries.filter_map(Result::ok).any(|e| {
                         let name = e.file_name().to_string_lossy().to_lowercase();
@@ -117,18 +128,16 @@ async fn without_cover(state: &AppState) -> Result<Vec<String>, ApiError> {
         .db
         .call(|c| {
             Ok(c.prepare(&format!(
-                "SELECT t.id, (SELECT path FROM track_file f WHERE f.track_id = t.id AND f.missing = 0 LIMIT 1)
+                "SELECT t.id, coalesce((SELECT l.path || '/' || f.path FROM track_file f JOIN library l ON l.id = f.library_id
+                                       WHERE f.track_id = t.id AND f.missing = 0 LIMIT 1), '')
                    FROM track t WHERE {NO_COVER}"
             ))?
             .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
             .collect::<rusqlite::Result<_>>()?)
         })
         .await?;
-    let Some(root) = state.music_dir.clone() else {
-        return Ok(rows.into_iter().map(|(id, _)| id).collect());
-    };
     Ok(tokio::task::spawn_blocking(move || {
-        let pictures = folders_with_picture(&root, rows.iter().map(|(_, p)| parent(p)));
+        let pictures = folders_with_picture(rows.iter().map(|(_, p)| parent(p)));
         rows.into_iter()
             .filter(|(_, p)| !pictures.get(&parent(p)).copied().unwrap_or(false))
             .map(|(id, _)| id)
@@ -163,7 +172,38 @@ async fn overview(State(state): State<AppState>, auth: Auth) -> Reply {
         })
         .await?;
     let status = state.library.as_ref().map(|l| l.status());
+    let mut files: HashMap<String, u32> = state
+        .db
+        .call(|c| {
+            Ok(c.prepare(
+                "SELECT l.path, count(f.id) FROM library l
+                   LEFT JOIN track_file f ON f.library_id = l.id AND f.missing = 0
+                  GROUP BY l.id",
+            )?
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<rusqlite::Result<_>>()?)
+        })
+        .await?;
+    let offline = status
+        .as_ref()
+        .and_then(|s| s.last.as_ref())
+        .map(|s| s.offline.clone())
+        .unwrap_or_default();
+    let folders = state
+        .library
+        .iter()
+        .flat_map(|l| l.roots())
+        .map(|root| {
+            let path = root.to_string_lossy().into_owned();
+            MusicFolder {
+                files: files.remove(&path).unwrap_or(0),
+                offline: offline.contains(&path),
+                path,
+            }
+        })
+        .collect();
     Ok(Json(json!(LibraryOverview {
+        folders,
         enabled: state.library.is_some(),
         scanning: status.as_ref().is_some_and(|s| s.scanning),
         last_scan_at,
@@ -482,24 +522,22 @@ async fn file(
     req: Request,
 ) -> Result<Response, ApiError> {
     admin_by_token(&state, q.token).await?;
-    let Some(root) = state.music_dir.clone() else {
-        return Err(ApiError(StatusCode::NOT_FOUND, "no music folder".into()));
-    };
-    let path: Option<String> = state
+    let path: Option<(String, String)> = state
         .db
         .call(move |c| {
             Ok(c.query_row(
-                "SELECT path FROM track_file WHERE id = ?1 AND missing = 0",
+                "SELECT l.path, f.path FROM track_file f JOIN library l ON l.id = f.library_id
+                  WHERE f.id = ?1 AND f.missing = 0",
                 [&id],
-                |r| r.get(0),
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .ok())
         })
         .await?;
-    let Some(rel) = path else {
+    let Some((root, rel)) = path else {
         return Err(ApiError(StatusCode::NOT_FOUND, "no such file".into()));
     };
-    let full: PathBuf = root.join(rel);
+    let full = PathBuf::from(root).join(rel);
     // ServeFile never fails (its error is Infallible).
     let Ok(res) = tower_http::services::ServeFile::new(full)
         .oneshot(req)

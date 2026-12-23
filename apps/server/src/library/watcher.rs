@@ -1,8 +1,8 @@
 //! Keeps the library up to date: a scan at start-up, then a quick scan after changes in the music
-//! folder (grouped over a few seconds), on a schedule, or when asked. Scans never overlap.
+//! folders (grouped over a few seconds), on a schedule, or when asked. Scans never overlap.
 
 use std::{
-    path::Path,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex, mpsc},
     time::Duration,
 };
@@ -29,48 +29,55 @@ pub struct LibraryService {
     full: Arc<Mutex<bool>>,
     status: Arc<Mutex<ScanStatus>>,
     scanned: Arc<Notify>,
+    /// The music folders, the main one first.
+    roots: Arc<Vec<PathBuf>>,
 }
 
 impl LibraryService {
-    /// Starts the task. `interval`: periodic scan (`None` = only start-up, changes and requests).
-    pub fn start(scanner: Scanner, root: std::path::PathBuf, interval: Option<Duration>) -> Self {
+    /// Starts the task, one scanner per music folder. `interval`: periodic scan (`None` = only start-up, changes and requests).
+    pub fn start(scanners: Vec<Scanner>, interval: Option<Duration>) -> Self {
         let service = Self {
             wake: Arc::new(Notify::new()),
             full: Arc::new(Mutex::new(false)),
             status: Arc::new(Mutex::new(ScanStatus::default())),
             scanned: Arc::new(Notify::new()),
+            roots: Arc::new(scanners.iter().map(|s| s.root().to_owned()).collect()),
         };
 
         let this = service.clone();
         tokio::spawn(async move {
             // Watching every folder takes a while on a large library: done here, so the server
             // answers meanwhile; before the first scan, so no change is missed.
-            let wake = this.wake.clone();
-            let watched = root.clone();
-            let watcher = tokio::task::spawn_blocking(move || watch(&watched, wake, DEBOUNCE))
-                .await
-                .map_err(|e| notify::Error::generic(&e.to_string()))
-                .and_then(|r| r);
-            let _watcher = match watcher {
-                Ok(w) => Some(w), // Lives as long as the task.
-                Err(e) => {
-                    tracing::warn!(
-                        "cannot watch {}: {e}; relying on scheduled scans",
-                        root.display()
-                    );
-                    None
-                }
-            };
+            // A watcher lives as long as its folder can be reached.
+            let mut watchers: Vec<Option<RecommendedWatcher>> = Vec::new();
+            for scanner in &scanners {
+                watchers.push(watch_folder(scanner.root(), &this.wake).await);
+            }
             loop {
                 let full =
                     std::mem::take(&mut *this.full.lock().unwrap_or_else(|e| e.into_inner()));
                 this.set(|s| s.scanning = true);
-                let result = scanner.scan(full).await;
+                let mut total: Option<ScanStats> = None;
+                for (scanner, watcher) in scanners.iter().zip(&mut watchers) {
+                    match scanner.scan(full).await {
+                        Ok(stats) => {
+                            // A disk mounted again is another file system: watched anew.
+                            if !stats.offline.is_empty() {
+                                *watcher = None;
+                            } else if watcher.is_none() {
+                                *watcher = watch_folder(scanner.root(), &this.wake).await;
+                            }
+                            total.get_or_insert_default().add(stats);
+                        }
+                        Err(e) => {
+                            tracing::error!("scan of {} failed: {e:#}", scanner.root().display())
+                        }
+                    }
+                }
                 this.set(|s| {
                     s.scanning = false;
-                    match result {
-                        Ok(stats) => s.last = Some(stats),
-                        Err(ref e) => tracing::error!("scan failed: {e:#}"),
+                    if total.is_some() {
+                        s.last = total;
                     }
                 });
                 this.scanned.notify_one();
@@ -102,6 +109,10 @@ impl LibraryService {
         self.wake.notify_one();
     }
 
+    pub fn roots(&self) -> &[PathBuf] {
+        &self.roots
+    }
+
     pub fn status(&self) -> ScanStatus {
         self.status
             .lock()
@@ -114,6 +125,22 @@ impl LibraryService {
 /// cover) does not: counting it would make every scan start the next one.
 fn is_change(kind: &EventKind) -> bool {
     !matches!(kind, EventKind::Access(_))
+}
+
+/// Watches a music folder, away from the async threads; `None` if it cannot be watched.
+async fn watch_folder(root: &Path, wake: &Arc<Notify>) -> Option<RecommendedWatcher> {
+    let (watched, wake) = (root.to_owned(), wake.clone());
+    tokio::task::spawn_blocking(move || watch(&watched, wake, DEBOUNCE))
+        .await
+        .map_err(|e| notify::Error::generic(&e.to_string()))
+        .and_then(|r| r)
+        .inspect_err(|e| {
+            tracing::warn!(
+                "cannot watch {}: {e}; relying on scheduled scans",
+                root.display()
+            )
+        })
+        .ok()
 }
 
 /// Watches `root`; `wake` is notified once changes have stopped for `quiet`.

@@ -55,7 +55,25 @@ pub struct ScanStats {
     pub files_missing: usize,
     pub tracks_added: usize,
     pub errors: Vec<String>,
+    /// Music folders that could not be reached (a disk not mounted): their songs are kept.
+    pub offline: Vec<String>,
     pub duration_ms: u128,
+}
+
+impl ScanStats {
+    /// Adds the scan of another music folder.
+    pub fn add(&mut self, other: ScanStats) {
+        self.full |= other.full;
+        self.folders += other.folders;
+        self.folders_changed += other.folders_changed;
+        self.files += other.files;
+        self.files_read += other.files_read;
+        self.files_missing += other.files_missing;
+        self.tracks_added += other.tracks_added;
+        self.errors.extend(other.errors);
+        self.offline.extend(other.offline);
+        self.duration_ms += other.duration_ms;
+    }
 }
 
 struct WalkedFile {
@@ -113,7 +131,10 @@ fn has_ext(name: &str, exts: &[&str]) -> bool {
 /// Symlinks are followed, but a folder that is already one of its own ancestors (a link to a
 /// parent folder, or two links pointing at each other) is reported and skipped: without that
 /// check such a link made the walk endless.
-fn walk(root: &Path, errors: &mut Vec<String>) -> Vec<WalkedFolder> {
+///
+/// `unreadable` receives the folders that exist but could not be read (a failing disk, a right
+/// taken away): what they held is unknown, not gone.
+fn walk(root: &Path, errors: &mut Vec<String>, unreadable: &mut Vec<String>) -> Vec<WalkedFolder> {
     let mut out = Vec::new();
     // Each pending folder carries the real paths of the folders above it.
     let mut pending: Vec<(PathBuf, Option<String>, Vec<PathBuf>)> =
@@ -133,6 +154,9 @@ fn walk(root: &Path, errors: &mut Vec<String>) -> Vec<WalkedFolder> {
             Ok(e) => e,
             Err(e) => {
                 errors.push(format!("{}: {e}", dir.display()));
+                if dir == root || e.kind() != std::io::ErrorKind::NotFound {
+                    unreadable.push(rel_path(root, &dir));
+                }
                 continue;
             }
         };
@@ -209,6 +233,21 @@ pub struct Scanner {
     db: Db,
     root: PathBuf,
     library_id: i64,
+    /// The main folder: its cover files are kept relative to it, those of the others in full.
+    main: bool,
+}
+
+/// Name of the main music folder's library; the others are named by their path.
+const MAIN: &str = "Music";
+
+/// Whether a music folder can be read and holds something. A disk not mounted leaves its folder
+/// gone, unreadable or empty.
+pub fn reachable(root: &Path) -> bool {
+    std::fs::read_dir(root).is_ok_and(|entries| {
+        entries
+            .filter_map(|e| e.ok())
+            .any(|e| !e.file_name().to_string_lossy().starts_with('.'))
+    })
 }
 
 struct Known {
@@ -232,6 +271,12 @@ impl Scanner {
                     .optional()?;
                 if let Some(old) = before.filter(|old| *old != path) {
                     tracing::info!("music folder moved from {old} to {path}");
+                    // It takes the place of a folder that was one of the others.
+                    c.execute(
+                        "UPDATE library SET path = path || '#' || id, name = name || '#' || id
+                          WHERE path = ?1",
+                        [&path],
+                    )?;
                 }
                 c.execute(
                     "INSERT INTO library(name, path) VALUES ('Music', ?1)
@@ -249,7 +294,75 @@ impl Scanner {
             db,
             root,
             library_id,
+            main: true,
         })
+    }
+
+    /// Registers one more music folder, known by its path.
+    pub async fn extra(db: Db, root: PathBuf) -> Result<Self> {
+        let path = root.to_string_lossy().into_owned();
+        let library_id = db
+            .call(move |c| {
+                c.execute(
+                    "INSERT INTO library(name, path) VALUES (?1, ?1) ON CONFLICT DO NOTHING",
+                    [&path],
+                )?;
+                Ok(
+                    c.query_row("SELECT id FROM library WHERE path = ?1", [&path], |r| {
+                        r.get(0)
+                    })?,
+                )
+            })
+            .await?;
+        Ok(Self {
+            db,
+            root,
+            library_id,
+            main: false,
+        })
+    }
+
+    /// One scanner per folder (the main one first); the folders no longer in the configuration
+    /// leave the library: their songs are missing, as deleted files, until they come back.
+    pub async fn all(db: &Db, roots: &[PathBuf]) -> Result<Vec<Self>> {
+        let mut scanners = Vec::new();
+        for (i, root) in roots.iter().enumerate() {
+            scanners.push(if i == 0 {
+                Self::new(db.clone(), root.clone()).await?
+            } else {
+                Self::extra(db.clone(), root.clone()).await?
+            });
+        }
+        let kept: Vec<i64> = scanners.iter().map(|s| s.library_id).collect();
+        if !kept.is_empty() {
+            db.call(move |c| {
+                let tx = c.transaction()?;
+                let ids: Vec<i64> = tx
+                    .prepare("SELECT id FROM library")?
+                    .query_map([], |r| r.get(0))?
+                    .collect::<rusqlite::Result<_>>()?;
+                for id in ids.into_iter().filter(|id| !kept.contains(id)) {
+                    tx.execute(
+                        "UPDATE folder SET missing = 1, hash = '' WHERE library_id = ?1 AND missing = 0",
+                        [id],
+                    )?;
+                    let gone = tx.execute(
+                        "UPDATE track_file SET missing = 1 WHERE library_id = ?1 AND missing = 0",
+                        [id],
+                    )?;
+                    if gone > 0 {
+                        tracing::info!(files = gone, "a music folder left the configuration");
+                    }
+                }
+                Ok(tx.commit()?)
+            })
+            .await?;
+        }
+        Ok(scanners)
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
     }
 
     pub async fn scan(&self, full: bool) -> Result<ScanStats> {
@@ -260,11 +373,13 @@ impl Scanner {
         };
 
         let root = self.root.clone();
-        let (folders, walk_errors) = tokio::task::spawn_blocking(move || {
-            let mut errors = Vec::new();
-            (walk(&root, &mut errors), errors)
-        })
-        .await?;
+        let (folders, walk_errors, unreadable, reachable) =
+            tokio::task::spawn_blocking(move || {
+                let (mut errors, mut unreadable) = (Vec::new(), Vec::new());
+                let folders = walk(&root, &mut errors, &mut unreadable);
+                (folders, errors, unreadable, reachable(&root))
+            })
+            .await?;
         stats.errors = walk_errors;
         stats.folders = folders.len();
 
@@ -297,6 +412,19 @@ impl Scanner {
                 Ok((hashes, files))
             })
             .await?;
+
+        // A disk not mounted: nothing is known of its songs, so nothing changes. An empty folder is
+        // taken for that too, unless a full scan was asked.
+        let had_songs = known.values().any(|k| !k.missing);
+        if folders.is_empty() || (had_songs && !reachable && !full) {
+            stats.offline.push(self.root.to_string_lossy().into_owned());
+            stats.duration_ms = started.elapsed().as_millis();
+            tracing::warn!(
+                "music folder {} is empty or cannot be read: its songs, if any, are kept as they are",
+                self.root.display()
+            );
+            return Ok(stats);
+        }
 
         // Folders to look into, and the files to read in them.
         let mut to_read: Vec<(String, &WalkedFolder, &WalkedFile)> = Vec::new();
@@ -393,7 +521,13 @@ impl Scanner {
             .collect();
         let covers: HashMap<String, Option<String>> = folders
             .iter()
-            .map(|f| (f.rel.clone(), cover_file(&f.images).cloned()))
+            .map(|f| {
+                let cover = cover_file(&f.images).map(|rel| match self.main {
+                    true => rel.clone(),
+                    false => self.root.join(rel).to_string_lossy().into_owned(),
+                });
+                (f.rel.clone(), cover)
+            })
             .collect();
 
         let (added, missing) = self
@@ -424,7 +558,7 @@ impl Scanner {
                 }
 
                 let tx = c.transaction()?;
-                let missing = mark_missing(&tx, lib, &seen_folders, &changed_files)?;
+                let missing = mark_missing(&tx, lib, &seen_folders, &changed_files, &unreadable)?;
                 // A track found again (moved file) no longer needs its old, missing copy.
                 tx.execute(
                     "DELETE FROM track_file WHERE missing = 1 AND track_id IN
@@ -441,7 +575,7 @@ impl Scanner {
                 }
                 drop(st);
                 for album in &touched_albums {
-                    refresh_album(&tx, album, &covers)?;
+                    refresh_album(&tx, lib, album, &covers)?;
                 }
                 collect_garbage(&tx)?;
                 tx.execute(
@@ -770,14 +904,22 @@ fn mark_missing(
     lib: i64,
     seen_folders: &HashSet<String>,
     changed_files: &HashMap<String, HashSet<String>>,
+    unreadable: &[String],
 ) -> Result<usize> {
+    // Inside a folder that could not be read: unknown, so kept.
+    let unknown = |path: &str| {
+        unreadable.iter().any(|u| {
+            path.strip_prefix(u.as_str())
+                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+        })
+    };
     let mut gone = 0;
     let rows: Vec<(String, String)> = tx
         .prepare("SELECT id, path FROM folder WHERE library_id = ?1 AND missing = 0")?
         .query_map([lib], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<_>>()?;
     for (id, path) in rows {
-        if !seen_folders.contains(&path) {
+        if !seen_folders.contains(&path) && !unknown(&path) {
             tx.execute(
                 "UPDATE folder SET missing = 1, hash = '' WHERE id = ?1",
                 [&id],
@@ -807,6 +949,7 @@ fn mark_missing(
 /// Album fields computed from its tracks: year, release date, genres, cover.
 fn refresh_album(
     tx: &Transaction,
+    lib: i64,
     album: &str,
     covers: &HashMap<String, Option<String>>,
 ) -> Result<()> {
@@ -825,20 +968,48 @@ fn refresh_album(
         [album],
     )?;
     // Cover: an image file next to the tracks, else the first embedded picture.
-    let files: Vec<(String, String, bool)> = tx
+    let now: Option<String> =
+        tx.query_row("SELECT cover_ref FROM album WHERE id = ?1", [album], |r| {
+            r.get(0)
+        })?;
+    // A folder of another library was not walked: the cover the album has from it stays.
+    let elsewhere = |library: &str, name: &str, folder: &str| -> Option<String> {
+        let base = match name {
+            MAIN => PathBuf::from(folder),
+            _ => Path::new(library).join(folder),
+        };
+        now.clone().filter(|c| {
+            c.strip_prefix("file:")
+                .map(Path::new)
+                .and_then(Path::parent)
+                == Some(&*base)
+        })
+    };
+    let files: Vec<(String, String, bool, i64, String, String)> = tx
         .prepare(
-            "SELECT f.id, coalesce(d.path, ''), f.has_cover FROM track_file f
+            "SELECT f.id, coalesce(d.path, ''), f.has_cover, l.id, l.path, l.name FROM track_file f
+             JOIN library l ON l.id = f.library_id
              JOIN track t ON t.id = f.track_id LEFT JOIN folder d ON d.id = f.folder_id
              WHERE t.album_id = ?1 AND f.missing = 0
              ORDER BY t.disc_number, t.track_number, f.path",
         )?
         .query_map([album], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get::<_, i64>(2)? != 0))
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get::<_, i64>(2)? != 0,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+            ))
         })?
         .collect::<rusqlite::Result<_>>()?;
     let cover = files
         .iter()
-        .find_map(|(_, folder, _)| {
+        .find_map(|(_, folder, _, library, path, name)| {
+            if *library != lib {
+                return elsewhere(path, name, folder);
+            }
             covers
                 .get(folder)
                 .cloned()
@@ -848,8 +1019,8 @@ fn refresh_album(
         .or_else(|| {
             files
                 .iter()
-                .find(|(_, _, has)| *has)
-                .map(|(id, _, _)| format!("embedded:{id}"))
+                .find(|f| f.2)
+                .map(|(id, ..)| format!("embedded:{id}"))
         });
     tx.execute(
         "UPDATE album SET cover_ref = ?2 WHERE id = ?1",
