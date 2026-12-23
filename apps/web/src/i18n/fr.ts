@@ -3,7 +3,7 @@
  * @description French strings of the web client (source of truth: en.ts
  *   must have the same shape). Pick the active language through i18n/index.ts.
  * @author DoodzProg
- * @version 0.9.0
+ * @version 0.9.1
  * @license CC-BY-NC-4.0
  */
 
@@ -305,6 +305,11 @@ export const fr = {
     languageHint: 'Partagée avec le site de Musonic. La page se recharge pour l’appliquer.',
     player: 'Lecture',
     showRemaining: 'Afficher le temps restant',
+    volumeMode: 'Normalisation du volume',
+    volumeModeHint: 'Les titres sont lus au même niveau sonore : les plus forts sont baissés. Par album garde l’écart entre les titres calmes et forts d’un album.',
+    volumeOff: 'Désactivée',
+    volumeTrack: 'Par titre',
+    volumeAlbum: 'Par album',
     crossfade: 'Fondu entre les titres',
     crossfadeOff: 'Désactivé',
     crossfadeSeconds: (seconds: number) => `${seconds} s`,

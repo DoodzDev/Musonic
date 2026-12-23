@@ -419,3 +419,81 @@ fn walk_skips_symlink_loops() {
         "{errors:?}"
     );
 }
+
+/// Volume normalization (#27): a full scan keeps what was measured, a changed file is measured
+/// again, tags win.
+#[tokio::test]
+async fn volume_is_measured_once_and_kept() {
+    if std::process::Command::new("ffmpeg")
+        .arg("-version")
+        .output()
+        .is_err()
+    {
+        return;
+    }
+    let lib = Lib::new("loudness").await;
+    let tone = |rel: &str, volume: &str, tag: Option<&str>| {
+        let path = lib.root.join(rel);
+        let mut cmd = std::process::Command::new("ffmpeg");
+        cmd.args(["-v", "error", "-y", "-f", "lavfi", "-i"])
+            .arg("sine=frequency=1000:duration=3:sample_rate=44100")
+            .args(["-af", &format!("volume={volume}")])
+            .args(["-metadata", "album=Tones", "-metadata", "artist=Test"]);
+        if let Some(t) = tag {
+            cmd.args(["-metadata", t]);
+        }
+        assert!(cmd.arg(&path).status().unwrap().success());
+    };
+    tone("loud.flac", "0dB", None);
+    tone("soft.flac", "-20dB", None);
+    tone("tagged.flac", "0dB", Some("REPLAYGAIN_TRACK_GAIN=-4.50 dB"));
+    tone("opus.opus", "0dB", Some("R128_TRACK_GAIN=-1280"));
+    lib.scanner.scan(false).await.unwrap();
+    super::super::loudness::run(&lib.db, "ffmpeg", false)
+        .await
+        .unwrap();
+    let state = "SELECT group_concat(replay_state, ',') FROM (SELECT replay_state FROM track_file ORDER BY path)";
+    assert_eq!(
+        lib.q::<String>(state).await,
+        "4,1,4,1",
+        "nothing measured when off"
+    );
+    super::super::loudness::run(&lib.db, "ffmpeg", true)
+        .await
+        .unwrap();
+    assert_eq!(lib.q::<String>(state).await, "2,1,2,1");
+    let gain = "SELECT round(max(replay_track_gain) - min(replay_track_gain)) FROM track_file WHERE replay_state = 2";
+    assert_eq!(lib.q::<f64>(gain).await, 20.0, "20 dB apart");
+    assert_eq!(
+        lib.q::<f64>("SELECT replay_track_gain FROM track_file WHERE path = 'tagged.flac'")
+            .await,
+        -4.5
+    );
+    assert_eq!(
+        lib.q::<f64>("SELECT replay_track_gain FROM track_file WHERE path = 'opus.opus'")
+            .await,
+        0.0,
+        "-5 dB to -23 LUFS is 0 to -18"
+    );
+    assert_eq!(
+        lib.q::<i64>(
+            "SELECT count(DISTINCT replay_album_gain) FROM track_file WHERE replay_state = 2"
+        )
+        .await,
+        1,
+        "one gain for the album"
+    );
+    lib.scanner.scan(true).await.unwrap();
+    assert_eq!(
+        lib.q::<String>(state).await,
+        "2,1,2,1",
+        "a full scan keeps it"
+    );
+    tone("loud.flac", "-10dB", None);
+    lib.scanner.scan(false).await.unwrap();
+    assert_eq!(
+        lib.q::<String>(state).await,
+        "0,1,2,1",
+        "a changed file is looked at again"
+    );
+}

@@ -2,7 +2,7 @@
  * @file fr.ts
  * @description French texts of the console (the reference: every language has the same keys).
  * @author DoodzProg
- * @version 0.5.0
+ * @version 0.5.1
  * @license CC-BY-NC-4.0
  */
 
@@ -426,6 +426,7 @@ export const fr = {
       online: 'Catalogue en ligne',
       online_previews: 'Extraits de 30 s',
       scan_interval_minutes: 'Scan automatique',
+      measure_volume: 'Mesurer le volume des titres',
       backup_days: 'Sauvegardes gardées',
       transcode_cache_mb: 'Titres transcodés gardés',
       legacy_auth: 'Ancienne connexion Subsonic',
@@ -713,6 +714,7 @@ export const fr = {
     position: 'Position dans le titre',
     empty: 'Aucun titre.',
     scanEvery: ['Scan automatique', 'Les changements du dossier sont vus tout de suite ; un scan régulier rattrape le reste.'],
+    measureVolume: ['Mesurer le volume des titres', 'Pour la normalisation du volume des applis : les titres sans tags ReplayGain sont mesurés une fois, en arrière-plan. Les fichiers ne sont pas modifiés.'],
     every: { 0: 'Aux changements seulement', 60: 'Et toutes les heures', 360: 'Et toutes les 6 heures', 1440: 'Et une fois par jour' } as Record<number, string>,
     everyMinutes: (n: number) => `Et toutes les ${n} min`,
   },

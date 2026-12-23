@@ -4,7 +4,7 @@
  *   Media3 player when it is chosen (ADR-022, `mode.ts`). Same calls, events,
  *   hooks and constants either way; the whole app imports them from here.
  * @author DoodzProg
- * @version 1.3.0
+ * @version 1.3.1
  * @license CC-BY-NC-4.0
  */
 import RNTP, {
@@ -34,6 +34,7 @@ export function isPlayingState(state: State | string | undefined): boolean {
   return state === State.Playing || state === State.Buffering;
 }
 export const setCrossfade = native.setCrossfade;
+export const setVolumeMode = native.setVolumeMode;
 export const setCrossfadeHold = native.setCrossfadeHold;
 export const showRemote = native.showRemote;
 export type {SessionRemote} from './nativePlayer';

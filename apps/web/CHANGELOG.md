@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **iPhone lock screen: Previous and Next** (#19). iOS showed "back 10 s / forward 10 s" in their place; the player now refuses these two and gives its buttons again each time a song starts, crossfade included.
 - **iPhone: reordering the queue with a finger** (#20). While a song is held by its handle, the list no longer scrolls under the finger and iOS no longer opens its text selection.
+### Added
+- **Volume normalization** (#27), in Settings under Playback, off by default: songs play equally loud, by song or by album. The loudest are turned down, none is turned up. Works with the crossfade. Levels come from the server (Musonic Server 1.15, or any server that sends `replayGain`). Not shown on iPhone and iPad, where a page cannot set the volume.
 
 ## [1.11.0] - 2026-12-22
 

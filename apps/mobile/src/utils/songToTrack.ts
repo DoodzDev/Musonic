@@ -4,9 +4,10 @@
  *   (screens still holding their own copy move to it as they are rebuilt).
  *   Stream and artwork URLs are built in memory only: they carry credentials.
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.0.1
  * @license CC-BY-NC-4.0
  */
+import type {ReplayGain} from '@musonic/core/loudness';
 import {getCoverArtUrl, getStreamUrl} from '../api/client';
 import type {Track} from '../store/playerStore';
 
@@ -20,6 +21,7 @@ export type SongLike = {
   albumId?: string;
   coverArt?: string;
   duration?: number;
+  replayGain?: ReplayGain;
 };
 
 export function songToTrack(s: SongLike): Track {
@@ -31,6 +33,7 @@ export function songToTrack(s: SongLike): Track {
     artistId: s.artistId,
     album: s.album ?? '',
     duration: s.duration ?? 0,
+    replayGain: s.replayGain,
     coverArt: s.coverArt,
     streamUrl: getStreamUrl(id),
     url: getStreamUrl(id),

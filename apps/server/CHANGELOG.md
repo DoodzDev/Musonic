@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Volume of each song** (#27), for the volume normalization of the clients: songs carry the OpenSubsonic `replayGain` (`trackGain`, `trackPeak`, `albumGain`, `albumPeak`), read from the ReplayGain tags of the files, or the R128 ones of Opus files. Songs without them are measured once by ffmpeg (EBU R128) in the background, one at a time at the lowest priority; files are never changed. Setting `measure_volume` (console, Library), on by default. New columns `track_file.replay_*` (migration 18); a library already scanned gets them without a full scan.
+
 ## [1.14.0] - 2026-12-22
 
 ### Added

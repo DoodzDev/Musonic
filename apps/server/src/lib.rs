@@ -489,7 +489,14 @@ pub async fn run(mut config: Config, mut ext: Extensions) -> Result<()> {
             let scanner = Scanner::new(db.clone(), root.clone()).await?;
             let every = (config.scan_interval_minutes > 0)
                 .then(|| Duration::from_secs(config.scan_interval_minutes * 60));
-            Some(LibraryService::start(scanner, root.clone(), every))
+            let service = LibraryService::start(scanner, root.clone(), every);
+            library::loudness::start(
+                db.clone(),
+                subsonic::ffmpeg_bin(),
+                config.measure_volume,
+                service.scanned(),
+            );
+            Some(service)
         }
         None => None,
     };

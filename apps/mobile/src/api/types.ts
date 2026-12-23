@@ -3,9 +3,11 @@
  * @description TypeScript type definitions for all Subsonic API response objects
  *   used across the app (artists, albums, songs, playlists, search results).
  * @author DoodzProg
- * @version 1.0.0
+ * @version 1.0.1
  * @license CC-BY-NC-4.0
  */
+import type {ReplayGain} from '@musonic/core/loudness';
+
 export type SubsonicArtist = {
   id: string;
   name: string;
@@ -32,6 +34,8 @@ export type SubsonicAlbum = {
 export type ArtistRef = {id: string; name: string};
 
 export type SubsonicSong = {
+  /** How loud the file is (OpenSubsonic), for the volume normalization. */
+  replayGain?: ReplayGain;
   id: string;
   title: string;
   artist: string;

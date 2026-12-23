@@ -5,7 +5,7 @@
  *   rename, edit cover, and delete.
  *   "Add to queue" goes through the playback engine when it drives the player.
  * @author DoodzProg
- * @version 1.3.1
+ * @version 1.3.2
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useRef} from 'react';
@@ -156,6 +156,7 @@ export default function PlaylistOptionsSheet({
         coverArt: s.coverArt,
         album: s.album,
         duration: s.duration,
+        replayGain: s.replayGain,
       }));
       await playbackEngine.addToQueue(tracks as Track[]);
       onToast(getT().playlistOptions.queuedToast(tracks.length));

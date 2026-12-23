@@ -11,11 +11,11 @@
  *   A play that counts is saved on the phone first and sent with its time,
  *   so plays made offline are counted once the server answers (ISS-050).
  * @author DoodzProg
- * @version 1.9.0
+ * @version 1.9.1
  * @license CC-BY-NC-4.0
  */
 import {AppState} from 'react-native';
-import TrackPlayer, {Event, setCrossfade, setCrossfadeHold, State, usesNativePlayer} from './player';
+import TrackPlayer, {Event, setCrossfade, setCrossfadeHold, setVolumeMode, State, usesNativePlayer} from './player';
 import {useSettingsStore} from '../store/settingsStore';
 import {usePlayerStore} from '../store/playerStore';
 import {useDownloadStore} from '../store/downloadStore';
@@ -189,6 +189,14 @@ function startProgressPoller(durationSeconds: number) {
   progressPoller = id;
 }
 
+/** The native player sets the volume of each track itself: it only needs the setting. */
+function followVolumeMode() {
+  setVolumeMode(useSettingsStore.getState().volumeMode).catch(() => {});
+  useSettingsStore.subscribe((s, prev) => {
+    if (s.volumeMode !== prev.volumeMode) setVolumeMode(s.volumeMode).catch(() => {});
+  });
+}
+
 /** The native player times the fade itself (ADR-028): it only needs the setting. */
 function followCrossfadeSettings() {
   setCrossfade(useSettingsStore.getState().crossfadeDuration).catch(() => {});
@@ -204,7 +212,10 @@ function followCrossfadeSettings() {
 export async function PlaybackService() {
   // Plays saved while the server was away (also when the car starts the player alone).
   flushActivePlays();
-  if (usesNativePlayer) followCrossfadeSettings();
+  if (usesNativePlayer) {
+    followCrossfadeSettings();
+    followVolumeMode();
+  }
 
   // Safety net: if the app is backgrounded while a fade is already running
   // (started while foregrounded, then the user switched to Waze mid-fade),
@@ -325,6 +336,7 @@ export async function PlaybackService() {
             album: String(activeTrack.album ?? ''),
             coverArt: activeTrack.coverArt ? String(activeTrack.coverArt) : undefined,
             duration: Number(activeTrack.duration ?? 0),
+            replayGain: activeTrack.replayGain,
           }, {auto: true});
         }
       } catch { /* silent */ }

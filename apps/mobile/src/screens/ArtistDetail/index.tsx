@@ -9,7 +9,7 @@
  *   photo and actions in a fixed column, the rest scrolls on the right.
  *   Playback goes through the playback engine (playFromList).
  * @author DoodzProg
- * @version 2.5.0
+ * @version 2.5.1
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -67,7 +67,7 @@ function toTrack(s: SubsonicSong): Track {
   const cover = s.coverArt || s.id;
   return {
     id: String(s.id), title: s.title, artist: s.artist, artistId: s.artistId, album: s.album,
-    duration: s.duration || 0, coverArt: cover,
+    duration: s.duration || 0, coverArt: cover, replayGain: s.replayGain,
     streamUrl: getStreamUrl(s.id), url: getStreamUrl(s.id), artwork: getCoverArtUrl(cover, 300),
   };
 }

@@ -17,6 +17,9 @@ pub struct Config {
     pub music_dir: Option<PathBuf>,
     /// Minutes between scheduled scans (0 = none; changes are picked up as they happen anyway).
     pub scan_interval_minutes: u64,
+    /// Measure the volume of files without ReplayGain tags (ffmpeg, in the background), so the
+    /// clients can play every song equally loud.
+    pub measure_volume: bool,
     /// Accept the Subsonic token auth (`t` + `s`) used by many clients. It needs the password
     /// kept encrypted next to its hash; off = only password, API key and session sign-ins.
     pub legacy_auth: bool,
@@ -70,6 +73,7 @@ impl Default for Config {
             data_dir: "data".into(),
             music_dir: None,
             scan_interval_minutes: 60,
+            measure_volume: true,
             legacy_auth: true,
             online: true,
             deezer_api_url: crate::online::deezer::DEFAULT_URL.to_owned(),
@@ -139,6 +143,10 @@ impl Config {
         }
         if let Some(v) = env("MUSONIC_IMPORT_QUALITY") {
             cfg.import_quality = v;
+        }
+        if let Some(v) = env("MUSONIC_MEASURE_VOLUME") {
+            cfg.measure_volume =
+                matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on");
         }
         if let Some(v) = env("MUSONIC_UPDATE_CHECK") {
             cfg.update_check =

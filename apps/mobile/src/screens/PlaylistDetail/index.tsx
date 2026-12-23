@@ -8,7 +8,7 @@
  *   Edit mode: drag handles to reorder, red circles to remove, then Save.
  *   Play and track taps go through the playback engine (`playContext`).
  * @author DoodzProg
- * @version 2.0.3
+ * @version 2.0.4
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -88,6 +88,7 @@ function songsToTracks(songs: SubsonicSong[]): Track[] {
     artist: s.artist || getT().home.unknownArtist,
     album: s.album || 'Single',
     duration: s.duration || 0,
+    replayGain: s.replayGain,
     coverArt: s.coverArt || s.id,
     artistId: s.artistId,
     streamUrl: getStreamUrl(s.id),
@@ -390,7 +391,7 @@ export default function PlaylistDetailScreen() {
   const playDownloaded = useCallback((track: DownloadedTrack) => {
     playFromList({type: 'other'}, [{
       id: track.trackId, title: track.title, artist: track.artist, album: track.album,
-      duration: track.duration, coverArt: track.coverArt,
+      duration: track.duration, coverArt: track.coverArt, replayGain: track.replayGain,
       streamUrl: track.localPath, url: track.localPath,
       artwork: track.coverArt ? getCoverArtUrl(track.coverArt, 300) : '',
     }], 0);

@@ -3,7 +3,7 @@
  * @description English UI strings. Mirrors the structure of fr.ts exactly.
  *   Swap the active locale in i18n/index.ts to enable English.
  * @author DoodzProg
- * @version 1.9.0
+ * @version 1.9.1
  * @license CC-BY-NC-4.0
  */
 export const en = {
@@ -649,6 +649,13 @@ export const en = {
       progressDesc: 'Choose how playback progress is shown in the full player.',
       classic: 'Classic',
       waveform: 'Waveform',
+    },
+    volume: {
+      label: 'Volume normalization',
+      desc: 'Songs play equally loud: the loudest are turned down. By album keeps the difference between the quiet and loud songs of an album.',
+      off: 'Off',
+      track: 'By song',
+      album: 'By album',
     },
     transitions: {
       crossfadeLabel: 'Crossfade',

@@ -26,7 +26,7 @@
  *     A track stopped by that error is tried again once the server answers,
  *     and a Next pressed while it reconnects waits for the check (ISS-062).
  * @author DoodzProg
- * @version 1.6.0
+ * @version 1.6.1
  * @license CC-BY-NC-4.0
  */
 import TrackPlayer, {RepeatMode as NativeRepeat} from '../player';
@@ -293,6 +293,7 @@ function fromNative(t: any): Track {
     artist: String(t.artist ?? ''),
     album: String(t.album ?? ''),
     duration: Number(t.duration ?? 0),
+    replayGain: t.replayGain,
     coverArt: t.coverArt ? String(t.coverArt) : undefined,
     artistId: t.artistId,
     url: String(t.url ?? ''),

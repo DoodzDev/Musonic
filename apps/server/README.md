@@ -67,6 +67,7 @@ cargo run --release
 | `data_dir` (database, caches) | `MUSONIC_DATA_DIR` | `data` |
 | `music_dir` | `MUSONIC_MUSIC_DIR` | none |
 | `scan_interval_minutes` (0 = only on changes) | `MUSONIC_SCAN_INTERVAL_MINUTES` | `60` |
+| `measure_volume`: measure songs without ReplayGain tags (volume normalization) | `MUSONIC_MEASURE_VOLUME` | `true` |
 | `legacy_auth`: Subsonic token sign-in (`t` + `s`) | `MUSONIC_LEGACY_AUTH` | `true` |
 | `online`: online catalog in search and pages | `MUSONIC_ONLINE` | `true` |
 | `deezer_api_url` | `MUSONIC_DEEZER_API_URL` | `https://api.deezer.com` |

@@ -12,9 +12,10 @@
  *   than the password (ADR-021).
  *   Persisted across restarts; consumed by RootNavigator to gate the server-setup flow.
  * @author DoodzProg
- * @version 1.12.0
+ * @version 1.12.1
  * @license CC-BY-NC-4.0
  */
+import type {VolumeMode} from '@musonic/core/loudness';
 import {create} from 'zustand';
 import {persist, createJSONStorage} from 'zustand/middleware';
 import {mmkvStorage} from './storage';
@@ -67,6 +68,9 @@ type SettingsState = {
   activeServerId: string | null;
   crossfadeDuration: number;
   setCrossfadeDuration: (duration: number) => void;
+  /** Every song (or album) equally loud. */
+  volumeMode: VolumeMode;
+  setVolumeMode: (mode: VolumeMode) => void;
   addServer: (server: Server) => void;
   /** Replaces a saved account (same id), e.g. once its password is traded for a key. */
   updateServer: (server: Server) => void;
@@ -152,6 +156,8 @@ export const useSettingsStore = create<SettingsState>()(
       activeServerId: null,
       crossfadeDuration: 0,
       setCrossfadeDuration: duration => set({crossfadeDuration: duration}),
+      volumeMode: 'off',
+      setVolumeMode: mode => set({volumeMode: mode}),
       addServer: server =>
         set(state => ({servers: [...state.servers, server]})),
       updateServer: server =>

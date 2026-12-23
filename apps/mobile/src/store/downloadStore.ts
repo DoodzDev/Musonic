@@ -9,9 +9,10 @@
  *   request; automatic downloads (`auto`) are skipped. Past the storage
  *   limit, tracks are refused (checked when queued and again before each one).
  * @author DoodzProg
- * @version 1.2.1
+ * @version 1.2.2
  * @license CC-BY-NC-4.0
  */
+import type {ReplayGain} from '@musonic/core/loudness';
 import {create} from 'zustand';
 import {isOnlineId} from '../services/onlineIds';
 import {persist, createJSONStorage} from 'zustand/middleware';
@@ -62,6 +63,8 @@ export type DownloadedTrack = {
   coverSaved?: boolean;
   /** Track duration in seconds. */
   duration: number;
+  /** How loud the file is, for the volume normalization. */
+  replayGain?: ReplayGain;
   /** File size in bytes — used for on-screen storage usage display. */
   fileSize: number;
   /** Unix timestamp (ms) when the download completed. */
@@ -433,6 +436,7 @@ export const useDownloadStore = create<DownloadState>()(
                 coverArt: track.coverArt,
                 coverSaved,
                 duration: track.duration ?? 0,
+                replayGain: track.replayGain,
                 fileSize,
                 downloadedAt: Date.now(),
               },

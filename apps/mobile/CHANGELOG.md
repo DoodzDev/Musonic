@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Less memory: about 46 MB on a small phone** (428 to 382 MB on a Galaxy A05s). The full player, kept ready to open at once, held several large pictures for its background; the same background is now drawn by the graphics chip. It looks the same.
+### Added
+- **Volume normalization** (#27), in Settings under Playback, off by default: songs play equally loud, by song or by album. The loudest are turned down, none is turned up. Works with the crossfade, with the screen off and on downloaded songs. Levels come from the server (Musonic Server 1.15, or any server that sends `replayGain`).
 
 ## [2.11.0] - 2026-12-22
 

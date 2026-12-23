@@ -103,7 +103,8 @@ SELECT t.id, t.title, t.artist_display, t.album_id, al.title, al.artist_display,
          WHERE ta.track_id = t.id AND ta.role = 'artist'),
        (SELECT group_concat(ar.id || char(31) || ar.name, char(30) ORDER BY aa.position)
           FROM album_artist aa JOIN artist ar ON ar.id = aa.artist_id WHERE aa.album_id = t.album_id),
-       t.isrc, al.cover_ref, coalesce(al.cover_url, t.cover_url)
+       t.isrc, al.cover_ref, coalesce(al.cover_url, t.cover_url),
+       f.replay_track_gain, f.replay_track_peak, f.replay_album_gain, f.replay_album_peak
   FROM track t
   LEFT JOIN track_file f ON f.id = (SELECT id FROM track_file WHERE track_id = t.id AND missing = 0
                                 ORDER BY coalesce(bit_rate, 0) DESC, id LIMIT 1)
@@ -189,6 +190,17 @@ pub fn song(r: &Row) -> rusqlite::Result<Value> {
     put(&mut m, "played", r.get::<_, Option<i64>>(22)?.map(iso));
     if let Some(isrc) = r.get::<_, Option<String>>(26)? {
         m.insert("isrc".into(), json!([isrc]));
+    }
+    // OpenSubsonic: how loud the file is, for clients that play every song equally loud.
+    let mut gain = Map::new();
+    for (i, k) in ["trackGain", "trackPeak", "albumGain", "albumPeak"]
+        .iter()
+        .enumerate()
+    {
+        put(&mut gain, k, r.get::<_, Option<f64>>(29 + i)?);
+    }
+    if !gain.is_empty() {
+        m.insert("replayGain".into(), Value::Object(gain));
     }
     m.insert("type".into(), json!("music"));
     m.insert("mediaType".into(), json!("song"));

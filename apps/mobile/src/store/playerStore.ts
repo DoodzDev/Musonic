@@ -7,9 +7,10 @@
  *   the playback engine; queue and mode actions are handed over to it through
  *   the engine bridge (registered by the engine, so no import cycle).
  * @author DoodzProg
- * @version 2.3.0
+ * @version 2.3.1
  * @license CC-BY-NC-4.0
  */
+import type {ReplayGain} from '@musonic/core/loudness';
 import {create} from 'zustand';
 import TrackPlayer, {isPlayingState} from '../services/player';
 import {star, unstar} from '../api/endpoints/library';
@@ -33,6 +34,8 @@ export type Track = {
   artwork?: string;
   isMagic?: boolean;
   isAutoplay?: boolean;
+  /** How loud the file is, for the volume normalization. */
+  replayGain?: ReplayGain;
 };
 
 export type ShuffleMode = 'off' | 'on' | 'magic';

@@ -340,7 +340,7 @@ fn fallback_format(ctx: &Ctx) -> &'static str {
     }
 }
 
-fn ffmpeg_bin() -> String {
+pub(crate) fn ffmpeg_bin() -> String {
     std::env::var("MUSONIC_FFMPEG").unwrap_or_else(|_| "ffmpeg".into())
 }
 

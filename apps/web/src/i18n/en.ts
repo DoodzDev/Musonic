@@ -2,7 +2,7 @@
  * @file en.ts
  * @description English strings of the web client. Same shape as fr.ts (checked by the type).
  * @author DoodzProg
- * @version 0.5.0
+ * @version 0.5.1
  * @license CC-BY-NC-4.0
  */
 
@@ -305,6 +305,11 @@ export const en: typeof fr = {
     languageHint: 'Shared with the Musonic website. The page reloads to apply it.',
     player: 'Playback',
     showRemaining: 'Show the time left',
+    volumeMode: 'Volume normalization',
+    volumeModeHint: 'Songs play equally loud: the loudest are turned down. By album keeps the difference between the quiet and loud songs of an album.',
+    volumeOff: 'Off',
+    volumeTrack: 'By song',
+    volumeAlbum: 'By album',
     crossfade: 'Crossfade between tracks',
     crossfadeOff: 'Off',
     crossfadeSeconds: (seconds: number) => `${seconds} s`,

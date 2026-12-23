@@ -24,7 +24,10 @@ use futures_util::{StreamExt, stream};
 use rusqlite::{OptionalExtension, Transaction, params};
 use serde::Serialize;
 
-use super::read::{FileInfo, is_audio, read_file};
+use super::{
+    loudness,
+    read::{FileInfo, is_audio, read_file},
+};
 use crate::{
     db::Db,
     ids,
@@ -694,17 +697,26 @@ fn store_file(tx: &Transaction, lib: i64, r: &FileRecord) -> Result<(bool, Strin
         )?;
     }
 
-    // File.
+    // File. Read again without any change (a full scan), it keeps the volume already measured.
+    let keep = "excluded.replay_state = 0 AND track_file.size = excluded.size
+                  AND track_file.modified_at = excluded.modified_at";
+    let gain = info.replay_gain.unwrap_or_default();
     tx.execute(
-        "INSERT INTO track_file(id, track_id, library_id, folder_id, path, size, modified_at, format,
-             bit_rate, sample_rate, bit_depth, channels, duration_ms, has_cover, missing)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, 0)
+        &format!("INSERT INTO track_file(id, track_id, library_id, folder_id, path, size, modified_at, format,
+             bit_rate, sample_rate, bit_depth, channels, duration_ms, has_cover, missing,
+             replay_track_gain, replay_track_peak, replay_album_gain, replay_album_peak, replay_state)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, 0, ?15, ?16, ?17, ?18, ?19)
          ON CONFLICT(library_id, path) DO UPDATE SET track_id = excluded.track_id,
              folder_id = excluded.folder_id, size = excluded.size, modified_at = excluded.modified_at,
              format = excluded.format, bit_rate = excluded.bit_rate, sample_rate = excluded.sample_rate,
              bit_depth = excluded.bit_depth, channels = excluded.channels,
              duration_ms = excluded.duration_ms, has_cover = excluded.has_cover, missing = 0,
-             updated_at = unixepoch()",
+             replay_track_gain = CASE WHEN {keep} THEN track_file.replay_track_gain ELSE excluded.replay_track_gain END,
+             replay_track_peak = CASE WHEN {keep} THEN track_file.replay_track_peak ELSE excluded.replay_track_peak END,
+             replay_album_gain = CASE WHEN {keep} THEN track_file.replay_album_gain ELSE excluded.replay_album_gain END,
+             replay_album_peak = CASE WHEN {keep} THEN track_file.replay_album_peak ELSE excluded.replay_album_peak END,
+             replay_state = CASE WHEN {keep} THEN track_file.replay_state ELSE excluded.replay_state END,
+             updated_at = unixepoch()"),
         params![
             ids::new_id(),
             track_id,
@@ -719,7 +731,16 @@ fn store_file(tx: &Transaction, lib: i64, r: &FileRecord) -> Result<(bool, Strin
             info.bit_depth,
             info.channels,
             info.duration_ms,
-            info.has_cover
+            info.has_cover,
+            gain.track_gain,
+            gain.track_peak,
+            gain.album_gain,
+            gain.album_peak,
+            if info.replay_gain.is_some() {
+                loudness::TAGS
+            } else {
+                loudness::UNREAD
+            }
         ],
     )?;
 

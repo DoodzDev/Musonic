@@ -2,7 +2,7 @@
  * @file en.ts
  * @description English texts of the console (same keys as fr.ts, checked by the compiler).
  * @author DoodzProg
- * @version 0.5.0
+ * @version 0.5.1
  * @license CC-BY-NC-4.0
  */
 
@@ -428,6 +428,7 @@ export const en: Dict = {
       online: 'Online catalog',
       online_previews: '30-second previews',
       scan_interval_minutes: 'Automatic scan',
+      measure_volume: 'Measure the volume of songs',
       backup_days: 'Backups kept',
       transcode_cache_mb: 'Transcoded songs kept',
       legacy_auth: 'Legacy Subsonic sign-in',
@@ -715,6 +716,7 @@ export const en: Dict = {
     position: 'Position in the song',
     empty: 'No song.',
     scanEvery: ['Automatic scan', 'Changes to the folder are seen at once; a regular scan catches the rest.'],
+    measureVolume: ['Measure the volume of songs', 'For the volume normalization of the apps: songs without ReplayGain tags are measured once, in the background. Files are not changed.'],
     every: { 0: 'On changes only', 60: 'And every hour', 360: 'And every 6 hours', 1440: 'And once a day' },
     everyMinutes: (n: number) => `And every ${n} min`,
   },

@@ -4,7 +4,7 @@
  *   Add keys here first, then mirror them in en.ts. The i18n/index.ts hook
  *   selects the active locale based on settingsStore.language.
  * @author DoodzProg
- * @version 1.9.0
+ * @version 1.9.1
  * @license CC-BY-NC-4.0
  */
 // French UI strings — single source of truth for all user-visible text.
@@ -657,6 +657,13 @@ export const t = {
         "Choisissez comment visualiser l'avancement de la musique dans le lecteur complet.",
       classic: 'Classique',
       waveform: 'Onde sonore',
+    },
+    volume: {
+      label: 'Normalisation du volume',
+      desc: 'Les titres sont lus au même niveau sonore : les plus forts sont baissés. Par album garde l’écart entre les titres calmes et forts d’un album.',
+      off: 'Désactivée',
+      track: 'Par titre',
+      album: 'Par album',
     },
     transitions: {
       crossfadeLabel: 'Fondu entre les titres',

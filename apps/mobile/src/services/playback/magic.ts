@@ -4,7 +4,7 @@
  *   (online catalogue) mixed with the server's similar songs, random songs as
  *   a fallback. Pure fetching: the playback engine decides where they go.
  * @author DoodzProg
- * @version 1.0.1
+ * @version 1.0.2
  * @license CC-BY-NC-4.0
  */
 import {getRandomSongs, getSimilarSongs} from '../../api/endpoints/library';
@@ -25,6 +25,7 @@ function serverTrack(s: any): Track {
     artist: s.artist ?? '',
     album: s.album ?? '',
     duration: s.duration ?? 0,
+    replayGain: s.replayGain,
     coverArt: s.coverArt,
     streamUrl: getStreamUrl(id),
     url: getStreamUrl(id),

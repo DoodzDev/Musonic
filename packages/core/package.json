@@ -14,6 +14,7 @@
     "./connect": "./src/connect/connect.ts",
     "./lrcred": "./src/lyrics/lrcred.ts",
     "./stats": "./src/stats/stats.ts",
+    "./loudness": "./src/playback/loudness.ts",
     "./search": "./src/search/best.ts",
     "./avatar": "./src/account/avatar.ts"
   },

@@ -7,7 +7,7 @@
  *   devices, what plays elsewhere, remote control and transfer (« Listen on »).
  *   Its name and « plays alone » are kept in this browser.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.1.1
  * @license CC-BY-NC-4.0
  */
 
@@ -87,7 +87,7 @@ function defaultName(): string {
 }
 
 function plainSong(t: Song): Song {
-  return { id: t.id, title: t.title, artist: t.artist, album: t.album, albumId: t.albumId, artistId: t.artistId, coverArt: t.coverArt, duration: t.duration } as Song;
+  return { id: t.id, title: t.title, artist: t.artist, album: t.album, albumId: t.albumId, artistId: t.artistId, coverArt: t.coverArt, duration: t.duration, replayGain: t.replayGain } as Song;
 }
 
 /** What this browser plays, as sent to the others. */

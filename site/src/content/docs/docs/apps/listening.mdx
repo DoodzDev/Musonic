@@ -378,6 +378,21 @@ The setting is remembered by this browser.
 - on a song shorter than twice the fade;
 - between podcast episodes.
 
+## Volume normalization
+
+Some songs are recorded much louder than others. With the volume normalization, songs play **equally loud**: the loudest are turned down. It is **off by default**.
+
+- **By song**: every song at the same level. Best for playlists and shuffle.
+- **By album**: every album at the same level; inside an album, quiet songs stay quieter than loud ones, as the artist meant it.
+
+On **Android**: Settings, under **Playback**, **Volume normalization**. On the **web**: profile → **Settings**, under **Playback**. The setting is remembered by each device.
+
+- Songs are never turned up, as that would distort them: a very quiet song stays a little quieter.
+- The level comes from the ReplayGain tags of the files, or is measured by Musonic Server (1.15 or later). A song whose level is not known (an online song, for example) is turned down like a usual recent song.
+- Podcast episodes are left alone.
+- On an iPhone or iPad, only the device's buttons can set the volume: the setting is not shown.
+- On Android, it needs the **Android audio player** (Settings → Advanced options, on by default).
+
 ## Sleep timer
 
 The sleep timer pauses the music after a time you choose, or at the end of the song playing.

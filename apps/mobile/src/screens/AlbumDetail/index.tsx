@@ -8,7 +8,7 @@
  *   (`ext-deezer-album-…`) are imported to the server when added to the
  *   library. Playback goes through the playback engine (playFromList).
  * @author DoodzProg
- * @version 2.0.5
+ * @version 2.0.6
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
@@ -201,6 +201,7 @@ export default function AlbumDetailScreen() {
       artistId: s.artistId,
       album: s.album || name || getT().albumDetail.unknownAlbum,
       duration: s.duration || 0,
+      replayGain: s.replayGain,
       coverArt: cover,
       streamUrl: getStreamUrl(s.id),
       url: getStreamUrl(s.id),

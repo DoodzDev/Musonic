@@ -26,6 +26,7 @@ mod xml;
 
 pub use annotations::NowPlaying;
 pub use cache::{Answer, AnswerCache, Snapshot};
+pub(crate) use media::ffmpeg_bin;
 pub use model::iso_date;
 pub use transcoded::dir as transcoded_dir;
 

@@ -9,7 +9,7 @@
  *   own, paused where it stopped. Started by the playback service, so it also
  *   runs with the screen off.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.1.1
  * @license CC-BY-NC-4.0
  */
 import {Platform} from 'react-native';
@@ -99,7 +99,7 @@ async function v1<T>(server: Server, path: string, init: {method?: string; body?
 }
 
 function plain(t: Track) {
-  return {id: String(t.id), title: t.title, artist: t.artist, album: t.album, coverArt: t.coverArt, duration: t.duration};
+  return {id: String(t.id), title: t.title, artist: t.artist, album: t.album, coverArt: t.coverArt, duration: t.duration, replayGain: t.replayGain};
 }
 
 /** What the phone plays now. */

@@ -145,6 +145,13 @@ class MusonicPlayerModule(context: ReactApplicationContext) : ReactContextBaseJa
     promise.resolve(null)
   }
 
+  /** Volume normalization: `off`, `track` or `album`. */
+  @ReactMethod
+  fun setVolumeMode(mode: String, promise: Promise) = onMain(promise) {
+    MusonicPlayback.setVolumeMode(mode)
+    promise.resolve(null)
+  }
+
   /** The sleep timer stops playback at the end of this track: no fade into the next one. */
   @ReactMethod
   fun setCrossfadeHold(hold: Boolean, promise: Promise) = onMain(promise) {

@@ -11,6 +11,8 @@ use lofty::{
     tag::{Accessor, ItemKey, Tag},
 };
 
+use super::loudness::{Gain, R128_OFFSET, parse_gain, parse_peak};
+
 /// Extensions of the audio files the scanner picks up.
 pub const AUDIO_EXTENSIONS: &[&str] = &[
     "mp3", "flac", "m4a", "mp4", "aac", "alac", "ogg", "oga", "opus", "wav", "aif", "aiff", "wv",
@@ -59,6 +61,8 @@ pub struct FileInfo {
     pub sample_rate: Option<u32>,
     pub bit_depth: Option<u8>,
     pub channels: Option<u8>,
+    /// ReplayGain or R128 tags; `None` without a track gain.
+    pub replay_gain: Option<Gain>,
 }
 
 /// Reads a file. A file without tags gets its title from the file name.
@@ -182,6 +186,23 @@ fn date(tag: &Tag) -> Option<String> {
     .find(|d| d.len() >= 4 && d[..4].chars().all(|c| c.is_ascii_digit()))
 }
 
+/// ReplayGain tags, else those of Opus (R128, 1/256 dB, another reference level).
+fn replay_gain(tag: &Tag) -> Option<Gain> {
+    let gain = |key: ItemKey| text(tag, &key).and_then(|v| parse_gain(&v));
+    let peak = |key: ItemKey| text(tag, &key).and_then(|v| parse_peak(&v));
+    let r128 = |key: &str| {
+        text(tag, &ItemKey::Unknown(key.to_owned()))
+            .and_then(|v| v.parse::<i16>().ok())
+            .map(|q| f64::from(q) / 256.0 + R128_OFFSET)
+    };
+    Some(Gain {
+        track_gain: Some(gain(ItemKey::ReplayGainTrackGain).or_else(|| r128("R128_TRACK_GAIN"))?),
+        track_peak: peak(ItemKey::ReplayGainTrackPeak),
+        album_gain: gain(ItemKey::ReplayGainAlbumGain).or_else(|| r128("R128_ALBUM_GAIN")),
+        album_peak: peak(ItemKey::ReplayGainAlbumPeak),
+    })
+}
+
 fn from_tag(tag: &Tag) -> FileInfo {
     let release_date = date(tag);
     let year = release_date
@@ -217,6 +238,7 @@ fn from_tag(tag: &Tag) -> FileInfo {
             .and_then(|b| number(b.split('.').next().unwrap_or_default())),
         lyrics: text(tag, &ItemKey::Lyrics),
         has_cover: !tag.pictures().is_empty(),
+        replay_gain: replay_gain(tag),
         ..Default::default()
     }
 }

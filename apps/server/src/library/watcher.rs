@@ -28,6 +28,7 @@ pub struct LibraryService {
     wake: Arc<Notify>,
     full: Arc<Mutex<bool>>,
     status: Arc<Mutex<ScanStatus>>,
+    scanned: Arc<Notify>,
 }
 
 impl LibraryService {
@@ -37,6 +38,7 @@ impl LibraryService {
             wake: Arc::new(Notify::new()),
             full: Arc::new(Mutex::new(false)),
             status: Arc::new(Mutex::new(ScanStatus::default())),
+            scanned: Arc::new(Notify::new()),
         };
 
         let this = service.clone();
@@ -71,6 +73,7 @@ impl LibraryService {
                         Err(ref e) => tracing::error!("scan failed: {e:#}"),
                     }
                 });
+                this.scanned.notify_one();
                 match interval {
                     Some(every) => {
                         let _ = tokio::time::timeout(every, this.wake.notified()).await;
@@ -80,6 +83,11 @@ impl LibraryService {
             }
         });
         service
+    }
+
+    /// Notified after each scan.
+    pub fn scanned(&self) -> Arc<Notify> {
+        self.scanned.clone()
     }
 
     fn set(&self, f: impl FnOnce(&mut ScanStatus)) {

@@ -11,7 +11,8 @@
  *   shortcuts and the system media controls (media keys, desktop media
  *   widget, phone lock screen with its progress bar), reports plays to the server (useScrobbler). Podcast episodes
  *   resume where the account stopped, save their position, may play faster
- *   and never crossfade. Musonic Connect may ask the next track to start at a
+ *   and never crossfade. Loud songs are turned down when the volume
+ *   normalization is on (`volumeFactor` in @musonic/core). Musonic Connect may ask the next track to start at a
  *   position, or paused. Components read the controls with `useTransport`
  *   (transport.ts).
  * @author DoodzProg
@@ -20,9 +21,9 @@
  */
 
 import { offlineAudioUrl } from '../lib/offline.ts';
-import { streamQuality } from './prefs.ts';
+import { streamQuality, volumeMode } from './prefs.ts';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
-import { crossfadeLength } from '@musonic/core';
+import { crossfadeLength, volumeFactor, type Song } from '@musonic/core';
 import { entryKey, peekNext } from '@musonic/core/playback';
 import { useApp } from '../context/AppContext.tsx';
 import { useMusonicServer } from '../lib/musonicApi.ts';
@@ -75,6 +76,9 @@ export function AudioEngine({ children }: { children: ReactNode }) {
   const deckB = useRef<HTMLAudioElement>(null);
   const active = useRef<Deck>(0);
   const mixer = useRef<Mixer | null>(null);
+  // What each element plays, for the volume normalization.
+  const loaded = useRef<[Song | null, Song | null]>([null, null]);
+  const equalize = volumeMode.use();
   // The next entry fading in on the other element while the current one, still shown, fades out.
   const fade = useRef<{ next: string; timer: ReturnType<typeof setTimeout> } | null>(null);
   // The entry the queue moves to at the end of a fade: already playing, it is not loaded again.
@@ -152,6 +156,13 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     setGain(d, 1);
   }
 
+  /** Volume of an element: the listener's, turned down for a loud song (volume normalization). */
+  function setLevel(d: Deck) {
+    const el = deck(d);
+    const playing = loaded.current[d];
+    if (el) el.volume = volume * (playing && !isEpisode(playing.id) ? volumeFactor(equalize, playing.replayGain) : 1);
+  }
+
   /** Near the end of the track: the next entry starts on the other element and fades in as this one fades out. */
   function startFade(next: WebTrack, seconds: number) {
     const el = deck(other());
@@ -159,6 +170,8 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     el.crossOrigin = 'anonymous';
     el.src = offlineAudioUrl(next.id) ?? client.streamUrl(next.id, streamQuality.get());
     el.playbackRate = 1;
+    loaded.current[other()] = next;
+    setLevel(other());
     rampGain(other(), true, seconds);
     rampGain(active.current, false, seconds);
     fade.current = { next: entryKey(next), timer: setTimeout(() => latest.current.handOver(), seconds * 1000 + 250) };
@@ -225,6 +238,8 @@ export function AudioEngine({ children }: { children: ReactNode }) {
     el.crossOrigin = mixer.current || getCrossfade() > 0 ? 'anonymous' : null;
     el.src = offlineAudioUrl(song.id) ?? client.streamUrl(song.id, streamQuality.get());
     el.playbackRate = isEpisode(song.id) ? speed : 1;
+    loaded.current[active.current] = song;
+    setLevel(active.current);
     connectMixer();
     if (takeStartPaused()) {
       setPlaying(false);
@@ -240,17 +255,18 @@ export function AudioEngine({ children }: { children: ReactNode }) {
   }, [client, entry, setPlaying]);
 
   useEffect(() => {
-    for (const el of [deckA.current, deckB.current]) {
-      if (!el) continue;
-      el.volume = volume;
-      el.muted = muted;
+    for (const d of [0, 1] as const) {
+      const el = deck(d);
+      if (el) el.muted = muted;
+      setLevel(d);
     }
     try {
       localStorage.setItem(VOLUME_KEY, String(volume));
     } catch {
       // Volume is a convenience: losing it is harmless.
     }
-  }, [volume, muted]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [volume, muted, equalize]);
 
   useEffect(() => {
     const el = audio();

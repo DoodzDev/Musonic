@@ -79,6 +79,8 @@ Yes/no values: in the environment, `1`, `true`, `yes` and `on` mean **yes** (any
 | Variable | File key | Type | Default | Effect |
 |---|---|---|---|---|
 | `MUSONIC_SCAN_INTERVAL_MINUTES` | `scan_interval_minutes` | minutes | `60` | Time between scheduled scans. `0` = none: changes in the folder are picked up as they happen anyway. |
+| `MUSONIC_MEASURE_VOLUME` | `measure_volume` | true / false | `true` | Measure the volume of songs without ReplayGain tags, for the volume normalization of the apps. Needs ffmpeg; one song at a time, at the lowest priority. Files are not changed. |
+| `measure_volume` | Library | Measure the volume of songs | on / off |
 
 ### Online catalog, providers and imports
 

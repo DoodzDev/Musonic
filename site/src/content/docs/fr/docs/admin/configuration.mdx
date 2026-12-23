@@ -79,6 +79,8 @@ Valeurs oui/non : dans l'environnement, `1`, `true`, `yes` et `on` veulent dire 
 | Variable | Clé du fichier | Type | Par défaut | Effet |
 |---|---|---|---|---|
 | `MUSONIC_SCAN_INTERVAL_MINUTES` | `scan_interval_minutes` | minutes | `60` | Temps entre deux scans programmés. `0` = aucun : les changements du dossier sont de toute façon vus au fil de l'eau. |
+| `MUSONIC_MEASURE_VOLUME` | `measure_volume` | true / false | `true` | Mesure le volume des titres sans tags ReplayGain, pour la normalisation du volume des applis. Demande ffmpeg ; un titre à la fois, à la priorité la plus basse. Les fichiers ne sont pas modifiés. |
+| `measure_volume` | Bibliothèque | Mesurer le volume des titres | activé / désactivé |
 
 ### Catalogue en ligne, fournisseurs et imports
 
