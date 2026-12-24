@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Recap: a tap on the right went back, or did nothing on the first card, when it landed on a title or a cover. The right side now always goes on, the left side always goes back.
 - Shared playlists: a song added by someone else just as you started to edit could be removed by your save, and one added while you were editing did not show after "Cancel".
 
 ## [2.12.0] - 2026-12-23

@@ -7,7 +7,7 @@
  *   animate (A03 first). Marked as seen on this phone once opened. Each card can be shared
  *   as a 9:16 image.
  * @author DoodzProg
- * @version 1.1.0
+ * @version 1.1.1
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -207,7 +207,8 @@ export default function RecapScreen() {
           <Pressable
             style={styles.stage}
             onLayout={e => setWidth(e.nativeEvent.layout.width || 1)}
-            onPress={e => go(e.nativeEvent.locationX < width * BACK_ZONE ? -1 : 1)}
+            // Not `locationX`: it counts from the title or the cover under the finger.
+            onPress={e => go(e.nativeEvent.pageX < width * BACK_ZONE ? -1 : 1)}
             onLongPress={() => setHeld(true)}
             onPressOut={() => setHeld(false)}
             delayLongPress={250}
