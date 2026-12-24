@@ -1041,6 +1041,18 @@ async fn the_owner_invites_accounts_to_a_playlist() {
         call(&app, "PUT", uri, Some(alice), invite("Bob")).await.0,
         StatusCode::FORBIDDEN
     );
+    // The owner cannot be taken out: no device is told that the playlist is gone.
+    let mut events = st.events.subscribe();
+    let owner_id = r["owner"]["id"].as_str().unwrap();
+    call(
+        &app,
+        "DELETE",
+        &format!("{uri}/{owner_id}"),
+        Some(&admin),
+        None,
+    )
+    .await;
+    assert!(events.try_recv().is_err());
     // Bob is not in it; Alice leaves by herself.
     let of_alice = format!("{uri}/{alice_id}");
     assert_eq!(

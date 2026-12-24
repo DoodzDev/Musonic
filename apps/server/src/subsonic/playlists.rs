@@ -347,14 +347,10 @@ fn check_editor(
     })
 }
 
-/// A list saved from what its author saw at `seen` (the playlist's `changed`), while others may
-/// have edited it: what they added since stays, at the end; what they removed does not come back.
-fn merge_since(
-    old: &[Entry],
-    new: Vec<(String, bool)>,
-    seen: &str,
-    by: &str,
-) -> Vec<(String, bool)> {
+/// A list saved from what its author saw at `seen` (the playlist's `changed`), while others, or
+/// another of its devices, may have edited it: what was added since stays, at the end; what was
+/// removed does not come back.
+fn merge_since(old: &[Entry], new: Vec<(String, bool)>, seen: &str) -> Vec<(String, bool)> {
     let mut left: HashMap<&str, usize> = HashMap::new();
     for e in old {
         *left.entry(&e.track_id).or_default() += 1;
@@ -373,10 +369,7 @@ fn merge_since(
     out.extend(
         old.iter()
             .filter(|e| {
-                e.visible
-                    && e.added_by.as_deref() != Some(by)
-                    && model::iso(e.added_at).as_str() > seen
-                    && !kept.contains(&e.track_id)
+                e.visible && model::iso(e.added_at).as_str() > seen && !kept.contains(&e.track_id)
             })
             .map(|e| (e.track_id.clone(), true)),
     );
@@ -486,7 +479,7 @@ pub async fn create_playlist(ctx: &Ctx) -> Reply {
             queue_imports(&tx, import, &new, &user)?;
             let old = entries(&tx, &id)?;
             let new = match &seen {
-                Some(seen) => merge_since(&old, new, seen, &user),
+                Some(seen) => merge_since(&old, new, seen),
                 None => new,
             };
             save_entries(&tx, &id, &replace_visible(&old, new, now(), &user))?;
@@ -710,9 +703,21 @@ mod tests {
         n.added_by = Some("other".into());
         let now = vec![e("a", true), e("c", true), n];
         let mine = ["c", "b", "a"].map(|id| (id.to_owned(), true)).to_vec();
-        let out = merge_since(&now, mine, &model::iso(1), "me");
+        let out = merge_since(&now, mine, &model::iso(1));
         let ids: Vec<_> = out.iter().map(|(id, _)| id.as_str()).collect();
         assert_eq!(ids, ["c", "a", "n"]);
+    }
+
+    #[test]
+    fn a_late_save_keeps_what_my_other_device_added() {
+        let mut n = e("n", true);
+        n.added_at = 5;
+        n.added_by = Some("me".into());
+        let now = vec![e("a", true), e("b", true), n];
+        let mine = ["b", "a"].map(|id| (id.to_owned(), true)).to_vec();
+        let out = merge_since(&now, mine, &model::iso(1));
+        let ids: Vec<_> = out.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(ids, ["b", "a", "n"]);
     }
 
     #[test]

@@ -16,7 +16,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use rusqlite::{Transaction, params};
+use rusqlite::{OptionalExtension, Transaction, params};
 use tokio::sync::Notify;
 
 use super::read::read_file;
@@ -75,6 +75,8 @@ pub fn parse_peak(value: &str) -> Option<f64> {
 
 struct Pending {
     id: String,
+    /// In its music folder.
+    rel: String,
     path: PathBuf,
     modified: i64,
 }
@@ -144,20 +146,21 @@ where
     Fut: Future<Output = Outcome>,
 {
     let mut done = 0;
+    // Once over the files, by path: one that is not there right now (deleted, or its disk gone)
+    // is left for after a scan, without holding the ones that follow.
+    let mut after = (String::new(), String::new());
     loop {
-        let files = pending(db, state).await?;
+        let files = pending(db, state, after.clone()).await?;
         if files.is_empty() {
             return Ok(done);
         }
         let mut results = Vec::with_capacity(files.len());
         let started = Instant::now();
-        let mut gone = false;
         for file in files {
             let path = file.path.clone();
-            // Not there right now (deleted, or a disk gone): looked at again after a scan.
+            after = (file.rel.clone(), file.id.clone());
             if !path.is_file() {
-                gone = true;
-                break;
+                continue;
             }
             let outcome = look(path).await;
             results.push((file, outcome));
@@ -166,24 +169,27 @@ where
             }
         }
         done += results.len();
-        store(db, results).await?;
-        if gone {
-            return Ok(done);
+        if !results.is_empty() {
+            store(db, results).await?;
         }
     }
 }
 
-async fn pending(db: &Db, state: i64) -> Result<Vec<Pending>> {
+/// The next files in this state, after a path (in its folder) and an id.
+async fn pending(db: &Db, state: i64, after: (String, String)) -> Result<Vec<Pending>> {
     db.call(move |c| {
         let mut st = c.prepare(
             "SELECT f.id, l.path, f.path, f.modified_at
                FROM track_file f JOIN library l ON l.id = f.library_id
-              WHERE f.replay_state = ?1 AND f.missing = 0 ORDER BY f.path LIMIT ?2",
+              WHERE f.replay_state = ?1 AND f.missing = 0 AND (f.path, f.id) > (?3, ?4)
+              ORDER BY f.path, f.id LIMIT ?2",
         )?;
-        let rows = st.query_map(params![state, BATCH as i64], |r| {
+        let rows = st.query_map(params![state, BATCH as i64, after.0, after.1], |r| {
+            let rel: String = r.get(2)?;
             Ok(Pending {
                 id: r.get(0)?,
-                path: Path::new(&r.get::<_, String>(1)?).join(r.get::<_, String>(2)?),
+                path: Path::new(&r.get::<_, String>(1)?).join(&rel),
+                rel,
                 modified: r.get(3)?,
             })
         })?;
@@ -227,13 +233,16 @@ async fn store(db: &Db, results: Vec<(Pending, Outcome)>) -> Result<()> {
                 ],
             )?;
             if state == MEASURED {
-                let album: Option<String> = tx.query_row(
-                    "SELECT t.album_id FROM track_file f JOIN track t ON t.id = f.track_id
-                      WHERE f.id = ?1",
-                    [&file.id],
-                    |r| r.get(0),
-                )?;
-                albums.extend(album);
+                // None: deleted from the library while it was measured.
+                let album: Option<Option<String>> = tx
+                    .query_row(
+                        "SELECT t.album_id FROM track_file f JOIN track t ON t.id = f.track_id
+                          WHERE f.id = ?1",
+                        [&file.id],
+                        |r| r.get(0),
+                    )
+                    .optional()?;
+                albums.extend(album.flatten());
             }
         }
         for album in &albums {
@@ -378,5 +387,21 @@ mod tests {
         let (gain, _) = album_gain(&[(-10.0, 1.0, 1e5), (0.0, 0.2, 1e5)]).unwrap();
         assert!((-7.5..=-7.3).contains(&gain), "the loud song leads: {gain}");
         assert_eq!(album_gain(&[]), None);
+    }
+
+    #[tokio::test]
+    async fn a_file_deleted_while_measured_does_not_lose_the_others() {
+        let db = Db::memory().unwrap();
+        let gone = Pending {
+            id: "gone".into(),
+            rel: "x".into(),
+            path: "x".into(),
+            modified: 1,
+        };
+        let measured = Outcome::Measured {
+            gain: -8.0,
+            peak: 1.0,
+        };
+        store(&db, vec![(gone, measured)]).await.unwrap();
     }
 }

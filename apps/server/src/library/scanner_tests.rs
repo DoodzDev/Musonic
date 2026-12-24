@@ -639,3 +639,19 @@ async fn a_folder_that_cannot_be_read_keeps_its_songs() {
     assert_eq!(stats.errors.is_empty(), readable);
     assert_eq!(lib.q::<i64>(PRESENT).await, 2);
 }
+
+#[tokio::test]
+async fn an_unplugged_disk_does_not_hold_the_volume_of_the_others() {
+    let lib = Lib::new("unplugged-volume").await;
+    let (other, _scanners) = second(&lib).await;
+    let away = lib.root.with_extension("away");
+    let _ = std::fs::remove_dir_all(&away);
+    std::fs::rename(&lib.root, &away).unwrap();
+    super::super::loudness::run(&lib.db, "ffmpeg", false)
+        .await
+        .unwrap();
+    let state = "SELECT group_concat(replay_state, ',') FROM (SELECT replay_state FROM track_file ORDER BY path)";
+    assert_eq!(lib.q::<String>(state).await, "0,4");
+    std::fs::rename(&away, &lib.root).unwrap();
+    let _ = std::fs::remove_dir_all(&other);
+}

@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Jam, guests' page: coming back to the lyrics left two lines lit, and the words already sung stayed white.
+- Volume measurement: a music folder on a disk that is not mounted held the measurement of the songs of the other folders, and a file deleted while it was measured lost up to 200 results.
+- Watched import folder: a file the server may not read, or removed at the wrong moment, held all the ones after it. It is now left in place, the console says why, and the others are filed.
+- Watched import folder: one placed inside an additional music folder is refused, as it already was inside the main one.
+- Files with a very long name in Japanese, Cyrillic or another non-Latin alphabet could not be written: their name is cut to what the disk accepts.
+- Saving the order of a playlist removed the songs added meanwhile from another device of the same account.
+
 ## [1.15.0] - 2026-12-23
 
 ### Added

@@ -205,19 +205,22 @@ async fn remove(
                 Some(Role::Member) => return Ok(Err(Refused::NotAllowed)),
                 _ => return Ok(Err(Refused::NotFound)),
             }
-            tx.execute(
+            let left = tx.execute(
                 "DELETE FROM playlist_member WHERE playlist_id = ?1 AND user_id = ?2",
                 [&id, &user],
             )?;
-            let answer = (read(&tx, &id)?, audience(&tx, &id)?);
+            let answer = (read(&tx, &id)?, audience(&tx, &id)?, left > 0);
             tx.commit()?;
             Ok(Ok(answer))
         })
         .await?;
-    let (members, audience) = done?;
-    tell(&state, &audience, &playlist, PlaylistAction::Updated);
-    // For the one who left, the playlist is gone.
-    tell(&state, &[gone], &playlist, PlaylistAction::Deleted);
+    let (members, audience, left) = done?;
+    // Not a member (the owner, an account already out): nothing changed for anyone.
+    if left {
+        tell(&state, &audience, &playlist, PlaylistAction::Updated);
+        // For the one who left, the playlist is gone.
+        tell(&state, &[gone], &playlist, PlaylistAction::Deleted);
+    }
     Ok(Json(json!(members)))
 }
 

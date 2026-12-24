@@ -24,7 +24,7 @@ impl Case {
         Self { inbox, base }
     }
 
-    async fn pass(&self) -> Result<()> {
+    async fn pass(&self) -> Result<Option<String>> {
         self.inbox
             .pass(&mut HashMap::new(), Duration::ZERO, &Default::default())
             .await
@@ -233,4 +233,41 @@ fn a_tagged_file_keeps_its_own_title() {
         Fill::default()
     );
     let _ = Song { ..SONG };
+}
+
+#[tokio::test]
+async fn one_file_at_fault_does_not_hold_the_others() {
+    use std::os::unix::fs::PermissionsExt;
+    let c = Case::new("locked");
+    c.drop_raw("a.wav", &wav());
+    let locked = c.inbox.dir.join("a.wav");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::File::open(&locked).is_ok() {
+        return; // run as root: nothing is locked
+    }
+    write_song(&c.inbox.dir, "b.wav", &SONG);
+    let held = c.pass().await.unwrap();
+    assert_eq!(c.library(), ["Sigur Rós/Takk/03 - Hoppípolla.wav"]);
+    // It stays, and the console says why.
+    assert_eq!(c.waiting(), ["a.wav"]);
+    assert!(held.unwrap().starts_with("a.wav cannot be read"));
+}
+
+#[tokio::test]
+async fn a_folder_inside_another_music_folder_is_refused() {
+    let c = Case::new("other");
+    let other = c.base.join("disk2");
+    std::fs::create_dir_all(&other).unwrap();
+    let db = crate::db::Db::memory().unwrap();
+    let scanners = super::super::scanner::Scanner::all(&db, &[c.inbox.root.clone(), other.clone()])
+        .await
+        .unwrap();
+    let inbox = Inbox {
+        dir: other.join("in"),
+        root: c.inbox.root.clone(),
+        online: None,
+        library: Some(LibraryService::start(scanners, None)),
+        journal: None,
+    };
+    assert!(inbox.start().is_err());
 }

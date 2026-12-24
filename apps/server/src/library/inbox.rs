@@ -186,6 +186,9 @@ enum Outcome {
     /// Filed there, relative to the library.
     Filed(PathBuf),
     Refused(InboxReason, String),
+    /// Stays in the folder for a next time, without holding the others: still being copied, gone
+    /// meanwhile, or not ours to read (then, why).
+    Later(Option<String>),
 }
 
 impl Inbox {
@@ -194,13 +197,17 @@ impl Inbox {
         std::fs::create_dir_all(&self.dir)
             .with_context(|| format!("creating {}", self.dir.display()))?;
         let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_owned());
-        let (dir, root) = (real(&self.dir), real(&self.root));
-        if dir.starts_with(&root) || root.starts_with(&dir) {
-            bail!(
-                "the import folder {} and the music folder {} must be apart: neither inside the other",
-                self.dir.display(),
-                self.root.display()
-            );
+        let dir = real(&self.dir);
+        let others = self.library.iter().flat_map(|l| l.roots());
+        for folder in std::iter::once(&self.root).chain(others) {
+            let root = real(folder);
+            if dir.starts_with(&root) || root.starts_with(&dir) {
+                bail!(
+                    "the import folder {} and the music folder {} must be apart: neither inside the other",
+                    self.dir.display(),
+                    folder.display()
+                );
+            }
         }
         let service = InboxService {
             dir: self.dir.clone(),
@@ -214,11 +221,10 @@ impl Inbox {
         tokio::spawn(async move {
             let mut seen = HashMap::new();
             loop {
-                let error = match self.pass(&mut seen, SETTLED, &this.status).await {
-                    Ok(()) => None,
-                    Err(e) => Some(format!("{e:#}")),
+                let (error, wait) = match self.pass(&mut seen, SETTLED, &this.status).await {
+                    Ok(held) => (held, POLL),
+                    Err(e) => (Some(format!("{e:#}")), PAUSE),
                 };
-                let wait = if error.is_some() { PAUSE } else { POLL };
                 {
                     let mut s = this.status.lock().unwrap_or_else(|e| e.into_inner());
                     if let Some(e) = error.as_ref().filter(|e| s.error.as_ref() != Some(e)) {
@@ -233,13 +239,13 @@ impl Inbox {
     }
 
     /// Files everything that is ready. An error means the library or the folder is at fault, not
-    /// a file: the files stay.
+    /// a file: the files stay. Answers why a file is held, if one is.
     async fn pass(
         &self,
         seen: &mut HashMap<PathBuf, (u64, SystemTime, Instant)>,
         settled: Duration,
         status: &Mutex<InboxStatus>,
-    ) -> Result<()> {
+    ) -> Result<Option<String>> {
         let dir = self.dir.clone();
         let files = tokio::task::spawn_blocking(move || list(&dir))
             .await?
@@ -266,7 +272,7 @@ impl Inbox {
         // Where the songs of each folder went: its pictures follow them.
         let mut went: BTreeMap<PathBuf, HashSet<PathBuf>> = BTreeMap::new();
         let mut filed = 0;
-        let mut result = Ok(());
+        let mut result = Ok(None);
         for f in ready {
             let outcome = match self.file(f).await {
                 Ok(o) => o,
@@ -275,9 +281,16 @@ impl Inbox {
                     break;
                 }
             };
+            if let Outcome::Later(why) = outcome {
+                if let Ok(held @ None) = &mut result {
+                    *held = why;
+                }
+                continue;
+            }
             seen.remove(&f.rel);
             let folder = f.rel.parent().unwrap_or(Path::new("")).to_owned();
             match outcome {
+                Outcome::Later(_) => {}
                 Outcome::Filed(dest) => {
                     tracing::info!("filed {} as {}", f.rel.display(), dest.display());
                     filed += 1;
@@ -324,7 +337,12 @@ impl Inbox {
                 ));
             }
             // Gone meanwhile, or not ours to read: not a damaged file.
-            Err(e) if std::fs::File::open(&path).is_err() => return Err(e),
+            Err(e) if std::fs::File::open(&path).is_err() => {
+                let why = path
+                    .exists()
+                    .then(|| format!("{} cannot be read: {e:#}", f.rel.display()));
+                return Ok(Outcome::Later(why));
+            }
             Err(e) => return Ok(Outcome::Refused(InboxReason::Unreadable, format!("{e:#}"))),
         };
         let mut fill = Fill::from_name(&f.rel, &info);
@@ -684,7 +702,11 @@ fn put(
             std::fs::rename(&part, &dest)?;
             Ok(None)
         })(),
-        Ok(false) => Err(anyhow::anyhow!("{} is still being copied", from.display())),
+        Ok(false) => {
+            let _ = std::fs::remove_file(&part);
+            remove_empty(root, dest.parent());
+            return Ok(Outcome::Later(None));
+        }
         Err(e) => Err(e),
     };
     match done {
