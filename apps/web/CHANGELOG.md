@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-25
+
 ### Fixed
 - **Player bar: the "⋯" button** opened its menu out of the window; only a right click showed it.
 - **The artist's name opens their page** in the full-screen player and in the floating mini player. In the player bar it did nothing while another device was playing (with the app, from the next app version).
