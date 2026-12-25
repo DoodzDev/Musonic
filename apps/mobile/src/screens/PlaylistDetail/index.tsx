@@ -111,7 +111,7 @@ function RecoRow({track, onPress, onAdd}: {track: DeezerTrack; onPress: () => vo
   const t = useT();
   return (
     <Pressable onPress={onPress} android_ripple={{color: colors.fill}} style={styles.reco} accessibilityRole="button" accessibilityLabel={`${track.title}, ${track.artist.name}`}>
-      <CoverArt imageUrl={track.album.cover_medium} size={48} borderRadius={radii.cover} />
+      <CoverArt imageUrl={track.album.cover_medium ?? undefined} size={48} borderRadius={radii.cover} />
       <View style={styles.recoText}>
         <Text variant="callout" numberOfLines={1} style={styles.recoTitle}>{track.title}</Text>
         <View style={styles.recoMeta}>
