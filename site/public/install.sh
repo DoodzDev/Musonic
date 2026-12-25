@@ -73,6 +73,12 @@ find_version() {
       sed -n 's/.*"tag_name": *"server-v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)".*/\1/p' |
       sort -t. -k1,1nr -k2,2nr -k3,3nr | sed -n 1p) || true
   fi
+  if [ -z "$version" ]; then
+    # GitHub limits the requests above per address, which many machines can share: read the tags.
+    version=$(curl -fsSL "https://github.com/$REPO/info/refs?service=git-upload-pack" | tr -d '\000' |
+      sed -n 's|.*refs/tags/server-v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' |
+      sort -t. -k1,1nr -k2,2nr -k3,3nr | sed -n 1p) || true
+  fi
   case $version in
     '' | *[!0-9.]*) fail 'could not read the newest version from GitHub. Try again in a few minutes.' ;;
   esac
