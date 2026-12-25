@@ -105,7 +105,7 @@
         b.role = 'tab';
         b.dataset.tab = name;
         b.setAttribute('aria-controls', name);
-        b.onclick = () => { tab = name; lit = -1; tabs(); };
+        b.onclick = () => { tab = name; dim(); tabs(); };
         return b;
       }));
     }
@@ -178,11 +178,20 @@
   }
 
   let lit = -1;
+  /** The line sung is over, or its tab was left: found and scrolled to again on return. */
+  function dim() {
+    const line = lines[lit];
+    lit = -1;
+    if (!line) return;
+    line.p.classList.remove('on');
+    if (line.words) for (const word of line.p.children) word.classList.remove('sung');
+  }
+
   function sing(at) {
     let i = lines.length - 1;
     while (i >= 0 && lines[i].start > at) i--;
     if (i !== lit) {
-      if (lines[lit]) lines[lit].p.classList.remove('on');
+      dim();
       lit = i;
       if (lines[i]) {
         lines[i].p.classList.add('on');

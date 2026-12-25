@@ -8,7 +8,7 @@
  *   Edit mode: drag handles to reorder, red circles to remove, then Save.
  *   Play and track taps go through the playback engine (`playContext`).
  * @author DoodzProg
- * @version 2.0.4
+ * @version 2.0.5
  * @license CC-BY-NC-4.0
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -174,8 +174,10 @@ export default function PlaylistDetailScreen() {
   const [members, setMembers] = useState(0);
   const [member, setMember] = useState(false);
   const [membersVisible, setMembersVisible] = useState(false);
-  /** Date of the playlist shown: what others add while it is edited is kept. */
+  /** Date of the playlist shown. */
   const seen = useRef<string | undefined>(undefined);
+  /** The same, of the songs being edited: what is added after it is kept by the save. */
+  const editSeen = useRef<string | undefined>(undefined);
   const musonic = useIsMusonicServer();
   const [description, setDescription] = useState('');
   const [songs, setSongs] = useState<SubsonicSong[]>([]);
@@ -266,7 +268,7 @@ export default function PlaylistDetailScreen() {
   useEffect(load, [load]);
 
   // Changed from another device, or by someone it is shared with: read again, without the
-  // loading state; not while it is being edited (the save merges both).
+  // loading state; not while it is being edited (the save merges both), but once it is over.
   const remote = usePlayerStore(s => (s.remotePlaylist?.id === playlistId ? s.remotePlaylist.at : 0));
   const reload = useCallback(() => {
     getPlaylist(playlistId)
@@ -281,11 +283,9 @@ export default function PlaylistDetailScreen() {
       })
       .catch(() => {});
   }, [playlistId]);
-  const editingNow = useRef(false);
-  editingNow.current = editing;
   useEffect(() => {
-    if (remote && !editingNow.current && !isOfflineMode) reload();
-  }, [remote, reload, isOfflineMode]);
+    if (remote && !editing && !isOfflineMode) reload();
+  }, [remote, editing, reload, isOfflineMode]);
 
   // Online recommendations: top tracks of the playlist's first artists.
   useEffect(() => {
@@ -464,6 +464,7 @@ export default function PlaylistDetailScreen() {
 
   const startEdit = useCallback(() => {
     setEditSongs(songs.map((song, i) => ({key: `${String(song.id)}-${i}`, song})));
+    editSeen.current = seen.current;
     setEditing(true);
   }, [songs]);
 
@@ -482,7 +483,7 @@ export default function PlaylistDetailScreen() {
   const saveEdit = useCallback(async () => {
     setSaving(true);
     try {
-      await replacePlaylist(playlistId, editSongs.map(e => String(e.song.id)), seen.current);
+      await replacePlaylist(playlistId, editSongs.map(e => String(e.song.id)), editSeen.current);
       const {playlist, songs: fresh} = await getPlaylist(playlistId);
       setName(playlist.name);
       setCoverArtId(playlist.coverArt);

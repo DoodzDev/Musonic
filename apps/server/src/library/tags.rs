@@ -13,6 +13,10 @@ use lofty::{
 
 use crate::model::{AudioFormat, Track};
 
+/// File systems take names of 255 bytes: what is left goes to the number, the extension and
+/// `.part`.
+const MAX_NAME: usize = 230;
+
 /// File/dir name safe on every filesystem.
 pub fn sanitize(name: &str) -> String {
     let cleaned: String = name
@@ -27,7 +31,13 @@ pub fn sanitize(name: &str) -> String {
         .collect();
     let cleaned = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
     let cleaned = cleaned.trim_matches(|c| c == '.' || c == ' ');
-    let mut out: String = cleaned.chars().take(120).collect();
+    let mut out = String::new();
+    for c in cleaned.chars().take(120) {
+        if out.len() + c.len_utf8() > MAX_NAME {
+            break;
+        }
+        out.push(c);
+    }
     if out.is_empty() {
         out = "Unknown".into();
     }
@@ -141,6 +151,9 @@ mod tests {
     fn paths_are_safe() {
         assert_eq!(sanitize("AC/DC: Live?"), "AC DC Live");
         assert_eq!(sanitize("..."), "Unknown");
+        assert_eq!(sanitize(&"é".repeat(130)).chars().count(), 115);
+        // Three bytes a letter: the name of the file, with its number and extension, must fit.
+        assert!(sanitize(&"夜".repeat(130)).len() <= MAX_NAME);
         let t = Track {
             id: "x".into(),
             title: "Harder/Better".into(),
