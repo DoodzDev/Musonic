@@ -55,19 +55,19 @@ La commande `musonic-server import-navidrome` lit une copie de `navidrome.db` (o
 
 Ce sont deux serveurs de musique qui parlent l'API Subsonic : les applis Subsonic que vous utilisez aujourd'hui marchent avec les deux. Ils ne font pas les mêmes choix. La colonne Navidrome suit [la documentation de Navidrome](https://www.navidrome.org/docs/) ; consultez-la pour le détail, car Navidrome évolue aussi.
 
-| Fonction | Navidrome (d'après sa documentation) | Musonic Server 1.2.1 |
+| Fonction | Navidrome (d'après sa documentation) | Musonic Server |
 |---|---|---|
 | API Subsonic / OpenSubsonic | Oui | Oui |
 | Transcodage avec ffmpeg | Oui | Oui (MP3 par défaut, `transcode_format` / `MUSONIC_TRANSCODE_FORMAT`) |
 | Playlists intelligentes (règles) | Oui | **Non** |
-| Plusieurs bibliothèques de musique | Oui | **Non** : un seul dossier de musique |
-| Scrobbling Last.fm / ListenBrainz | Oui | **Non** : les écoutes sont comptées sur le serveur seulement |
+| Plusieurs bibliothèques de musique | Oui | En partie : plusieurs dossiers de musique, réunis dans une seule bibliothèque |
+| Scrobbling Last.fm / ListenBrainz | Oui | Oui : voir [Scrobbling](/fr/docs/apps/scrobbling/) |
 | Liens de partage publics | Oui | **Non** |
-| ReplayGain | Oui | **Non** |
+| ReplayGain | Oui | Oui : lu dans les fichiers, ou mesuré par le serveur |
 | Mode jukebox (lecture sur le serveur) | Oui | **Non** |
 | Connexion par un en-tête du reverse proxy | Oui | **Non** |
 | Import de playlists `.m3u` | Oui | **Non** |
-| Plugins | Oui | **Non** : les sources audio sont intégrées au serveur |
+| Plugins | Oui | En partie : des [extensions audio](/fr/docs/reference/extensions/) seulement |
 | Interface web | Oui, la sienne | Oui : Musonic Web, servi par le serveur |
 | Sa propre appli Android | Non décrit | Oui : Musonic pour Android |
 | Administration | Dans son interface web | Une console d'administration séparée, servie par le serveur |
@@ -80,7 +80,7 @@ Ce sont deux serveurs de musique qui parlent l'API Subsonic : les applis Subsoni
 | Import des données de Navidrome | Sans objet | Oui (cette page) |
 
 <Aside type="note">
-Si vous comptez sur une fonction que Musonic n'a pas (playlists intelligentes, scrobbling vers Last.fm ou ListenBrainz, liens de partage, ReplayGain, jukebox, plusieurs bibliothèques), gardez Navidrome : Musonic ne le remplacera pas pour vous aujourd'hui.
+Si vous comptez sur une fonction que Musonic n'a pas (playlists intelligentes, liens de partage, import de playlists `.m3u`, jukebox, bibliothèques séparées), gardez Navidrome : Musonic ne le remplacera pas pour vous aujourd'hui.
 </Aside>
 
 Pour la vitesse et la mémoire, la [page du benchmark](/fr/docs/about/benchmark/) donne les mesures des deux serveurs sur la même bibliothèque, y compris celles où Navidrome est devant.
@@ -214,6 +214,10 @@ Avant de basculer, comparez les deux serveurs côte à côte, dans la même appl
 - **Lecture** : écoutez une playlist importée du début à la fin, dans chaque appli utilisée, en Wi-Fi et en données mobiles.
 - **Chaque compte** : chacun s'est connecté au moins une fois avec son nouveau mot de passe.
 
+<Aside type="caution" title="Navidrome 0.66 et Musonic Server 1.15.0 ou plus ancien">
+Navidrome 0.66 écrit ses dates autrement, et Musonic Server jusqu'à la 1.15.0 perdait alors tous les j'aime. Mettez d'abord Musonic à jour. Vous avez déjà importé ? Relancez l'import après la mise à jour : les j'aime reviennent, et rien n'est mis en double.
+</Aside>
+
 ## Lire le rapport
 
 L'import affiche un résumé en JSON :
@@ -227,6 +231,7 @@ L'import affiche un résumé en JSON :
 | `playlists` / `playlists_already_there` | Playlists importées maintenant, et déjà importées avant (laissées telles quelles). |
 | `playlist_entries` / `playlist_entries_missing` | Titres mis dans les playlists, et titres laissés de côté car leur fichier n'est pas dans la bibliothèque. |
 | `track_annotations`, `album_annotations`, `artist_annotations` | Titres, albums et artistes avec un j'aime, une note ou un nombre d'écoutes. |
+| `likes` | J'aime retrouvés (titres, albums et artistes). Comparez avec Navidrome : ils doivent correspondre. |
 | `plays` | Écoutes ajoutées à l'historique. |
 
 ## Options

@@ -23,13 +23,7 @@ This page shows the server's administrator how to give access to family and frie
 The server always keeps **at least one active administrator**: the last one cannot be made a user, suspended or deleted.
 
 <Aside type="note">
-The very first administrator is created on the command line, when the server is installed:
-
-```sh
-docker compose exec musonic-server musonic-server user add <name> --admin
-```
-
-`<name>` is the account's name. The command asks for the password (8 characters at least). Everyone else comes in by invitation.
+The very first administrator is created when the server is installed: by the single command, in the browser, or on the command line (see [First start](/docs/install/first-start/#1-create-the-administrator-account)). Everyone else comes in by invitation.
 </Aside>
 
 ## Invite someone

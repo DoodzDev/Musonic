@@ -13,6 +13,9 @@ One command installs Musonic Server on a Linux machine, asks two or three questi
 - **systemd**: Debian, Ubuntu, Raspberry Pi OS, Fedora and Arch all use it. On a NAS or another system, use [Docker](/docs/install/docker/).
 - A terminal on that machine (directly, or through `ssh`), and an account that can use `sudo`.
 - Your music in a folder on that machine, or an empty folder to fill later.
+- **To listen away from home**, you will then need a free Tailscale account, or a domain name: [the ways to do it](/docs/install/https/). At home, nothing more.
+
+You have a Windows PC or a Mac? The server does not install on them directly: it needs a Linux machine (an old PC, a Raspberry Pi, a virtual machine).
 
 ## Install
 
@@ -24,7 +27,7 @@ One command installs Musonic Server on a Linux machine, asks two or three questi
    curl -fsSL https://musonic.doodz.dev/install.sh | sudo sh
    ```
 
-2. **Give your music folder**, for example `/home/alice/Music`. If it does not exist, it is created.
+2. **Give your music folder**, for example `/home/alice/Music`. Give the whole path, which starts with `/`. If it does not exist, the command asks before creating it: first check you made no typing mistake.
 
 3. **Choose the name and the password of your account.** It is the administrator of the server. The password is not shown while you type it.
 
@@ -57,7 +60,17 @@ A command that runs as `sudo` deserves a look: [open the script](https://musonic
 | Accounts, database, backups | `/var/lib/musonic-server/` |
 | The service | `/etc/systemd/system/musonic-server.service` |
 
-To change the music folder or the address, edit the settings, then run `sudo systemctl restart musonic-server`.
+**To change the music folder or the address**, open the settings:
+
+```sh
+sudo nano /etc/musonic-server/config.toml
+```
+
+Edit the `music_dir` line (the folder) or `bind` (the address), for example `music_dir = "/home/alice/Music"`. Save with **Ctrl+O**, **Enter**, leave with **Ctrl+X**, then restart the server:
+
+```sh
+sudo systemctl restart musonic-server
+```
 
 ## Update
 

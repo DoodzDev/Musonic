@@ -5,7 +5,7 @@ description: Comment installer Musonic Server avec Docker Compose sur une machin
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-Cette page installe Musonic Server avec Docker Compose, d'une machine Linux vide à un serveur qui répond. C'est la façon la plus simple d'avoir votre propre serveur : l'image contient déjà le serveur, ffmpeg et la console.
+Cette page installe Musonic Server avec Docker Compose, d'une machine Linux vide à un serveur qui répond. L'image contient déjà le serveur, ffmpeg et la console. Vous ne connaissez pas Docker ? L'installation [en une commande](/fr/docs/install/quick/) est plus simple.
 
 **Ce qu'il vous faut**
 
@@ -154,7 +154,7 @@ services:
     volumes:
       - ./data:/data
       - /path/to/music:/music
-      - /proc/1/net/dev:/host/net/dev:ro
+      # - /proc/1/net/dev:/host/net/dev:ro
     environment:
       RUST_LOG: info
       # MUSONIC_ONLINE: "false"
@@ -178,7 +178,7 @@ services:
 | `ports: "127.0.0.1:4533:4533"` | Le serveur écoute sur le port 4533, joignable **seulement depuis la machine elle-même**. Un reverse proxy en HTTPS sur la même machine lui passe les visiteurs ([HTTPS](/fr/docs/install/https/)). | Seulement pour le joindre depuis votre réseau local sans HTTPS (voir plus bas). |
 | `./data:/data` | Votre dossier `data`, vu comme `/data` dans le conteneur : base, caches, sauvegardes. | Non (ou un chemin absolu vers un autre dossier). |
 | `/path/to/music:/music` | Votre dossier de musique, vu comme `/music` dans le conteneur. | **Oui** : mettez le vrai chemin de votre dossier de musique. |
-| `/proc/1/net/dev:/host/net/dev:ro` | Permet à la page **Données** de la console de compter le trafic réseau de toute la machine. Sans cette ligne, elle ne compte que celui du serveur. | Facultatif. |
+| `# - /proc/1/net/dev:/host/net/dev:ro` | Permet à la page **Données** de la console de compter le trafic réseau de toute la machine. Sans cette ligne, elle ne compte que celui du serveur. | Facultatif : enlevez le `#` pour l'activer. Certaines machines refusent cette ligne, et le conteneur ne démarre alors pas. |
 | `RUST_LOG: info` | La quantité de détails que le serveur écrit dans ses journaux. `debug` en écrit plus, `warn` moins. | Rarement. |
 | `# MUSONIC_ONLINE: "false"` | Enlevez le `#` pour couper le catalogue en ligne (le serveur ne le contacte alors jamais). | À votre choix. |
 | `mem_limit: 512m` | La mémoire maximale que le conteneur peut utiliser. | Augmentez-la pour une très grosse bibliothèque si les journaux montrent que le serveur s'est arrêté faute de mémoire. |

@@ -6,8 +6,8 @@
  * @version 0.1.0
  * @license CC-BY-NC-4.0
  */
+/* One theme only, like the app: see components/NoTheme.astro. */
 :root,
-:root[data-theme='light'],
 :root[data-theme='dark'] {
   color-scheme: dark;
   --sl-font: var(--font);
@@ -28,8 +28,6 @@
   --sl-color-hairline: var(--line);
   --sl-color-hairline-shade: var(--line);
 }
-/* One theme only, like the app. */
-starlight-theme-select { display: none; }
 .sl-markdown-content h1, .sl-markdown-content h2, .sl-markdown-content h3 { font-weight: 600; letter-spacing: -0.01em; }
 .sl-markdown-content code:not(pre code) { overflow-wrap: anywhere; }
 /* The site's name in plain text; the orange stays for links. */

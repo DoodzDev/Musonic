@@ -5,7 +5,7 @@ description: Fixes for the common Musonic Server problems, permission denied, po
 
 import { Steps, Aside, Tabs, TabItem, LinkCard, CardGrid } from '@astrojs/starlight/components';
 
-This page lists the problems people really meet when running Musonic Server, how to recognise them and how to fix them. Commands are for the Docker setup; run them in the folder that holds `compose.yml`.
+This page lists the problems people really meet when running Musonic Server, how to recognise them and how to fix them. The `docker compose` commands run in the folder that holds `compose.yml`. If you installed the server [in one command](/docs/install/quick/), follow the "Without Docker" tabs.
 
 ## First: read the logs
 
@@ -177,23 +177,57 @@ The server reads the visitor's address from `X-Forwarded-For` (or `CF-Connecting
 
 <Steps>
 
-1. **Check the music folder is set.** With Docker, the image uses `/music`: the volume line must end with `:/music`. Without Docker, set `MUSONIC_MUSIC_DIR`.
+1. **Check the music folder.** The **Library** page of the console shows it. If it is wrong, fix it:
 
-2. **Check the container sees your files.**
+   <Tabs syncKey="install">
+   <TabItem label="Docker">
+
+   The volume line of `compose.yml` must end with `:/music`, with the real path on its left. Check what the container sees:
 
    ```sh
    docker compose exec musonic-server ls /music
    ```
 
-   Empty? The path on the left of `:/music` is wrong: Docker then creates an empty folder. Fix the path and run `docker compose up -d`.
+   Empty? The path on the left is wrong: Docker then creates an empty folder. Fix it and run `docker compose up -d`.
 
-3. **Check the rights** (see [Permission denied](#permission-denied-on-the-music-or-data-folder)).
+   </TabItem>
+   <TabItem label="Without Docker (or in one command)">
 
-4. **Run a scan by hand and read its summary.**
+   The folder is written in `/etc/musonic-server/config.toml`, on the `music_dir` line. Open this file:
+
+   ```sh
+   sudo nano /etc/musonic-server/config.toml
+   ```
+
+   Fix the path between the quotes, for example `music_dir = "/home/alice/Music"`. Save with **Ctrl+O**, **Enter**, then leave with **Ctrl+X**. Restart the server:
+
+   ```sh
+   sudo systemctl restart musonic-server
+   ```
+
+   </TabItem>
+   </Tabs>
+
+2. **Check the rights** (see [Permission denied](#permission-denied-on-the-music-or-data-folder)).
+
+3. **Run a full scan** from **Library**, in the console, or by hand:
+
+   <Tabs syncKey="install">
+   <TabItem label="Docker">
 
    ```sh
    docker compose exec musonic-server musonic-server scan --full
    ```
+
+   </TabItem>
+   <TabItem label="Without Docker (or in one command)">
+
+   ```sh
+   sudo -u "$(systemctl show -p User --value musonic-server)" env MUSONIC_CONFIG=/etc/musonic-server/config.toml /opt/musonic-server/musonic-server scan --full
+   ```
+
+   </TabItem>
+   </Tabs>
 
    It prints the number of folders, files read, songs added and the errors.
 
@@ -254,9 +288,22 @@ There is no command to reset a password. But you can create a second administrat
 
 1. **Create a temporary administrator.**
 
+   <Tabs syncKey="install">
+   <TabItem label="Docker">
+
    ```sh
    docker compose exec musonic-server musonic-server user add rescue --admin
    ```
+
+   </TabItem>
+   <TabItem label="Without Docker (or in one command)">
+
+   ```sh
+   sudo -u "$(systemctl show -p User --value musonic-server)" env MUSONIC_CONFIG=/etc/musonic-server/config.toml /opt/musonic-server/musonic-server user add rescue --admin
+   ```
+
+   </TabItem>
+   </Tabs>
 
    Type a password of 8 characters at least when asked. `rescue` is any name not used yet.
 
@@ -269,6 +316,18 @@ There is no command to reset a password. But you can create a second administrat
 5. **Sign in again with your usual account, open the `rescue` account and delete it.**
 
 </Steps>
+
+## Find the server's address again
+
+On the server machine, print its address on your network:
+
+```sh
+hostname -I
+```
+
+Take the first one that starts with `192.168.` or `10.`, and add `http://` before it and `:4533` after it, for example `http://192.168.1.20:4533`. It is the address of the console and of the apps at home. The web player is at the same address followed by `/app/`. After an install [in one command](/docs/install/quick/), running this command again also prints the address (it updates the server on the way).
+
+Your box (router) can give the machine another address after a restart. To avoid it, reserve its address in the settings of the box ("static DHCP lease").
 
 ## Other messages
 

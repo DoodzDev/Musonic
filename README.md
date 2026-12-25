@@ -6,10 +6,10 @@
 
 **Your music, your server, beautifully played.**
 
-A self-hosted music ecosystem: an Android app, a web player for desktop and mobile, and a Rust server for your music library.<br />
+A self-hosted music ecosystem: an Android app, a web player for desktop and mobile, and a Rust server for your music library, on Linux.<br />
 The apps also work with Navidrome and other Subsonic-compatible servers.
 
-[Website](https://musonic.doodz.dev/) · [Open in your browser](https://musonic.doodz.dev/app/) · [Install on Android](https://musonic.doodz.dev/docs/apps/android/) · [Install the server](https://musonic.doodz.dev/docs/install/docker/)
+[Website](https://musonic.doodz.dev/) · [Open in your browser](https://musonic.doodz.dev/app/) · [Install on Android](https://musonic.doodz.dev/docs/apps/android/) · [Install the server](https://musonic.doodz.dev/docs/install/quick/)
 
 [![Android](https://img.shields.io/github/v/release/DoodzDev/Musonic?filter=mobile-v*&label=android&color=555)](https://github.com/DoodzDev/Musonic/releases?q=mobile-v&expanded=true)
 [![Web](https://img.shields.io/github/v/release/DoodzDev/Musonic?filter=web-v*&label=web&color=555)](https://github.com/DoodzDev/Musonic/releases?q=web-v&expanded=true)
@@ -30,7 +30,7 @@ The apps also work with Navidrome and other Subsonic-compatible servers.
 | You are… | Do this |
 |---|---|
 | **Given an account** by someone who runs a server | Install the app: [Android](https://musonic.doodz.dev/docs/apps/android/) · [iPhone](https://musonic.doodz.dev/docs/apps/iphone/) · [computer](https://musonic.doodz.dev/docs/apps/web/), then sign in with the address, name and password you were given. |
-| **Hosting your own music** | [Install Musonic Server](https://musonic.doodz.dev/docs/install/quick/) in one command (or [with Docker](https://musonic.doodz.dev/docs/install/docker/)), then install the apps. |
+| **Hosting your own music** | [Install Musonic Server](https://musonic.doodz.dev/docs/install/quick/) in one command, on a Linux machine (or [with Docker](https://musonic.doodz.dev/docs/install/docker/)), then install the apps. |
 | **Already on Navidrome** | Keep it and use the apps with it, or [move to Musonic Server](https://musonic.doodz.dev/docs/migration/navidrome/) with your playlists, likes and plays. |
 
 ## Works with your server
@@ -50,7 +50,7 @@ No Musonic account, no hosted service of ours, no analytics, no ads. Your music 
 
 ## Documentation
 
-Everything is on [musonic.doodz.dev/docs](https://musonic.doodz.dev/docs/), in English and French: [installation](https://musonic.doodz.dev/docs/install/docker/), [the apps](https://musonic.doodz.dev/docs/apps/listening/), [administration](https://musonic.doodz.dev/docs/admin/console/), [backups](https://musonic.doodz.dev/docs/admin/backups/), [API](https://musonic.doodz.dev/docs/reference/api/) and [extensions](https://musonic.doodz.dev/docs/reference/extensions/).
+Everything is on [musonic.doodz.dev/docs](https://musonic.doodz.dev/docs/), in English and French: [installation](https://musonic.doodz.dev/docs/install/quick/), [the apps](https://musonic.doodz.dev/docs/apps/listening/), [administration](https://musonic.doodz.dev/docs/admin/console/), [backups](https://musonic.doodz.dev/docs/admin/backups/), [API](https://musonic.doodz.dev/docs/reference/api/) and [extensions](https://musonic.doodz.dev/docs/reference/extensions/).
 
 ## Repository
 

@@ -71,9 +71,10 @@ La console se trouve à **l'adresse du serveur lui-même**. L'adresse à ouvrir 
 |---|---|
 | Sur la machine du serveur | `http://127.0.0.1:4533` |
 | Sur un autre ordinateur, HTTPS déjà en place | `https://music.example.com` (votre adresse) |
-| Sur un autre ordinateur, avant HTTPS | Par un tunnel SSH (ci-dessous) |
+| Sur un autre appareil de la maison, après l'installation [en une commande](/fr/docs/install/quick/) | L'adresse que la commande a affichée, par exemple `http://192.168.1.20:4533` |
+| Sur un autre ordinateur, avant HTTPS, dans les autres cas | Par un tunnel SSH (ci-dessous) |
 
-**Le tunnel SSH.** Le serveur n'écoute que sur la machine elle-même (`127.0.0.1:4533`). Depuis votre ordinateur, cette commande relie le port 4533 de votre ordinateur à celui du serveur :
+**Le tunnel SSH.** Avec Docker, ou sur un serveur loué, le serveur n'écoute que sur la machine elle-même (`127.0.0.1:4533`). Depuis votre ordinateur, cette commande relie le port 4533 de votre ordinateur à celui du serveur :
 
 ```sh
 ssh -L 4533:127.0.0.1:4533 <account>@<server-address>

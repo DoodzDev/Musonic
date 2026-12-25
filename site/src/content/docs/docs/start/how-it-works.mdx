@@ -33,7 +33,7 @@ Musonic Server also speaks the **Subsonic API**: other Subsonic apps (Substreame
 
 **You want your own Musonic Server:**
 
-1. Install **Musonic Server** on a machine that stays on ([with Docker](/docs/install/docker/), the simplest, or [without Docker](/docs/install/binary/)).
+1. Install **Musonic Server** on a machine that stays on under Linux. The simplest: [in one command](/docs/install/quick/). On a NAS, or if you know Docker: [with Docker](/docs/install/docker/).
 2. Create your administrator account and do the [first start](/docs/install/first-start/) in the console.
 3. Make the server reachable from outside your home with [HTTPS](/docs/install/https/), if you want to listen away from home.
 4. Install the apps and sign in, then invite the people you want.
@@ -44,8 +44,8 @@ Musonic Server also speaks the **Subsonic API**: other Subsonic apps (Substreame
 |---|---|
 | A machine that stays on | The apps can only play what the server sends: when it is off, only the songs kept offline play. A home server, a NAS that runs Docker containers, a Raspberry Pi, an old computer, or a rented server (VPS) all work. |
 | Linux, 64-bit | Musonic Server is published for **Linux x86_64** (most PCs and servers) and **Linux ARM64** (`aarch64`: Raspberry Pi 3, 4, 5 and other ARM boards **with a 64-bit system**). There is no 32-bit ARM build. |
-| Docker (recommended) | The Docker image `ghcr.io/doodzdev/musonic-server` exists for both architectures and already contains ffmpeg and the console. Without Docker, a single program per architecture is attached to each server release. |
-| ffmpeg | Used to make songs lighter when an app asks for a lower bit rate (mobile data). Included in the Docker image; install it yourself without Docker. Without it, files are sent as they are. |
+| Docker (optional) | Only if you choose this way to install. The Docker image `ghcr.io/doodzdev/musonic-server` exists for both architectures and already contains ffmpeg and the console. Without Docker, a single program per architecture is attached to each server release. |
+| ffmpeg | Used to make songs lighter when an app asks for a lower bit rate (mobile data). Included in the Docker image, and installed by the single command. Without it, files are sent as they are. |
 | Your music in a folder | Any folder the server can read, with your files sorted as you like. |
 | Disk space | The database, the caches and the daily backups go in a data folder next to the server. |
 
@@ -63,8 +63,8 @@ Musonic Server is only published for Linux. On another system, run it in a Linux
 ## Next steps
 
 <CardGrid>
-  <LinkCard title="Install with Docker" href="/docs/install/docker/" description="The simplest way to run your own server." />
-  <LinkCard title="Install without Docker" href="/docs/install/binary/" description="A single program and a systemd service." />
+  <LinkCard title="Install in one command" href="/docs/install/quick/" description="The simplest way to run your own server, on a Linux machine." />
+  <LinkCard title="Install with Docker" href="/docs/install/docker/" description="On a NAS, or if you already use Docker." />
   <LinkCard title="Install the Android app" href="/docs/apps/android/" description="If someone already runs a server for you." />
   <LinkCard title="On iPhone and iPad" href="/docs/apps/iphone/" description="The web player, added to the home screen." />
 </CardGrid>

@@ -15,16 +15,18 @@ This page makes your server reachable from anywhere (on mobile data, at work, at
 - **The Android app refuses plain `http://`** for any address outside your home network.
 - **The web player on an `https://` page cannot talk to an `http://` server**: browsers block it.
 
-The server itself listens in plain HTTP, only on the machine (`127.0.0.1:4533`). Something in front of it handles HTTPS: a **reverse proxy** (Caddy, nginx), a **tunnel** (Cloudflare), or a **private network** (Tailscale). It runs on the server machine and passes the requests to `127.0.0.1:4533` in plain HTTP; port 4533 itself is never opened to the internet.
+The server itself listens in plain HTTP: only on the machine (`127.0.0.1:4533`) with Docker or on a rented server, and on your home network after the install [in one command](/docs/install/quick/). Something in front of it handles HTTPS: a **reverse proxy** (Caddy, nginx), a **tunnel** (Cloudflare), or a **private network** (Tailscale). It runs on the server machine and passes the requests to `127.0.0.1:4533` in plain HTTP; port 4533 itself is never opened to the internet.
 
 ## Which way to choose
+
+**New to this, and no domain name? Take [Tailscale](#tailscale-private-access)**: a free account, an app to install on each device, and nothing to set on your box.
 
 | Way | You need | Good for |
 |---|---|---|
 | [Caddy](#caddy) | A domain name, ports 80 and 443 open on your box (router) towards the server. | The simplest reverse proxy: it gets and renews the certificate on its own. |
 | [nginx](#nginx) | The same, plus certbot for the certificate. | You already use nginx. |
 | [Cloudflare Tunnel](#cloudflare-tunnel) | A domain name managed by Cloudflare, a free Cloudflare account. No port to open. | Your box cannot open ports (4G box, shared connection, CGNAT). |
-| [Tailscale](#tailscale-private-access) | Tailscale on the server and on each device. No domain, no port to open. | Only you and a few people, never public. |
+| [Tailscale](#tailscale-private-access) | A free Tailscale account, and Tailscale on the server and on each device. No domain, no port to open. | Only you and a few people, never public. |
 
 <Aside type="note" title="Its own address">
 Give the server an address of its own (a domain or subdomain, such as `music.example.com`). It cannot be served under a path such as `example.com/music/`: the console, the web player (`/app/`) and the APIs (`/rest/`, `/v1/`) all live at the root.
@@ -84,7 +86,7 @@ Caddy gets a free certificate (Let's Encrypt) on its own and renews it, and pass
    sudo nano /etc/caddy/Caddyfile
    ```
 
-   Replace its content with the file below, with your domain.
+   Add the block below to it, with your domain. If Caddy already serves other sites, **keep their blocks** and put this one after them. If the file only holds the example installed with Caddy (`:80 { … }`), you can replace it.
 
 3. **Reload Caddy.**
 
