@@ -119,6 +119,11 @@ impl Db {
             },
         )?;
         migrations::apply(&mut conn)?;
+        // The words of the search indexes, read to correct a typo (`subsonic::search`).
+        conn.execute_batch(
+            "CREATE VIRTUAL TABLE temp.track_words USING fts5vocab('main', 'track_fts', 'row');
+             CREATE VIRTUAL TABLE temp.album_words USING fts5vocab('main', 'album_fts', 'row');",
+        )?;
         let seen = Arc::new(Seen::default());
         let hook = seen.clone();
         conn.update_hook(Some(
@@ -223,9 +228,35 @@ impl Db {
 
     /// Today's backup in `dir` (`musonic-YYYY-MM-DD.db`), keeping `days` of them.
     pub async fn daily_backup(&self, dir: &Path, days: u64) -> Result<PathBuf> {
+        self.backup_as(dir, days, Self::todays_backup(dir)?).await
+    }
+
+    /// A backup asked for by hand. Today's one, if already made, is left as it is: it may be
+    /// the last good copy. The new one then has the time in its name (UTC).
+    pub async fn manual_backup(&self, dir: &Path, days: u64) -> Result<PathBuf> {
+        let mut dest = Self::todays_backup(dir)?;
+        if dest.exists() {
+            let secs = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)?
+                .as_secs()
+                % 86400;
+            let day = dest
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or_default();
+            dest = dir.join(format!(
+                "{day}-{:02}{:02}{:02}.db",
+                secs / 3600,
+                secs / 60 % 60,
+                secs % 60
+            ));
+        }
+        self.backup_as(dir, days, dest).await
+    }
+
+    async fn backup_as(&self, dir: &Path, days: u64, dest: PathBuf) -> Result<PathBuf> {
         let _one = self.backing_up.lock().await;
         std::fs::create_dir_all(dir)?;
-        let dest = Self::todays_backup(dir)?;
         let day = dest
             .file_stem()
             .and_then(|s| s.to_str())
@@ -246,7 +277,7 @@ impl Db {
             use std::os::unix::fs::PermissionsExt;
             let _ = std::fs::set_permissions(&dest, std::fs::Permissions::from_mode(0o600));
         }
-        // Older ones: names sort by date.
+        // Older ones, by day (a day can have several): names sort by date.
         let mut all: Vec<PathBuf> = std::fs::read_dir(dir)?
             .filter_map(|e| e.ok().map(|e| e.path()))
             .filter(|p| {
@@ -256,15 +287,23 @@ impl Db {
             })
             .collect();
         all.sort();
+        let day_of = |p: &PathBuf| -> Option<String> {
+            let name = p.file_name()?.to_str()?;
+            name.get(..DAY_NAME).map(str::to_owned)
+        };
+        let mut kept: Vec<Option<String>> = all.iter().map(day_of).collect();
+        kept.dedup();
         let keep = usize::try_from(days.max(1)).unwrap_or(usize::MAX);
-        if all.len() > keep {
-            for old in &all[..all.len() - keep] {
-                let _ = std::fs::remove_file(old);
-            }
+        let gone = &kept[..kept.len().saturating_sub(keep)];
+        for old in all.iter().filter(|p| gone.contains(&day_of(p))) {
+            let _ = std::fs::remove_file(old);
         }
         Ok(dest)
     }
 }
+
+/// Length of `musonic-YYYY-MM-DD`: what the backups of a day share.
+const DAY_NAME: usize = "musonic-YYYY-MM-DD".len();
 
 /// Checks a database file before it is trusted (a backup, one to restore): SQLite's own
 /// integrity check, and a schema this server can open. Returns the schema version.
@@ -286,6 +325,11 @@ pub fn check_file(path: &Path) -> Result<u32> {
         problems.join("; ")
     );
     let version: u32 = c.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    ensure!(
+        version != 0,
+        "{}: not a Musonic Server database",
+        path.display()
+    );
     ensure!(
         (1..=SCHEMA_VERSION).contains(&version),
         "{}: schema {version}, this server knows 1 to {SCHEMA_VERSION}",

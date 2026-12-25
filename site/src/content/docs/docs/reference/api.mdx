@@ -5,7 +5,7 @@ description: Every HTTP route of Musonic Server — the Subsonic and OpenSubsoni
 
 import { Aside } from '@astrojs/starlight/components';
 
-This page lists everything Musonic Server answers over HTTP, for developers who write a client, a script or an integration. It is taken from the server's source code (`apps/server/src`), checked against version 1.10.0.
+This page lists everything Musonic Server answers over HTTP, for developers who write a client, a script or an integration. It is taken from the server's source code (`apps/server/src`), checked against version 1.15.1.
 
 **What you need**
 
@@ -242,7 +242,7 @@ A few routes cannot send a header (a WebSocket, an `<img>`, an `<audio>`): they 
 |---|---|---|
 | `GET /health` | none | `{"status":"ok"}`, or `503` with `degraded` when the database does not answer. Nothing else. |
 | `GET /v1/info` | none | `{server: "musonic", version, api: 1, features}`. `features` lists `events`, `connect`, `jam`, and `online` and `imports` when enabled. |
-| `GET /v1/setup` | none | `{"needed": true}` while there is no account. |
+| `GET /v1/setup` | none | `{needed, webApp}`: `needed` is `true` while there is no account; `webApp`, whether this server hosts the web player at `/app/`. |
 | `POST /v1/setup` | none | `{username, password}`: creates the first account, as administrator, and returns `{token, user}`. `409` once an account exists. |
 | `POST /v1/auth/login` | none | `{username, password}` (or `token` + `salt`), optional `client` → `{token, user}`. |
 | `POST /v1/auth/logout` | user | Ends this session. |
@@ -253,6 +253,8 @@ A few routes cannot send a header (a WebSocket, an `<img>`, an `<audio>`): they 
 |---|---|---|
 | `GET /v1/me` | user | The signed-in account. |
 | `PUT /v1/me/password` | user | `{current, new}`. |
+| `PUT /v1/me/avatar` | user | `{kind, letter, color, motif?}`: the account's picture. Its other devices get it at once. |
+| `DELETE /v1/me/avatar` | user | Back to the default: the initial of the name. |
 | `GET /v1/me/settings` | user | `{connectSync}`: synced playback (Musonic Connect). |
 | `PUT /v1/me/settings` | user | `{connectSync}`. The account's devices get a `settings` event at once. |
 | `GET /v1/me/player` | user | `{player, updatedAt}`: the account's last listening (Musonic Connect), to resume it on another device; `player` is `null` when there is none. |
@@ -332,6 +334,8 @@ All of these are for administrators only.
 | `POST /v1/admin/imports/{track}/retry` | Tries one import again now. |
 | `DELETE /v1/admin/imports/{track}` | Removes it from the queue. |
 | `POST /v1/admin/imports/retry-failed` | Tries every failed import again. |
+| `GET /v1/admin/inbox` | The watched import folder: `{status, failures, error}`; `status` is `null` when there is none. |
+| `POST /v1/admin/inbox/retry` | `{path}` puts one file that could not be filed back in the folder; `{}` puts them all back. Returns `{retried}`. |
 | `GET /v1/admin/imports/youtube` | Whether the YouTube API key is set (the key is never sent back). |
 | `PUT /v1/admin/imports/youtube` | Sets the key after a test request; an empty key removes it. |
 | `GET /v1/admin/providers` | Audio providers, their state, whether their credential can be changed. |

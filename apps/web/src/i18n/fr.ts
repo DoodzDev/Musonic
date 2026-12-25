@@ -35,6 +35,7 @@ export const fr = {
     errors: {
       auth: 'Identifiant ou mot de passe incorrect.',
       unreachable: 'Serveur injoignable. Vérifiez l’adresse et votre connexion.',
+      httpBlocked: 'Cette page est en https : le navigateur lui interdit de joindre un serveur en http. Ouvrez plutôt le lecteur de votre serveur :',
       invalidUrl: 'Adresse invalide. Exemple : https://music.exemple.com',
       generic: 'La connexion a échoué.',
       revoked: 'Ce navigateur a été déconnecté de votre compte. Reconnectez-vous.',
@@ -118,6 +119,7 @@ export const fr = {
     failed: 'L’action n’a pas abouti. Vérifiez la connexion au serveur.',
     search: 'Rechercher dans la bibliothèque',
     searchNoResult: 'Aucun résultat',
+    searchAll: (q: string) => `Chercher « ${q} » dans toute la musique`,
     sortTitle: 'Trier par',
     sort: { recent: 'Récents', added: 'Ajoutés récemment', alpha: 'Alphabétique' },
     showGrid: 'Afficher en grille',

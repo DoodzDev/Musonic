@@ -17,6 +17,7 @@
     "./stats": "./src/stats/stats.ts",
     "./loudness": "./src/playback/loudness.ts",
     "./search": "./src/search/best.ts",
+    "./address": "./src/net/localAddress.ts",
     "./avatar": "./src/account/avatar.ts",
     "./server": "./src/server/index.ts"
   },

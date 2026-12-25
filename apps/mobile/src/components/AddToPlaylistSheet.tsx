@@ -6,6 +6,7 @@
  * @version 1.0.6
  * @license CC-BY-NC-4.0
  */
+import {matchesWords} from '@musonic/core/search';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {
   ActivityIndicator,
@@ -358,9 +359,7 @@ export default function AddToPlaylistSheet({
   );
 
   const filtered = search
-    ? playlists.filter(p =>
-        p.name.toLowerCase().includes(search.toLowerCase()),
-      )
+    ? playlists.filter(p => matchesWords(search, p.name))
     : playlists;
 
   const active = filtered.filter(p => p.containsTrack);

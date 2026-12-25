@@ -51,6 +51,21 @@ export function convertDownloads<D extends {trackId: string; coverArt?: string; 
   return {downloads: next, covers};
 }
 
+/** `musonic-downloads`: the signed-in account's tracks and the other accounts' (`others`). */
+export function convertAllDownloads<D extends {trackId: string; coverArt?: string; coverSaved?: boolean}>(state: {
+  downloads?: Record<string, D>;
+  others?: Record<string, Record<string, D>>;
+}): {downloads: Record<string, D>; others: Record<string, Record<string, D>>; covers: [string, string][]} {
+  const {downloads, covers} = convertDownloads(state.downloads);
+  const others: Record<string, Record<string, D>> = {};
+  for (const [account, tracks] of Object.entries(state.others ?? {})) {
+    const converted = convertDownloads(tracks);
+    others[account] = converted.downloads;
+    covers.push(...converted.covers);
+  }
+  return {downloads, others, covers};
+}
+
 /** `musonic-settings`: only the fields that hold ids (servers keep their own ids). */
 export function convertSettings<S extends Record<string, unknown>>(s: S): S {
   return {

@@ -33,7 +33,7 @@ Musonic Server parle aussi l'**API Subsonic** : d'autres applis Subsonic (Substr
 
 **Vous voulez votre propre Musonic Server :**
 
-1. Installez **Musonic Server** sur une machine qui reste allumée ([avec Docker](/fr/docs/install/docker/), le plus simple, ou [sans Docker](/fr/docs/install/binary/)).
+1. Installez **Musonic Server** sur une machine qui reste allumée sous Linux. Le plus simple : [en une commande](/fr/docs/install/quick/). Sur un NAS, ou si vous connaissez Docker : [avec Docker](/fr/docs/install/docker/).
 2. Créez votre compte administrateur et faites le [premier démarrage](/fr/docs/install/first-start/) dans la console.
 3. Rendez le serveur joignable depuis l'extérieur en [HTTPS](/fr/docs/install/https/), si vous voulez écouter hors de chez vous.
 4. Installez les applis et connectez-vous, puis invitez qui vous voulez.
@@ -44,8 +44,8 @@ Musonic Server parle aussi l'**API Subsonic** : d'autres applis Subsonic (Substr
 |---|---|
 | Une machine qui reste allumée | Les applis ne lisent que ce que le serveur leur envoie : quand il est éteint, seuls les titres gardés hors ligne se lisent. Un serveur maison, un NAS qui fait tourner des conteneurs Docker, un Raspberry Pi, un vieil ordinateur ou un serveur loué (VPS) conviennent. |
 | Linux, 64 bits | Musonic Server est publié pour **Linux x86_64** (la plupart des PC et serveurs) et **Linux ARM64** (`aarch64` : Raspberry Pi 3, 4, 5 et autres cartes ARM **avec un système 64 bits**). Il n'existe pas de version ARM 32 bits. |
-| Docker (conseillé) | L'image Docker `ghcr.io/doodzdev/musonic-server` existe pour les deux architectures et contient déjà ffmpeg et la console. Sans Docker, un programme unique par architecture est joint à chaque version du serveur. |
-| ffmpeg | Sert à alléger les titres quand une appli demande un débit plus bas (données mobiles). Inclus dans l'image Docker ; à installer vous-même sans Docker. Sans lui, les fichiers sont envoyés tels quels. |
+| Docker (facultatif) | Seulement si vous choisissez cette façon d'installer. L'image Docker `ghcr.io/doodzdev/musonic-server` existe pour les deux architectures et contient déjà ffmpeg et la console. Sans Docker, un programme unique par architecture est joint à chaque version du serveur. |
+| ffmpeg | Sert à alléger les titres quand une appli demande un débit plus bas (données mobiles). Inclus dans l'image Docker, et installé par la commande unique. Sans lui, les fichiers sont envoyés tels quels. |
 | Votre musique dans un dossier | N'importe quel dossier que le serveur peut lire, avec vos fichiers rangés comme vous voulez. |
 | De la place sur le disque | La base de données, les caches et les sauvegardes quotidiennes vont dans un dossier de données à côté du serveur. |
 
@@ -63,8 +63,8 @@ Musonic Server n'est publié que pour Linux. Sur un autre système, faites-le to
 ## Et ensuite
 
 <CardGrid>
-  <LinkCard title="Installer avec Docker" href="/fr/docs/install/docker/" description="Le plus simple pour avoir votre propre serveur." />
-  <LinkCard title="Installer sans Docker" href="/fr/docs/install/binary/" description="Un seul programme et un service systemd." />
+  <LinkCard title="Installer en une commande" href="/fr/docs/install/quick/" description="Le plus simple pour avoir votre propre serveur, sur une machine Linux." />
+  <LinkCard title="Installer avec Docker" href="/fr/docs/install/docker/" description="Sur un NAS, ou si vous utilisez déjà Docker." />
   <LinkCard title="Installer l'appli Android" href="/fr/docs/apps/android/" description="Si quelqu'un fait déjà tourner un serveur pour vous." />
   <LinkCard title="Sur iPhone et iPad" href="/fr/docs/apps/iphone/" description="Le lecteur web, ajouté à l'écran d'accueil." />
 </CardGrid>

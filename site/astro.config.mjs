@@ -24,6 +24,8 @@ export default defineConfig({
         fr: { label: 'Français', lang: 'fr' },
       },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/DoodzDev/Musonic' }],
+      // One theme only, dark: no switch, and nothing follows the system.
+      components: { ThemeProvider: './src/components/NoTheme.astro', ThemeSelect: './src/components/NoTheme.astro' },
       customCss: ['@fontsource-variable/inter', './src/styles/tokens.css', './src/styles/docs.css'],
       sidebar: [
         {

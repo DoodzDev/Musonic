@@ -5,7 +5,7 @@ description: How to install Musonic Server with Docker Compose on a Linux machin
 
 import { Steps, Aside } from '@astrojs/starlight/components';
 
-This page installs Musonic Server with Docker Compose, from an empty Linux machine to a server that answers. It is the simplest way to run your own server: the image already contains the server, ffmpeg and the console.
+This page installs Musonic Server with Docker Compose, from an empty Linux machine to a server that answers. The image already contains the server, ffmpeg and the console. New to Docker? The install [in one command](/docs/install/quick/) is simpler.
 
 **What you need**
 
@@ -154,7 +154,7 @@ services:
     volumes:
       - ./data:/data
       - /path/to/music:/music
-      - /proc/1/net/dev:/host/net/dev:ro
+      # - /proc/1/net/dev:/host/net/dev:ro
     environment:
       RUST_LOG: info
       # MUSONIC_ONLINE: "false"
@@ -178,7 +178,7 @@ services:
 | `ports: "127.0.0.1:4533:4533"` | The server listens on port 4533, reachable **only from the machine itself**. A reverse proxy with HTTPS on the same machine passes visitors to it ([HTTPS](/docs/install/https/)). | Only to reach it from your home network without HTTPS (see below). |
 | `./data:/data` | Your `data` folder, seen as `/data` in the container: database, caches, backups. | No (or an absolute path to another folder). |
 | `/path/to/music:/music` | Your music folder, seen as `/music` in the container. | **Yes**: put the real path of your music folder. |
-| `/proc/1/net/dev:/host/net/dev:ro` | Lets the console's **Data** page count the network traffic of the whole machine. Without this line, it counts only the server's. | Optional. |
+| `# - /proc/1/net/dev:/host/net/dev:ro` | Lets the console's **Data** page count the network traffic of the whole machine. Without this line, it counts only the server's. | Optional: remove the `#` to turn it on. Some machines refuse this line, and the container then does not start. |
 | `RUST_LOG: info` | How much the server writes in its logs. `debug` writes more, `warn` less. | Rarely. |
 | `# MUSONIC_ONLINE: "false"` | Remove the `#` to turn off the online catalogue (the server then never contacts it). | Your choice. |
 | `mem_limit: 512m` | The most memory the container may use. | Raise it for a very large library if the logs show the server stopped for lack of memory. |

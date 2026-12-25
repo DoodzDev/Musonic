@@ -63,7 +63,7 @@ export function PlaybackPage() {
             <>
               <div className="setting">
                 <div><b>{p.maxRate[0]}</b><p>{p.maxRate[1]}</p></div>
-                <select className="input" style={{ width: 'auto' }} value={rate} onChange={(e) => settings.set('max_bit_rate', Number(e.target.value))}>
+                <select className="input" style={{ width: 'auto' }} aria-label={p.maxRate[0]} value={rate} onChange={(e) => settings.set('max_bit_rate', Number(e.target.value))}>
                   {rates.map((r) => <option key={r} value={r}>{r ? `${r} kbit/s` : t.common.noLimit}</option>)}
                 </select>
               </div>
@@ -88,7 +88,7 @@ export function PlaybackPage() {
             <div><b>{p.transcoded[0]}</b><p>{p.transcoded[1]}</p><p>{freed.transcoded !== undefined ? t.settings.cleared(bytes(freed.transcoded)) : status ? t.settings.cachesSize(bytes(status.transcodedBytes)) : '…'}</p></div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               {settings.loaded && (
-                <select className="input" style={{ width: 'auto' }} value={Number(settings.value('transcode_cache_mb') ?? 500)} onChange={(e) => settings.set('transcode_cache_mb', Number(e.target.value))}>
+                <select className="input" style={{ width: 'auto' }} aria-label={p.transcoded[0]} value={Number(settings.value('transcode_cache_mb') ?? 500)} onChange={(e) => settings.set('transcode_cache_mb', Number(e.target.value))}>
                   {[0, 250, 500, 1000, 2000, 5000].map((mb) => <option key={mb} value={mb}>{mb ? bytes(mb * 1024 * 1024) : p.none}</option>)}
                 </select>
               )}
@@ -97,7 +97,6 @@ export function PlaybackPage() {
           </div>
           <div className="setting">
             <div><b>{p.levelling[0]}</b><p>{p.levelling[1]}</p></div>
-            <span className="tag">{p.later}</span>
           </div>
         </div>
       </div>

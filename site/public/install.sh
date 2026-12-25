@@ -73,6 +73,12 @@ find_version() {
       sed -n 's/.*"tag_name": *"server-v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)".*/\1/p' |
       sort -t. -k1,1nr -k2,2nr -k3,3nr | sed -n 1p) || true
   fi
+  if [ -z "$version" ]; then
+    # GitHub limits the requests above per address, which many machines can share: read the tags.
+    version=$(curl -fsSL "https://github.com/$REPO/info/refs?service=git-upload-pack" | tr -d '\000' |
+      sed -n 's|.*refs/tags/server-v\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$|\1|p' |
+      sort -t. -k1,1nr -k2,2nr -k3,3nr | sed -n 1p) || true
+  fi
   case $version in
     '' | *[!0-9.]*) fail 'could not read the newest version from GitHub. Try again in a few minutes.' ;;
   esac
@@ -120,16 +126,37 @@ choose_music() {
     home=
     [ -z "${SUDO_USER:-}" ] || home=$(getent passwd "$SUDO_USER" | cut -d: -f6)
     suggested=/srv/music
-    [ -z "$home" ] || [ ! -d "$home/Music" ] || suggested=$home/Music
-    ask 'Folder with your music' "$suggested"
-    music=$answer
+    if [ -n "$home" ]; then
+      [ ! -d "$home/Music" ] || suggested=$home/Music
+      # Its name in the language of the system ("Musique", "Musik"...).
+      own=$(sed -n 's|^XDG_MUSIC_DIR=".HOME/\(.*\)"$|\1|p' "$home/.config/user-dirs.dirs" 2>/dev/null) || own=
+      [ -z "$own" ] || [ ! -d "$home/$own" ] || suggested=$home/$own
+    fi
+    while :; do
+      ask 'Folder with your music' "$suggested"
+      music=$answer
+      problem=$(music_problem)
+      if [ -n "$problem" ]; then
+        say "$problem"
+        continue
+      fi
+      [ ! -d "$music" ] || return 0
+      # A typing mistake would give an empty library.
+      ask "$music does not exist. Create it, empty? [y/N]" ''
+      case $answer in [yYoO]*) return 0 ;; esac
+    done
   fi
+  problem=$(music_problem)
+  [ -z "$problem" ] || fail "$problem"
+}
+
+# What is wrong with the folder given, if anything.
+music_problem() {
   case $music in
-    *\"* | *\\*) fail 'the folder cannot have " or \ in its name.' ;;
-    /*) ;;
-    *) fail "give the whole path of the folder, starting with /: $music" ;;
+    *\"* | *\\*) echo 'The folder cannot have " or \ in its name.' ;;
+    /*) [ ! -e "$music" ] || [ -d "$music" ] || echo "$music is not a folder." ;;
+    *) echo "Give the whole path of the folder, starting with /: $music" ;;
   esac
-  [ ! -e "$music" ] || [ -d "$music" ] || fail "$music is not a folder."
 }
 
 # The server runs as the owner of the music, never as root.

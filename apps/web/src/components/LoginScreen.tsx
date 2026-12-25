@@ -3,13 +3,14 @@
  * @description Server login form. Checks the credentials before opening the app: on Musonic
  *   Server the password is traded for a device key of this browser (ADR-021), elsewhere a
  *   ping checks the Subsonic token. "Remember me" keeps the session on this browser, after a
- *   warning about the stored key or token. Says why an account was refused.
+ *   warning about the stored key or token. Says why an account was refused. The address is
+ *   filled in when a Musonic Server hosts this page.
  * @author DoodzProg
- * @version 0.5.1
+ * @version 0.6.0
  * @license CC-BY-NC-4.0
  */
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import {
   createDeviceKeySession,
   createSession,
@@ -21,6 +22,7 @@ import {
 } from '@musonic/core';
 import { lang, setLang, tr } from '../i18n/index.ts';
 import { isMusonicServer } from '../lib/musonicApi.ts';
+import { hostingServer, patientFetch, resolveAddress } from '../lib/serverAddress.ts';
 import { loadLastServer, transportBaseUrl, transportSession } from '../lib/session.ts';
 import { ConfirmDialog } from './ConfirmDialog.tsx';
 import { EyeIcon } from './Icons.tsx';
@@ -53,29 +55,48 @@ export function LoginScreen({ onLogin, refused, onCancel }: Props) {
   const [remember, setRemember] = useState(false);
   const [askRemember, setAskRemember] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(refused ? t.errors[refused.reason] : null);
+  const [error, setError] = useState<ReactNode>(refused ? t.errors[refused.reason] : null);
+
+  // First visit on a player hosted by a server: its address is this page's.
+  useEffect(() => {
+    if (loadLastServer()) return;
+    let alive = true;
+    void hostingServer().then((address) => {
+      if (alive && address) setServer((typed) => typed || address);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const address = /^https?:\/\//i.test(server.trim()) ? server : `https://${server.trim()}`;
-    try {
-      new URL(address);
-    } catch {
-      setError(t.errors.invalidUrl);
+    const found = await resolveAddress(server);
+    if ('problem' in found) {
+      setError(
+        found.problem === 'invalid' ? t.errors.invalidUrl : (
+          <span>
+            {t.errors.httpBlocked} <a className="link" href={found.player}>{found.player}</a>
+          </span>
+        ),
+      );
       setBusy(false);
       return;
     }
+    const { address } = found;
     const plain = createSession(address, username, password);
+    const fetchImpl = patientFetch();
     try {
       let session = plain;
       if (await isMusonicServer(plain)) {
         session = await createDeviceKeySession(address, username, password, deviceName(), {
           transportUrl: transportBaseUrl(normalizeBaseUrl(address)),
+          fetchImpl,
         });
       } else {
-        await new SubsonicClient(transportSession(plain)).ping();
+        await new SubsonicClient(transportSession(plain), fetchImpl).ping();
       }
       setPassword('');
       onLogin(session, remember);

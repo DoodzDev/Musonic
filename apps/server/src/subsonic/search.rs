@@ -47,6 +47,68 @@ fn is_typo_of(typed: &str, name: &str) -> bool {
     typed != name && strsim::osa_distance(&typed, &name) <= allowed
 }
 
+/// `raw` with each word the library does not know replaced by its closest one ("kitchn radio"
+/// for "Kitchen Radio"), the most used first. One edit allowed from 4 letters, two from 8, so
+/// that short words never turn into others. `None`: a word has nothing close, or none changed.
+async fn corrected(ctx: &Ctx, raw: &str) -> anyhow::Result<Option<String>> {
+    let typed: Vec<String> = raw
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(normalize)
+        .collect();
+    ctx.state
+        .db
+        .call(move |c| {
+            let mut known: std::collections::HashMap<String, i64> = Default::default();
+            let mut st = c.prepare(
+                "SELECT term, cnt FROM temp.track_words
+                 UNION ALL SELECT term, cnt FROM temp.album_words",
+            )?;
+            let mut rows = st.query([])?;
+            while let Some(r) = rows.next()? {
+                *known.entry(r.get(0)?).or_default() += r.get::<_, i64>(1)?;
+            }
+            let mut words = Vec::with_capacity(typed.len());
+            for word in &typed {
+                if known.keys().any(|k| k.starts_with(word.as_str())) {
+                    words.push(word.clone());
+                    continue;
+                }
+                let len = word.chars().count();
+                let allowed = match len {
+                    0..4 => return Ok(None),
+                    4..8 => 1,
+                    _ => 2,
+                };
+                let closest = known
+                    .iter()
+                    .filter(|(k, _)| k.chars().count().abs_diff(len) <= allowed)
+                    .map(|(k, n)| (strsim::osa_distance(word, k), -n, k))
+                    .filter(|(d, ..)| *d <= allowed)
+                    .min();
+                match closest {
+                    Some((.., k)) => words.push(k.clone()),
+                    None => return Ok(None),
+                }
+            }
+            Ok((words != typed).then(|| words.join(" ")))
+        })
+        .await
+}
+
+/// Whether one of the online results holds every word typed: the text is then right as it is,
+/// and only names something the library does not have.
+fn names_typed(raw: &str, results: [&[Value]; 3]) -> bool {
+    let typed = normalize(raw);
+    results.into_iter().flatten().any(|v| {
+        let text = ["name", "title", "artist"]
+            .map(|k| v[k].as_str().unwrap_or_default())
+            .join(" ");
+        let text = normalize(&text);
+        typed.split_whitespace().all(|w| text.contains(w))
+    })
+}
+
 /// Page size asked (`*Count`): 0 to 500.
 fn count(value: Option<&str>, default: i64) -> i64 {
     value
@@ -185,11 +247,15 @@ pub async fn search(ctx: &Ctx, key: &str) -> Reply {
         let first_page = ao == 0 && lo == 0 && so == 0;
         let nothing = artists.is_empty() && albums.is_empty() && songs.is_empty();
         if first_page && nothing {
-            let meant = more_artists
+            let mut meant = more_artists
                 .first()
                 .and_then(|a| a["name"].as_str())
                 .filter(|name| is_typo_of(&raw, name))
                 .map(str::to_owned);
+            // Else a typo in a title, or no catalog: the library's own words.
+            if meant.is_none() && !names_typed(&raw, [&more_artists, &more_albums, &more_songs]) {
+                meant = corrected(ctx, &raw).await?;
+            }
             if let Some(meant) = meant {
                 let (a, l, s, _) = library(ctx, &meant, pages).await?;
                 if !(a.is_empty() && l.is_empty() && s.is_empty()) {

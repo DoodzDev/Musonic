@@ -31,6 +31,8 @@ pub struct AdminStatus {
     pub releases: Releases,
     /// A newer server is released.
     pub server_update: bool,
+    /// Version of Musonic Web hosted at `/app/` (`null`: not installed).
+    pub web_installed: Option<String>,
 }
 
 #[derive(Serialize, TS)]
@@ -93,7 +95,7 @@ pub struct Imports {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Alert {
-    /// `credentials`, `imports`, `disk`, `backup`, `update`.
+    /// `credentials`, `music`, `no_music`, `imports`, `disk`, `backup`, `update`.
     pub kind: String,
     /// `error` or `warning`.
     pub level: String,
@@ -111,6 +113,8 @@ pub struct Alert {
     /// `update`: the version released, and the one installed.
     pub version: Option<String>,
     pub current: Option<String>,
+    /// `music`: the folder that cannot be reached. `no_music`: the one without any song.
+    pub path: Option<String>,
 }
 
 pub async fn status(State(state): State<AppState>, auth: Auth) -> Reply {
@@ -226,6 +230,25 @@ pub async fn status(State(state): State<AppState>, auth: Auth) -> Reply {
             });
         }
     }
+    if let Some(l) = &state.library {
+        let s = l.status();
+        let offline = s.last.map(|x| x.offline).unwrap_or_default();
+        if let Some(path) = offline.first() {
+            alerts.push(Alert {
+                kind: "music".into(),
+                level: "error".into(),
+                path: Some(path.clone()),
+                ..Default::default()
+            });
+        } else if library.tracks == 0 && !s.scanning {
+            alerts.push(Alert {
+                kind: "no_music".into(),
+                level: "warning".into(),
+                path: l.roots().first().map(|r| r.to_string_lossy().into_owned()),
+                ..Default::default()
+            });
+        }
+    }
     if imports.failed > 0 {
         alerts.push(Alert {
             kind: "imports".into(),
@@ -277,6 +300,7 @@ pub async fn status(State(state): State<AppState>, auth: Auth) -> Reply {
         recent,
         releases,
         server_update,
+        web_installed: crate::webapp::installed(&state.data_dir),
     })))
 }
 

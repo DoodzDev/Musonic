@@ -9,7 +9,7 @@
  * @license CC-BY-NC-4.0
  */
 
-import type { Album, Artist, CardItem, Song } from '@musonic/core';
+import { wordFilter, type Album, type Artist, type CardItem, type Song } from '@musonic/core';
 import { pref } from '../player/prefs.ts';
 
 export type LibrarySort = 'recent' | 'added' | 'alpha';
@@ -71,8 +71,8 @@ export function arrange(entries: readonly Entry[], sort: LibrarySort, pinned: re
   const sorted = indexed.map((x) => x.e);
   const on = sorted.filter((e) => pinned.includes(e.key)).sort((a, b) => pinned.indexOf(a.key) - pinned.indexOf(b.key));
   const all = [...on, ...sorted.filter((e) => !pinned.includes(e.key))];
-  const q = fold(query.trim());
-  return q ? all.filter((e) => fold(e.name).includes(q) || (e.artist ? fold(e.artist).includes(q) : false)) : all;
+  const matches = wordFilter(query);
+  return all.filter((e) => matches(e.name, e.artist));
 }
 
 /**

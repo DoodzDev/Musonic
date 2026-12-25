@@ -50,10 +50,10 @@ Le premier `musonic-server` est le nom du service dans `compose.yml`, le second 
 </TabItem>
 <TabItem label="Programme seul">
 
-Lancez le programme avec le même environnement que votre service, par exemple :
+Lancez le programme avec le même environnement et le même utilisateur que votre service. Après l'installation [en une commande](/fr/docs/install/quick/) ou [sans Docker](/fr/docs/install/binary/) :
 
 ```sh
-MUSONIC_DATA_DIR=/var/lib/musonic MUSONIC_MUSIC_DIR=/srv/music ./musonic-server <commande>
+sudo -u "$(systemctl show -p User --value musonic-server)" env MUSONIC_CONFIG=/etc/musonic-server/config.toml /opt/musonic-server/musonic-server <commande>
 ```
 
 Sans `MUSONIC_DATA_DIR` (ni `data_dir` dans le fichier de configuration), le dossier de données est `data`, **relatif au dossier courant**.
@@ -113,7 +113,7 @@ Crée un compte. Avec `--admin`, le compte est administrateur.
    docker compose exec musonic-server musonic-server user add <nom> --admin
    ```
 
-   Avec le programme seul : `./musonic-server user add <nom> --admin`, avec le même environnement que votre service.
+   Avec le programme seul : `sudo -u "$(systemctl show -p User --value musonic-server)" env MUSONIC_CONFIG=/etc/musonic-server/config.toml /opt/musonic-server/musonic-server user add <nom> --admin`.
 
 2. **Tapez le mot de passe, puis appuyez sur Entrée.**
 
@@ -179,7 +179,7 @@ Importe depuis une copie de la base de Navidrome : playlists, « j'aime », note
 
 </Steps>
 
-Champs de la sortie : `users`, `users_skipped`, `files_matched`, `files_not_found`, `ids_kept`, `playlists`, `playlists_already_there`, `playlist_entries`, `playlist_entries_missing`, `track_annotations`, `album_annotations`, `artist_annotations`, `plays`.
+Champs de la sortie : `users`, `users_skipped`, `files_matched`, `files_not_found`, `ids_kept`, `playlists`, `playlists_already_there`, `playlist_entries`, `playlist_entries_missing`, `track_annotations`, `album_annotations`, `artist_annotations`, `likes`, `plays`.
 
 Le guide complet de migration se trouve dans [Venir de Navidrome](/fr/docs/migration/navidrome/).
 

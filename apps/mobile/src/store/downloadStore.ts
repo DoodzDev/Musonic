@@ -8,8 +8,10 @@
  *   "Wi-Fi only" (downloadGate): on mobile data the user confirms each
  *   request; automatic downloads (`auto`) are skipped. Past the storage
  *   limit, tracks are refused (checked when queued and again before each one).
+ *   Each account has its own tracks (`downloadAccounts`): `downloads` is the
+ *   signed-in account's, `others` the rest.
  * @author DoodzProg
- * @version 1.2.2
+ * @version 1.3.0
  * @license CC-BY-NC-4.0
  */
 import type {ReplayGain} from '@musonic/core/loudness';
@@ -27,6 +29,8 @@ import {
   saveCover,
   setLocalCovers,
 } from './localCovers';
+import {accountKey, allTracks, filePrefix, savedByAnother, switchAccount} from './downloadAccounts';
+import {useSettingsStore} from './settingsStore';
 import type {SubsonicSong} from '../api/types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -90,6 +94,8 @@ export type ActiveDownload = {
 interface PendingItem {
   trackId: string;
   track: SubsonicSong;
+  /** Account that asked for it. */
+  account: string;
 }
 
 /** Ordered queue of downloads waiting for a free slot. */
@@ -127,7 +133,7 @@ function _drain(): void {
   while (_activeCount < MAX_CONCURRENT && _pending.length > 0) {
     const item = _pending.shift()!;
     _activeCount++;
-    _executeDownload(item.trackId, item.track).finally(() => {
+    _executeDownload(item).finally(() => {
       _activeCount--;
       _drain();
     });
@@ -139,11 +145,19 @@ function _drain(): void {
  * Transitions the Zustand `activeDownloads` entry through:
  *   queued → downloading → (removed on success) | error
  *
- * @param trackId - Navidrome track ID; used as the local filename key.
- * @param track   - Full SubsonicSong metadata stored on successful completion.
+ * @param item - Track to save, and the account it is for: the track goes to that account even
+ *   if another one signed in meanwhile.
  */
-async function _executeDownload(trackId: string, track: SubsonicSong): Promise<void> {
+async function _executeDownload({trackId, track, account}: PendingItem): Promise<void> {
   const store = useDownloadStore.getState;
+
+  // Another account of this server saved it already: one file for both.
+  const saved = savedByAnother(store(), account, trackId);
+  if (saved && (await RNBlobUtil.fs.exists(saved.localPath).catch(() => false))) {
+    store()._markComplete(account, trackId, saved.localPath, track, saved.fileSize, !!saved.coverSaved);
+    _notifyBatch(trackId);
+    return;
+  }
 
   // The limit may have been reached by the tracks before this one in the queue.
   if (isStorageFull(store().getTotalSizeBytes())) {
@@ -164,7 +178,7 @@ async function _executeDownload(trackId: string, track: SubsonicSong): Promise<v
       // Directory already exists — not an error.
     });
 
-    const localPath = `${dir}/${trackId}.mp3`;
+    const localPath = `${dir}/${filePrefix(account)}-${trackId}.mp3`;
 
     store()._setActive(trackId, track.title, 'downloading', 0);
 
@@ -186,11 +200,11 @@ async function _executeDownload(trackId: string, track: SubsonicSong): Promise<v
     // here does not fail the track: `backfillCovers` retries later.
     const coverSaved = await _saveTrackCover(coverKeyOf({coverArt: track.coverArt, trackId}));
 
-    store()._markComplete(trackId, res.path(), track, Number(stat.size), coverSaved);
+    store()._markComplete(account, trackId, res.path(), track, Number(stat.size), coverSaved);
     _notifyBatch(trackId);
   } catch (err) {
     // Network failure, disk full, or stream error — mark as error, do not crash.
-    store()._setActive(trackId, track.title, 'error', 0);
+    if (store().owner === account) store()._setActive(trackId, track.title, 'error', 0);
     console.warn(`[DownloadStore] Failed to download track "${trackId}":`, err);
     _notifyBatch(trackId);
   }
@@ -215,9 +229,15 @@ type DownloadState = {
 
   /**
    * Map of `trackId → DownloadedTrack` for every completed offline track.
-   * This is the only slice written to MMKV.
+   * Those of the signed-in account only.
    */
   downloads: Record<string, DownloadedTrack>;
+
+  /** Account `downloads` belongs to (`accountKey`); null before the first sign-in. */
+  owner: string | null;
+
+  /** Tracks of the other accounts, given back when they sign in again. */
+  others: Record<string, Record<string, DownloadedTrack>>;
 
   // ── Ephemeral (reset on cold start) ───────────────────────────────────────
 
@@ -256,7 +276,7 @@ type DownloadState = {
   getProgress: (trackId: string) => number;
 
   /**
-   * Returns the total disk space used by all completed downloads in bytes.
+   * Returns the total disk space used by all completed downloads in bytes, every account included.
    */
   getTotalSizeBytes: () => number;
 
@@ -303,14 +323,16 @@ type DownloadState = {
   _setActive: (id: string, title: string, status: DownloadStatus, progress: number) => void;
   /** @internal Update progress for an existing activeDownload entry. */
   _setProgress: (id: string, progress: number) => void;
-  /** @internal Move an entry from activeDownloads to downloads on success. */
-  _markComplete: (id: string, path: string, track: SubsonicSong, fileSize: number, coverSaved: boolean) => void;
+  /** @internal Move an entry from activeDownloads to the account's downloads on success. */
+  _markComplete: (account: string, id: string, path: string, track: SubsonicSong, fileSize: number, coverSaved: boolean) => void;
 };
 
 export const useDownloadStore = create<DownloadState>()(
   persist(
     (set, get) => ({
       downloads: {},
+      owner: null,
+      others: {},
       activeDownloads: {},
 
       // ── Selectors ────────────────────────────────────────────────────────────
@@ -327,8 +349,11 @@ export const useDownloadStore = create<DownloadState>()(
 
       getProgress: (trackId) => get().activeDownloads[trackId]?.progress ?? 0,
 
-      getTotalSizeBytes: () =>
-        Object.values(get().downloads).reduce((acc, d) => acc + d.fileSize, 0),
+      getTotalSizeBytes: () => {
+        // A file two accounts share counts once.
+        const sizes = new Map(allTracks(get()).map(d => [d.localPath, d.fileSize]));
+        return [...sizes.values()].reduce((acc, size) => acc + size, 0);
+      },
 
       // ── Actions ──────────────────────────────────────────────────────────────
 
@@ -357,7 +382,9 @@ export const useDownloadStore = create<DownloadState>()(
         if (!entry) return;
 
         try {
-          const exists = await RNBlobUtil.fs.exists(entry.localPath);
+          // Another account may still use the file.
+          const shared = Object.values(get().others).some(tracks => tracks[trackId]?.localPath === entry.localPath);
+          const exists = !shared && (await RNBlobUtil.fs.exists(entry.localPath));
           if (exists) {
             await RNBlobUtil.fs.unlink(entry.localPath);
           }
@@ -374,7 +401,7 @@ export const useDownloadStore = create<DownloadState>()(
 
         // Delete the cover only when no other downloaded track still uses it.
         const key = coverKeyOf(entry);
-        const stillUsed = Object.values(get().downloads).some(d => coverKeyOf(d) === key);
+        const stillUsed = allTracks(get()).some(d => coverKeyOf(d) === key);
         if (!stillUsed) await deleteCoverFile(key);
       },
 
@@ -420,29 +447,25 @@ export const useDownloadStore = create<DownloadState>()(
         });
       },
 
-      _markComplete: (id, path, track, fileSize, coverSaved) => {
+      _markComplete: (account, id, path, track, fileSize, coverSaved) => {
         set(s => {
+          const entry: DownloadedTrack = {
+            trackId: id,
+            localPath: path,
+            title: track.title,
+            artist: track.artist,
+            album: track.album ?? '',
+            coverArt: track.coverArt,
+            coverSaved,
+            duration: track.duration ?? 0,
+            replayGain: track.replayGain,
+            fileSize,
+            downloadedAt: Date.now(),
+          };
+          if (account !== s.owner) return {others: {...s.others, [account]: {...s.others[account], [id]: entry}}};
           const nextActive = {...s.activeDownloads};
           delete nextActive[id];
-          return {
-            downloads: {
-              ...s.downloads,
-              [id]: {
-                trackId: id,
-                localPath: path,
-                title: track.title,
-                artist: track.artist,
-                album: track.album ?? '',
-                coverArt: track.coverArt,
-                coverSaved,
-                duration: track.duration ?? 0,
-                replayGain: track.replayGain,
-                fileSize,
-                downloadedAt: Date.now(),
-              },
-            },
-            activeDownloads: nextActive,
-          };
+          return {downloads: {...s.downloads, [id]: entry}, activeDownloads: nextActive};
         });
       },
     }),
@@ -451,17 +474,40 @@ export const useDownloadStore = create<DownloadState>()(
       storage: createJSONStorage(() => mmkvStorage),
       // Bump on any change to the persisted shape and handle the old version in `migrate`.
       // Without `migrate`, a version mismatch discards the stored data.
-      version: 2,
+      version: 3,
       // v0 (unversioned) -> v1: same shape, versioning only.
       // v1 -> v2: optional `coverSaved` added; missing means "not saved yet",
       // `backfillCovers` fetches those covers once the server is reachable.
+      // v2 -> v3: one list per account. The list saved until then has no owner: `syncAccount`
+      // leaves it to every account already on the phone.
       migrate: persistedState => persistedState as DownloadState,
       // Only persist completed downloads. In-progress state is ephemeral —
       // partially-downloaded files are safely overwritten on the next attempt.
-      partialize: (state) => ({downloads: state.downloads}),
+      partialize: (state) => ({downloads: state.downloads, owner: state.owner, others: state.others}),
     },
   ),
 );
+
+// ─── Accounts ─────────────────────────────────────────────────────────────────
+
+/** Follows the signed-in account. Signed out: the last one's tracks stay, it may come back. */
+function syncAccount(): void {
+  const {servers, activeServerId} = useSettingsStore.getState();
+  const active = servers.find(s => s.id === activeServerId);
+  if (!active) return;
+  const state = useDownloadStore.getState();
+  const next = switchAccount(state, accountKey(active), servers.map(accountKey));
+  if (next === state) return;
+  // What waits belongs to the account that left: its server is not the one called any more.
+  const waiting = _pending.splice(0);
+  useDownloadStore.setState({...next, activeDownloads: {}});
+  for (const item of waiting) _notifyBatch(item.trackId);
+}
+
+syncAccount();
+useSettingsStore.subscribe((s, prev) => {
+  if (s.activeServerId !== prev.activeServerId || s.servers !== prev.servers) syncAccount();
+});
 
 // ─── Local cover registry ─────────────────────────────────────────────────────
 // `getCoverArtUrl` reads the registry synchronously: keep it in step with the
@@ -503,6 +549,6 @@ function queueOne(track: SubsonicSong): void {
       [trackId]: {trackId, title: track.title, progress: 0, status: 'queued'},
     },
   }));
-  _pending.push({trackId, track});
+  _pending.push({trackId, track, account: useDownloadStore.getState().owner ?? ''});
   _drain();
 }

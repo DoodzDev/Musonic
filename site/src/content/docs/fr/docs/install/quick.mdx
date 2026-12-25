@@ -13,6 +13,9 @@ Une commande installe Musonic Server sur une machine Linux, pose deux ou trois q
 - **systemd** : Debian, Ubuntu, Raspberry Pi OS, Fedora et Arch l'utilisent tous. Sur un NAS ou un autre système, passez par [Docker](/fr/docs/install/docker/).
 - Un terminal sur cette machine (directement, ou par `ssh`), et un compte qui peut utiliser `sudo`.
 - Votre musique dans un dossier de cette machine, ou un dossier vide à remplir plus tard.
+- **Pour écouter hors de chez vous**, il faudra ensuite un compte gratuit Tailscale, ou un nom de domaine : [les façons de faire](/fr/docs/install/https/). Chez vous, rien de plus.
+
+Vous avez un PC sous Windows ou un Mac ? Le serveur ne s'installe pas dessus directement : il lui faut une machine Linux (un vieux PC, un Raspberry Pi, une machine virtuelle).
 
 ## Installer
 
@@ -26,7 +29,7 @@ Une commande installe Musonic Server sur une machine Linux, pose deux ou trois q
 
    Ses messages sont en anglais.
 
-2. **Donnez votre dossier de musique** (« Folder with your music »), par exemple `/home/alice/Musique`. S'il n'existe pas, il est créé.
+2. **Donnez votre dossier de musique** (« Folder with your music »), par exemple `/home/alice/Musique`. Donnez le chemin complet, qui commence par `/`. S'il n'existe pas, la commande demande avant de le créer : vérifiez d'abord que vous ne vous êtes pas trompé.
 
 3. **Choisissez le nom et le mot de passe de votre compte** (« Name », « Password »). C'est l'administrateur du serveur. Le mot de passe ne s'affiche pas pendant la saisie.
 
@@ -59,7 +62,17 @@ Une commande lancée avec `sudo` mérite un coup d'œil : [ouvrir le script](htt
 | Comptes, base de données, sauvegardes | `/var/lib/musonic-server/` |
 | Le service | `/etc/systemd/system/musonic-server.service` |
 
-Pour changer le dossier de musique ou l'adresse, modifiez les réglages, puis lancez `sudo systemctl restart musonic-server`.
+**Pour changer le dossier de musique ou l'adresse**, ouvrez les réglages :
+
+```sh
+sudo nano /etc/musonic-server/config.toml
+```
+
+Modifiez la ligne `music_dir` (le dossier) ou `bind` (l'adresse), par exemple `music_dir = "/home/alice/Musique"`. Enregistrez avec **Ctrl+O**, **Entrée**, quittez avec **Ctrl+X**, puis relancez le serveur :
+
+```sh
+sudo systemctl restart musonic-server
+```
 
 ## Mettre à jour
 

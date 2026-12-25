@@ -45,7 +45,7 @@ Ces sauvegardes sont sur **le même disque** que la base. Elles protègent d'une
 
 1. **Dans la console, ouvrez « Réglages et maintenance ».**
 
-2. **Sous « Sauvegardes », cliquez sur « Sauvegarder maintenant ».** La sauvegarde du jour est faite, ou remplacée.
+2. **Sous « Sauvegardes », cliquez sur « Sauvegarder maintenant ».** Une nouvelle sauvegarde est faite. S'il y en a déjà une aujourd'hui, elle est gardée, et le nouveau fichier porte l'heure dans son nom.
 
 3. **Cliquez sur « Télécharger » à côté d'une sauvegarde pour la garder sur votre ordinateur.**
 
@@ -128,12 +128,49 @@ Arrêtez le serveur (`docker compose stop`), copiez tout le dossier `data/`, pui
 
 </Steps>
 
+### Sans Docker (ou en une commande)
+
+<Steps>
+
+1. **Arrêtez le serveur et listez les sauvegardes.**
+
+   ```sh
+   sudo systemctl stop musonic-server
+   sudo ls /var/lib/musonic-server/backups
+   ```
+
+2. **Restaurez celle que vous voulez**, en changeant la date :
+
+   ```sh
+   sudo -u "$(systemctl show -p User --value musonic-server)" env MUSONIC_CONFIG=/etc/musonic-server/config.toml /opt/musonic-server/musonic-server restore /var/lib/musonic-server/backups/musonic-2026-11-10.db
+   ```
+
+   Une sauvegarde téléchargée depuis la console ? Copiez-la d'abord dans ce dossier avec `sudo cp`, puis rendez-la lisible par le serveur :
+
+   ```sh
+   sudo chown --reference=/var/lib/musonic-server /var/lib/musonic-server/backups/musonic-2026-11-10.db
+   ```
+
+3. **Démarrez le serveur.**
+
+   ```sh
+   sudo systemctl start musonic-server
+   ```
+
+</Steps>
+
+Pour garder une copie de la clé, à ranger avec vos sauvegardes :
+
+```sh
+sudo cp /var/lib/musonic-server/secret.key ~/musonic-secret.key
+sudo chown "$USER" ~/musonic-secret.key
+```
+
 **Bon à savoir**
 
 - Gardez le même `secret.key` (ou `MUSONIC_SECRET_KEY`). Sans lui, la connexion Subsonic par jeton échoue pour les comptes existants jusqu'à ce que chacun reçoive un nouveau mot de passe ; les connexions par mot de passe ou par clé d'appareil fonctionnent toujours.
 - Une sauvegarde **plus ancienne** peut aller sur un serveur **plus récent** : le serveur met à jour sa structure au démarrage, après en avoir gardé une copie nommée `musonic.db.before-schema-N`.
 - Une base **plus récente** ne tourne pas sur un serveur **plus ancien** : il refuse de démarrer avec « database schema … is newer than this server: update the server ». Pour revenir à une version précédente après une mise à jour, restaurez la copie `musonic.db.before-schema-N` faite juste avant.
-- Sans Docker : arrêtez le service, lancez `musonic-server restore <sauvegarde.db>` avec le même environnement que le service (même `MUSONIC_DATA_DIR`) et sous son utilisateur, puis démarrez-le.
 - Pour annuler une restauration : arrêtez le serveur et restaurez de la même façon la copie `musonic.db.before-restore-<secondes>`.
 
 ## Déménager le serveur sur une nouvelle machine

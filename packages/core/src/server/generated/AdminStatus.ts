@@ -17,4 +17,8 @@ recent: Array<JournalEntry>, releases: Releases,
 /**
  * A newer server is released.
  */
-serverUpdate: boolean, };
+serverUpdate: boolean, 
+/**
+ * Version of Musonic Web hosted at `/app/` (`null`: not installed).
+ */
+webInstalled: string | null, };

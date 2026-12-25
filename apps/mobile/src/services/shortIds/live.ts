@@ -21,7 +21,7 @@ import {useSearchHistoryStore} from '../../store/searchHistoryStore';
 import {useSettingsStore} from '../../store/settingsStore';
 import {SHORT_IDS_DONE_KEY, SHORT_IDS_PENDING_KEY, renameCovers} from './boot';
 import {
-  convertDownloads,
+  convertAllDownloads,
   convertLibraryCache,
   convertPlaylistCache,
   convertSettings,
@@ -38,9 +38,9 @@ export async function serverUsesShortIds(): Promise<boolean> {
 /** Converts the stores in memory (and so their saved copies). */
 export function convertStores(): void {
   useDownloadStore.setState(s => {
-    const {downloads, covers} = convertDownloads(s.downloads);
+    const {downloads, others, covers} = convertAllDownloads(s);
     renameCovers(covers);
-    return {downloads};
+    return {downloads, others};
   });
   usePlaylistCacheStore.setState(s => {
     const next = convertPlaylistCache(s);

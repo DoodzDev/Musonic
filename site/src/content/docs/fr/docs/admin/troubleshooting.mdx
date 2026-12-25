@@ -5,7 +5,7 @@ description: Solutions aux problèmes courants de Musonic Server, permission ref
 
 import { Steps, Aside, Tabs, TabItem, LinkCard, CardGrid } from '@astrojs/starlight/components';
 
-Cette page liste les problèmes réellement rencontrés en faisant tourner Musonic Server, comment les reconnaître et comment les régler. Les commandes sont pour l'installation Docker ; lancez-les dans le dossier qui contient `compose.yml`.
+Cette page liste les problèmes réellement rencontrés en faisant tourner Musonic Server, comment les reconnaître et comment les régler. Les commandes `docker compose` se lancent dans le dossier qui contient `compose.yml`. Si vous avez installé le serveur [en une commande](/fr/docs/install/quick/), suivez les onglets « Sans Docker ».
 
 ## D'abord : lire les journaux
 
@@ -177,23 +177,57 @@ Le serveur lit l'adresse du visiteur dans `X-Forwarded-For` (ou `CF-Connecting-I
 
 <Steps>
 
-1. **Vérifiez que le dossier de musique est réglé.** Avec Docker, l'image utilise `/music` : la ligne de volume doit finir par `:/music`. Sans Docker, réglez `MUSONIC_MUSIC_DIR`.
+1. **Vérifiez le dossier de musique.** La page **Bibliothèque** de la console l'affiche. S'il est faux, corrigez-le :
 
-2. **Vérifiez que le conteneur voit vos fichiers.**
+   <Tabs syncKey="install">
+   <TabItem label="Docker">
+
+   La ligne de volume de `compose.yml` doit finir par `:/music`, avec le vrai chemin à gauche. Vérifiez ce que voit le conteneur :
 
    ```sh
    docker compose exec musonic-server ls /music
    ```
 
-   Vide ? Le chemin à gauche de `:/music` est faux : Docker crée alors un dossier vide. Corrigez le chemin et lancez `docker compose up -d`.
+   Vide ? Le chemin à gauche est faux : Docker crée alors un dossier vide. Corrigez-le et lancez `docker compose up -d`.
 
-3. **Vérifiez les droits** (voir [Permission refusée](#permission-refusée-sur-le-dossier-de-musique-ou-de-données)).
+   </TabItem>
+   <TabItem label="Sans Docker (ou en une commande)">
 
-4. **Lancez un scan à la main et lisez son résumé.**
+   Le dossier est écrit dans `/etc/musonic-server/config.toml`, à la ligne `music_dir`. Ouvrez ce fichier :
+
+   ```sh
+   sudo nano /etc/musonic-server/config.toml
+   ```
+
+   Corrigez le chemin entre les guillemets, par exemple `music_dir = "/home/alice/Musique"`. Enregistrez avec **Ctrl+O**, **Entrée**, puis quittez avec **Ctrl+X**. Relancez le serveur :
+
+   ```sh
+   sudo systemctl restart musonic-server
+   ```
+
+   </TabItem>
+   </Tabs>
+
+2. **Vérifiez les droits** (voir [Permission refusée](#permission-refusée-sur-le-dossier-de-musique-ou-de-données)).
+
+3. **Lancez un scan complet** depuis **Bibliothèque**, dans la console, ou à la main :
+
+   <Tabs syncKey="install">
+   <TabItem label="Docker">
 
    ```sh
    docker compose exec musonic-server musonic-server scan --full
    ```
+
+   </TabItem>
+   <TabItem label="Sans Docker (ou en une commande)">
+
+   ```sh
+   sudo -u "$(systemctl show -p User --value musonic-server)" env MUSONIC_CONFIG=/etc/musonic-server/config.toml /opt/musonic-server/musonic-server scan --full
+   ```
+
+   </TabItem>
+   </Tabs>
 
    Il affiche le nombre de dossiers, de fichiers lus, de titres ajoutés et les erreurs.
 
@@ -254,9 +288,22 @@ Il n'existe pas de commande pour réinitialiser un mot de passe. Mais vous pouve
 
 1. **Créez un administrateur temporaire.**
 
+   <Tabs syncKey="install">
+   <TabItem label="Docker">
+
    ```sh
    docker compose exec musonic-server musonic-server user add secours --admin
    ```
+
+   </TabItem>
+   <TabItem label="Sans Docker (ou en une commande)">
+
+   ```sh
+   sudo -u "$(systemctl show -p User --value musonic-server)" env MUSONIC_CONFIG=/etc/musonic-server/config.toml /opt/musonic-server/musonic-server user add secours --admin
+   ```
+
+   </TabItem>
+   </Tabs>
 
    Tapez un mot de passe de 8 caractères au moins quand il est demandé. `secours` est n'importe quel nom pas encore pris.
 
@@ -269,6 +316,18 @@ Il n'existe pas de commande pour réinitialiser un mot de passe. Mais vous pouve
 5. **Reconnectez-vous avec votre compte habituel, ouvrez le compte `secours` et supprimez-le.**
 
 </Steps>
+
+## Retrouver l'adresse du serveur
+
+Sur la machine du serveur, affichez son adresse sur votre réseau :
+
+```sh
+hostname -I
+```
+
+Prenez la première qui commence par `192.168.` ou `10.`, et ajoutez `http://` devant et `:4533` derrière, par exemple `http://192.168.1.20:4533`. C'est l'adresse de la console et des applis chez vous. Le lecteur web est à la même adresse suivie de `/app/`. Après une installation [en une commande](/fr/docs/install/quick/), relancer cette commande affiche aussi l'adresse (elle met le serveur à jour au passage).
+
+Votre box peut donner une autre adresse à la machine après un redémarrage. Pour l'éviter, réservez-lui son adresse dans les réglages de la box (« bail DHCP statique »).
 
 ## Autres messages
 

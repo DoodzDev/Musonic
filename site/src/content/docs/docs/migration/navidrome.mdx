@@ -55,19 +55,19 @@ The command `musonic-server import-navidrome` reads a copy of `navidrome.db` (op
 
 Both are music servers that speak the Subsonic API: the Subsonic apps you use today work with both. They do not make the same choices. The Navidrome column follows [Navidrome's documentation](https://www.navidrome.org/docs/); check it for details, as Navidrome changes too.
 
-| Feature | Navidrome (according to its documentation) | Musonic Server 1.2.1 |
+| Feature | Navidrome (according to its documentation) | Musonic Server |
 |---|---|---|
 | Subsonic / OpenSubsonic API | Yes | Yes |
 | Transcoding with ffmpeg | Yes | Yes (MP3 by default, `transcode_format` / `MUSONIC_TRANSCODE_FORMAT`) |
 | Smart playlists (rules) | Yes | **No** |
-| Several music libraries | Yes | **No**: one music folder |
-| Last.fm / ListenBrainz scrobbling | Yes | **No**: plays are counted on the server only |
+| Several music libraries | Yes | In part: several music folders, joined in a single library |
+| Last.fm / ListenBrainz scrobbling | Yes | Yes: see [Scrobbling](/docs/apps/scrobbling/) |
 | Public share links | Yes | **No** |
-| ReplayGain | Yes | **No** |
+| ReplayGain | Yes | Yes: read in the files, or measured by the server |
 | Jukebox mode (playback on the server) | Yes | **No** |
 | Sign-in by a reverse proxy header | Yes | **No** |
 | Importing `.m3u` playlists | Yes | **No** |
-| Plugins | Yes | **No**: audio sources are built into the server |
+| Plugins | Yes | In part: [audio extensions](/docs/reference/extensions/) only |
 | Web interface | Yes, its own | Yes: Musonic Web, served by the server |
 | Its own Android app | Not described | Yes: Musonic for Android |
 | Administration | In its web interface | A separate admin console, served by the server |
@@ -80,7 +80,7 @@ Both are music servers that speak the Subsonic API: the Subsonic apps you use to
 | Importing data from Navidrome | Not applicable | Yes (this page) |
 
 <Aside type="note">
-If you rely on one of the features Musonic does not have (smart playlists, scrobbling to Last.fm or ListenBrainz, share links, ReplayGain, jukebox, several libraries), keep Navidrome: Musonic will not replace it for you today.
+If you rely on one of the features Musonic does not have (smart playlists, share links, importing `.m3u` playlists, jukebox, separate libraries), keep Navidrome: Musonic will not replace it for you today.
 </Aside>
 
 On speed and memory, the [benchmark page](/docs/about/benchmark/) gives measures of both servers on the same library, including those where Navidrome is ahead.
@@ -214,6 +214,10 @@ Before switching, compare the two servers side by side, in the same app or in bo
 - **Playback**: play an imported playlist from start to end, in each app people use, on Wi-Fi and on mobile data.
 - **Each account**: every person signed in at least once with their new password.
 
+<Aside type="caution" title="Navidrome 0.66 and Musonic Server 1.15.0 or older">
+Navidrome 0.66 writes its dates in another way, and Musonic Server up to 1.15.0 then lost every like. Update Musonic first. Already imported? Import again after the update: the likes come back, and nothing is doubled.
+</Aside>
+
 ## Reading the report
 
 The import prints a summary in JSON:
@@ -227,6 +231,7 @@ The import prints a summary in JSON:
 | `playlists` / `playlists_already_there` | Playlists imported now, and already imported before (left as they are). |
 | `playlist_entries` / `playlist_entries_missing` | Songs put in playlists, and songs left out because their file is not in the library. |
 | `track_annotations`, `album_annotations`, `artist_annotations` | Songs, albums and artists with a like, a rating or a play count. |
+| `likes` | Likes found again (songs, albums and artists). Compare with Navidrome: they must match. |
 | `plays` | Plays added to the history. |
 
 ## Options

@@ -35,6 +35,7 @@ export const en: typeof fr = {
     errors: {
       auth: 'Wrong username or password.',
       unreachable: 'Server unreachable. Check the address and your connection.',
+      httpBlocked: 'This page uses https: the browser does not let it reach a server in http. Open the player of your server instead:',
       invalidUrl: 'Invalid address. Example: https://music.example.com',
       generic: 'Sign-in failed.',
       revoked: 'This browser was signed out of your account. Please sign in again.',
@@ -118,6 +119,7 @@ export const en: typeof fr = {
     failed: 'That did not work. Check the connection to the server.',
     search: 'Search in Library',
     searchNoResult: 'No results',
+    searchAll: (q) => `Search all music for “${q}”`,
     sortTitle: 'Sort by',
     sort: { recent: 'Recent', added: 'Recently added', alpha: 'Alphabetical' },
     showGrid: 'Show as grid',

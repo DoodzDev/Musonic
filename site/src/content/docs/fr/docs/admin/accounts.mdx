@@ -23,13 +23,7 @@ Cette page montre à l'administrateur du serveur comment ouvrir l'accès à sa f
 Le serveur garde toujours **au moins un administrateur actif** : le dernier ne peut être ni repassé utilisateur, ni suspendu, ni supprimé.
 
 <Aside type="note">
-Le tout premier administrateur se crée en ligne de commande, à l'installation du serveur :
-
-```sh
-docker compose exec musonic-server musonic-server user add <nom> --admin
-```
-
-`<nom>` est le nom du compte. La commande demande le mot de passe (8 caractères au moins). Toutes les autres personnes arrivent par invitation.
+Le tout premier administrateur se crée à l'installation du serveur : par la commande unique, dans le navigateur, ou en ligne de commande (voir [Premier démarrage](/fr/docs/install/first-start/#1-créer-le-compte-administrateur)). Toutes les autres personnes arrivent par invitation.
 </Aside>
 
 ## Inviter quelqu'un

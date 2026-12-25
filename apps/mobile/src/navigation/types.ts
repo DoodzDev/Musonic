@@ -11,7 +11,8 @@ export type LibraryStackParams = {
   LibraryHome: undefined;
   LikedSongs: undefined;
   LikedRecommendations: undefined;
-  AllSongs: undefined;
+  /** `query`: opens filtered (from the Library's search). */
+  AllSongs: {query?: string} | undefined;
   PlaylistDetail: {playlistId: string; autoEdit?: boolean};
   AlbumDetail: {albumId: string};
   ArtistDetail: {artistId?: string; artistName?: string};

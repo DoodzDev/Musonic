@@ -75,6 +75,7 @@ export function DashboardPage() {
         return (
           <div key={a.kind} className={'alert' + (a.level === 'error' ? '' : ' warn')}>
             <div><b>{title}</b><p>{detail}</p></div>
+            {(a.kind === 'music' || a.kind === 'no_music') && <Link className="btn sm" style={{ marginLeft: 'auto' }} to="/library">{t.common.see}</Link>}
             {a.kind === 'imports' && <Link className="btn sm" style={{ marginLeft: 'auto' }} to="/imports">{t.common.see}</Link>}
             {a.kind === 'update' && server?.url && <a className="btn sm" style={{ marginLeft: 'auto' }} href={server.url} target="_blank" rel="noreferrer">{t.alerts.seeRelease}</a>}
           </div>
@@ -85,7 +86,7 @@ export function DashboardPage() {
         <div className="card stat"><b>{s.library.tracks.toLocaleString(t.locale)}</b><span>{t.dashboard.tracks}</span><br /><em>{t.dashboard.imported(s.imports.done)}</em></div>
         <div className="card stat"><b>{s.library.albums.toLocaleString(t.locale)}</b><span>{t.dashboard.albums}</span><br /><em>{t.dashboard.artists(s.library.artists.toLocaleString(t.locale))}</em></div>
         <div className="card stat"><b>{bytes(s.library.bytes)}</b><span>{t.dashboard.music}</span><br /><em>{t.dashboard.listening(hours(s.library.durationSecs))}</em></div>
-        <div className="card stat"><b>{s.library.accounts}</b><span>{t.dashboard.accounts}</span><br /><em>{t.dashboard.devices(s.library.devices)}</em></div>
+        <div className="card stat"><b>{s.library.accounts}</b><span>{t.dashboard.accounts(s.library.accounts)}</span><br /><em>{t.dashboard.devices(s.library.devices)}</em></div>
       </div>
 
       <div className="grid g2 mt">
@@ -111,7 +112,7 @@ export function DashboardPage() {
         <div className="card">
           <h2>{t.dashboard.versions}</h2>
           <div className="setting"><div><b>Musonic Server</b><p>{t.dashboard.installed(s.version)}{server ? t.dashboard.latest(server.version) : ''}</p></div>{s.serverUpdate ? <a className="text-link" href={server?.url} target="_blank" rel="noreferrer">{t.dashboard.update}</a> : <span className="muted small">{t.dashboard.upToDate}</span>}</div>
-          <div className="setting"><div><b>Musonic Web</b><p>{web ? t.dashboard.webLatest(web.version) : t.dashboard.webUnknown} · {t.dashboard.webSoon}</p></div>{web && <a className="btn sm" href={web.url} target="_blank" rel="noreferrer">{t.common.see}</a>}</div>
+          <div className="setting"><div><b>Musonic Web</b><p>{s.webInstalled ? t.dashboard.installed(s.webInstalled) : t.dashboard.webNone}{web ? t.dashboard.latest(web.version) : ''}</p></div>{s.webInstalled && s.webInstalled === web?.version ? <span className="muted small">{t.dashboard.upToDate}</span> : <Link className="text-link" to="/settings">{s.webInstalled ? t.dashboard.update : t.settings.install}</Link>}</div>
           <p className="muted small">{s.releases.checkedAt ? t.dashboard.checked(relative(s.releases.checkedAt).toLowerCase()) : t.dashboard.notChecked}</p>
         </div>
       </div>

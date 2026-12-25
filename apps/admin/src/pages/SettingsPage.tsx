@@ -50,7 +50,7 @@ function JournalCard() {
           {size.oldest && <p className="muted small mt-s">{t.journal.oldest(date(size.oldest))}</p>}
           <div className="setting">
             <div><b>{t.journal.maxSize}</b></div>
-            <select className="input" style={{ width: 'auto' }} value={size.maxBytes} onChange={(e) => choose(Number(e.target.value))}>
+            <select className="input" style={{ width: 'auto' }} aria-label={t.journal.maxSize} value={size.maxBytes} onChange={(e) => choose(Number(e.target.value))}>
               {options.map((b) => <option key={b} value={b}>{bytes(b)}</option>)}
             </select>
           </div>
@@ -141,7 +141,7 @@ function BackupsCard({ days, onDays }: { days: number | undefined; onDays: (d: n
       {days !== undefined && (
         <div className="setting mt-s">
           <div><b>{t.settings.keep}</b></div>
-          <select className="input" style={{ width: 'auto' }} value={days} onChange={(e) => onDays(Number(e.target.value))}>
+          <select className="input" style={{ width: 'auto' }} aria-label={t.settings.keep} value={days} onChange={(e) => onDays(Number(e.target.value))}>
             {options.map((d) => <option key={d} value={d}>{d ? t.settings.days(d) : t.settings.keepOff}</option>)}
           </select>
         </div>

@@ -18,6 +18,7 @@ import {toast} from '../../components/ui/Toast';
 import {getT} from '../../i18n';
 import {getPlaylist} from '../../api/endpoints/playlists';
 import {getStarred} from '../../api/endpoints/library';
+import {useSettingsStore} from '../../store/settingsStore';
 import {usePlaylistCacheStore} from '../../store/playlistCacheStore';
 
 /**
@@ -35,6 +36,12 @@ export async function playFromList(source: PlaySource, tracks: Track[], index?: 
     }
   }
   await playbackEngine.playContext({source, tracks, startTrackId: tapped ? String(tapped.id) : undefined});
+}
+
+/** The list to play could not be read: said, instead of a tap that does nothing. */
+function toastCannotPlay(): void {
+  const t = getT().queue;
+  toast.error(useSettingsStore.getState().isOfflineMode ? t.notDownloadedToast : t.playbackFailedToast);
 }
 
 /** Fetches an album and plays it (Home cards, singles). */
@@ -58,6 +65,7 @@ export async function playAlbumById(albumId: string): Promise<void> {
     await playFromList({type: 'album', id: albumId, name: album.name}, tracks);
   } catch (error) {
     console.warn('Album playback error:', error);
+    toastCannotPlay();
   }
 }
 
@@ -68,6 +76,7 @@ export async function playPlaylistById(playlistId: string): Promise<void> {
     await playFromList({type: 'playlist', id: playlistId, name: playlist.name}, songs.map(songToTrack));
   } catch (error) {
     console.warn('Playlist playback error:', error);
+    toastCannotPlay();
   }
 }
 
@@ -80,6 +89,7 @@ export async function playLikedSongs(): Promise<void> {
     if (songs.length) await playFromList({type: 'liked'}, songs.map(songToTrack));
   } catch (error) {
     console.warn('Liked songs playback error:', error);
+    toastCannotPlay();
   }
 }
 

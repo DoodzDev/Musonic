@@ -205,9 +205,11 @@ h1, h2, p { margin: 0; }
 /* Long album names end with « … » before the + / ♥ / duration columns, like the titles. */
 .c-album { min-width: 0; display: flex; flex-direction: column; }
 .c-duration { display: flex; justify-content: flex-end; font-variant-numeric: tabular-nums; }
-.row-play { display: none; width: 32px; height: 32px; align-items: center; justify-content: center; color: var(--text); }
-.track-row:hover .num { display: none; }
-.track-row:hover .row-play, .row-play:focus-visible { display: flex; }
+.c-index { position: relative; align-items: center; }
+/* Seen on hover or focus, always there for the keyboard. */
+.row-play { position: absolute; opacity: 0; display: flex; width: 32px; height: 32px; align-items: center; justify-content: center; color: var(--text); }
+.track-row:hover .num, .c-index:has(.row-play:focus-visible) .num { visibility: hidden; }
+.track-row:hover .row-play, .row-play:focus-visible { opacity: 1; }
 .track-table.cols-3 .track-row { grid-template-columns: 44px minmax(0, 1fr) 32px 32px 52px 36px; }
 @media (max-width: 900px) {
   .c-album { display: none; }
@@ -857,6 +859,7 @@ body:has(.is-phone .top-actions .profile) .phone-top-right { right: 72px; }
 .lib-empty-title { font-size: 20px; font-weight: 700; }
 .lib-empty .btn-tinted { margin-top: 12px; height: 52px; padding: 0 28px; border-radius: 16px; background: var(--surface-1); font-size: 17px; }
 /* No playlist yet: no sort button above the empty state (as the app). */
+.lib-everywhere { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--accent); }
 .lib-tools:has(+ .lib-empty) { display: none; }
 .glass-round-btn {
   width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center;
@@ -1069,7 +1072,9 @@ body:has(.is-phone .top-actions .profile) .phone-top-right { right: 72px; }
     -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent);
   }
   .main-panel:has(.collection-backdrop) { overflow-x: hidden; }
-  .collection-header { gap: 20px; flex-direction: column; align-items: center; text-align: center; }
+  .collection-header { gap: 20px; flex-direction: column; flex-wrap: nowrap; align-items: center; text-align: center; }
+  /* The avatar's place, kept on a computer, pushed the cover and the title to the left. */
+  .page > .collection-header:first-child { padding-right: 0; }
   .collection-header .cover-hero { width: min(calc(100vw - 128px), 340px); height: min(calc(100vw - 128px), 340px); margin: 0 auto; }
   .collection-header .cover-hero:not(.is-round) { border-radius: 12px; }
   .collection-meta { flex: none; width: 100%; align-items: center; gap: 4px; }
@@ -1078,9 +1083,11 @@ body:has(.is-phone .top-actions .profile) .phone-top-right { right: 72px; }
   .collection-byline { font-size: 20px; line-height: 25px; font-weight: 600; letter-spacing: -0.4px; color: var(--accent); }
   .collection-byline .link { color: inherit; }
   .collection-stats { font-size: 15px; margin-top: 4px; }
-  /* Play and shuffle fill the first row; other buttons (radio, ⋯) go on a centred row below. */
+  /* Play and shuffle fill the first row, with Edit (a playlist) as in the app; other buttons go
+     on a centred row below. */
   .collection-header + .actions { flex-wrap: wrap; justify-content: center; gap: 12px; }
   .collection-header + .actions .btn-play { flex: 1 0 calc(100% - 64px); height: 52px; border-radius: 14px; justify-content: center; font-size: 17px; }
+  .collection-header + .actions:has(.btn-square) .btn-play { flex-basis: 0; }
   .btn-shuffle {
     flex: none; width: 52px; height: 52px; border-radius: 14px; display: flex; align-items: center; justify-content: center;
     background: var(--surface-2); color: var(--text-2);

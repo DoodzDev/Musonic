@@ -269,7 +269,8 @@ export const t = {
     likedTrackCount: (n: number) =>
       `${n} titre${n !== 1 ? 's' : ''} aimé${n !== 1 ? 's' : ''}`,
     createPlaylistTitle: 'Nouvelle playlist',
-    searchLibrary: 'Rechercher dans la bibliothèque',
+    searchIn: (tab: string) => `Rechercher dans : ${tab}`,
+    searchSongs: (q: string) => `Chercher « ${q} » dans tous les titres`,
     searchCancel: 'Annuler',
     searchNoResult: 'Aucun résultat',
     createPlaylistPlaceholder: 'Nom de la playlist',
@@ -609,6 +610,7 @@ export const t = {
     clearAll: 'Tout effacer',
     clearedToast: 'File vidée',
     unreadableToast: 'Titre illisible, passage au suivant',
+    notDownloadedToast: 'Indisponible hors ligne : rien n’est téléchargé ici.',
     playbackFailedToast: 'Lecture impossible. Vérifiez votre connexion.',
     unplayableStopToast: 'Ces titres ne peuvent pas être lus pour le moment. Lecture arrêtée.',
     magicOfflineToast: 'Magique indisponible hors ligne',

@@ -45,7 +45,7 @@ These backups are on **the same disk** as the database. They protect against a m
 
 1. **In the console, open "Settings and maintenance".**
 
-2. **Under "Backups", click "Back up now".** Today's backup is made, or replaced.
+2. **Under "Backups", click "Back up now".** A new backup is made. If today already has one, it is kept, and the new file has the time in its name.
 
 3. **Click "Download" next to a backup to save it on your computer.**
 
@@ -128,12 +128,49 @@ Use this after a mistake (an account deleted, playlists lost) or a damaged datab
 
 </Steps>
 
+### Without Docker (or in one command)
+
+<Steps>
+
+1. **Stop the server and list the backups.**
+
+   ```sh
+   sudo systemctl stop musonic-server
+   sudo ls /var/lib/musonic-server/backups
+   ```
+
+2. **Restore the one you want**, changing the date:
+
+   ```sh
+   sudo -u "$(systemctl show -p User --value musonic-server)" env MUSONIC_CONFIG=/etc/musonic-server/config.toml /opt/musonic-server/musonic-server restore /var/lib/musonic-server/backups/musonic-2026-11-10.db
+   ```
+
+   A backup downloaded from the console? First copy it to this folder with `sudo cp`, then let the server read it:
+
+   ```sh
+   sudo chown --reference=/var/lib/musonic-server /var/lib/musonic-server/backups/musonic-2026-11-10.db
+   ```
+
+3. **Start the server.**
+
+   ```sh
+   sudo systemctl start musonic-server
+   ```
+
+</Steps>
+
+To keep a copy of the key, to store with your backups:
+
+```sh
+sudo cp /var/lib/musonic-server/secret.key ~/musonic-secret.key
+sudo chown "$USER" ~/musonic-secret.key
+```
+
 **Good to know**
 
 - Keep the same `secret.key` (or `MUSONIC_SECRET_KEY`). Without it, the Subsonic token sign-in fails for existing accounts until each one gets a new password; sign-ins with the password or with a device key still work.
 - An **older** backup can be put on a **newer** server: the server updates its structure at start, after keeping a copy named `musonic.db.before-schema-N`.
 - A **newer** database cannot run on an **older** server: it refuses to start with "database schema … is newer than this server: update the server". To go back to an older version after an update, restore the `musonic.db.before-schema-N` copy made just before it.
-- Without Docker: stop the service, run `musonic-server restore <backup.db>` with the same environment as the service (same `MUSONIC_DATA_DIR`) and as its user, then start it.
 - To undo a restore: stop the server, restore the `musonic.db.before-restore-<seconds>` copy the same way.
 
 ## Move the server to a new machine

@@ -5,7 +5,7 @@ description: Toutes les routes HTTP de Musonic Server — l'API Subsonic et Open
 
 import { Aside } from '@astrojs/starlight/components';
 
-Cette page recense tout ce que Musonic Server répond en HTTP. Elle s'adresse aux développeurs qui écrivent un client, un script ou une intégration. Elle est tirée du code source du serveur (`apps/server/src`), vérifiée sur la version 1.10.0.
+Cette page recense tout ce que Musonic Server répond en HTTP. Elle s'adresse aux développeurs qui écrivent un client, un script ou une intégration. Elle est tirée du code source du serveur (`apps/server/src`), vérifiée sur la version 1.15.1.
 
 **Ce qu'il vous faut**
 
@@ -242,7 +242,7 @@ Quelques routes ne peuvent pas envoyer d'en-tête (un WebSocket, une balise `<im
 |---|---|---|
 | `GET /health` | aucune | `{"status":"ok"}`, ou `503` avec `degraded` si la base ne répond pas. Rien d'autre. |
 | `GET /v1/info` | aucune | `{server: "musonic", version, api: 1, features}`. `features` contient `events`, `connect`, `jam`, et `online` et `imports` quand ils sont activés. |
-| `GET /v1/setup` | aucune | `{"needed": true}` tant qu'aucun compte n'existe. |
+| `GET /v1/setup` | aucune | `{needed, webApp}` : `needed` vaut `true` tant qu'aucun compte n'existe ; `webApp` dit si ce serveur héberge le lecteur web à `/app/`. |
 | `POST /v1/setup` | aucune | `{username, password}` : crée le premier compte, administrateur, et renvoie `{token, user}`. `409` dès qu'un compte existe. |
 | `POST /v1/auth/login` | aucune | `{username, password}` (ou `token` + `salt`), `client` facultatif → `{token, user}`. |
 | `POST /v1/auth/logout` | compte | Termine cette session. |
@@ -253,6 +253,8 @@ Quelques routes ne peuvent pas envoyer d'en-tête (un WebSocket, une balise `<im
 |---|---|---|
 | `GET /v1/me` | compte | Le compte connecté. |
 | `PUT /v1/me/password` | compte | `{current, new}`. |
+| `PUT /v1/me/avatar` | compte | `{kind, letter, color, motif?}` : l'image du compte. Ses autres appareils la reçoivent aussitôt. |
+| `DELETE /v1/me/avatar` | compte | Retour à l'image par défaut : l'initiale du nom. |
 | `GET /v1/me/settings` | compte | `{connectSync}` : lecture synchronisée (Musonic Connect). |
 | `PUT /v1/me/settings` | compte | `{connectSync}`. Les appareils du compte reçoivent aussitôt un événement `settings`. |
 | `GET /v1/me/player` | compte | `{player, updatedAt}` : la dernière écoute du compte (Musonic Connect), pour la reprendre sur un autre appareil ; `player` vaut `null` s'il n'y en a pas. |
@@ -332,6 +334,8 @@ Toutes ces routes sont réservées aux administrateurs.
 | `POST /v1/admin/imports/{track}/retry` | Relance un import tout de suite. |
 | `DELETE /v1/admin/imports/{track}` | Le retire de la file. |
 | `POST /v1/admin/imports/retry-failed` | Relance tous les imports en échec. |
+| `GET /v1/admin/inbox` | Le dossier d'import surveillé : `{status, failures, error}` ; `status` vaut `null` s'il n'y en a pas. |
+| `POST /v1/admin/inbox/retry` | `{path}` remet dans le dossier un fichier qui n'a pas pu être rangé ; `{}` les remet tous. Renvoie `{retried}`. |
 | `GET /v1/admin/imports/youtube` | Indique si la clé d'API YouTube est enregistrée (la clé n'est jamais renvoyée). |
 | `PUT /v1/admin/imports/youtube` | Enregistre la clé après une requête de test ; une clé vide la supprime. |
 | `GET /v1/admin/providers` | Les fournisseurs audio, leur état, et si leur identifiant peut être changé. |

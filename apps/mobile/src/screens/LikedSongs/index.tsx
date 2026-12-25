@@ -11,6 +11,7 @@
  * @version 2.1.3
  * @license CC-BY-NC-4.0
  */
+import {wordFilter} from '@musonic/core/search';
 import React, {useCallback, useMemo, useState} from 'react';
 import {Alert, Pressable, StyleSheet, View} from 'react-native';
 import {useNavigation, useFocusEffect} from '@react-navigation/native';
@@ -105,9 +106,9 @@ export default function LikedSongsScreen() {
   // Unliked here: hidden at once, before the server list is fetched again.
   const liked = useMemo(() => songs.filter(s => overrides[String(s.id)] !== false), [songs, overrides]);
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return liked;
-    return liked.filter(s => s.title.toLowerCase().includes(q) || (s.artist ?? '').toLowerCase().includes(q));
+    if (!query.trim()) return liked;
+    const matches = wordFilter(query);
+    return liked.filter(s => matches(s.title, s.artist));
   }, [liked, query]);
   const tracks = useMemo(() => shown.map(songToTrack), [shown]);
   const totalSeconds = useMemo(() => liked.reduce((sum, s) => sum + (s.duration || 0), 0), [liked]);
@@ -234,7 +235,7 @@ export default function LikedSongsScreen() {
         renderItem={renderItem}
         keyExtractor={s => String(s.id)}
         loading={loading}
-        empty={failed ? <EmptyState title={t.common.loadError} message={t.common.loadErrorMessage} action={{label: t.common.retry, onPress: retry}} /> : <EmptyState title={query.trim() ? t.allSongs.searchEmpty : t.likedSongs.emptyState} />}
+        empty={failed ? <EmptyState title={t.common.loadError} message={t.common.loadErrorMessage} action={{label: t.common.retry, onPress: retry}} /> : <EmptyState title={query.trim() ? t.allSongs.searchEmpty : isOfflineMode ? t.library.offlineEmptyState : t.likedSongs.emptyState} />}
       />
       <AddToPlaylistSheet
         visible={!!addTo}

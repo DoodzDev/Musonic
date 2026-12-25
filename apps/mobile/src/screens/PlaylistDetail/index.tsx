@@ -11,6 +11,7 @@
  * @version 2.0.5
  * @license CC-BY-NC-4.0
  */
+import {wordFilter} from '@musonic/core/search';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {deezerSongId} from '../../services/onlineIds';
 import {ActivityIndicator, Alert, Pressable, StyleSheet, View} from 'react-native';
@@ -224,13 +225,9 @@ export default function PlaylistDetailScreen() {
   const mine = !owner || owner === username;
   const canEdit = mine || member;
 
-  // Track the playing entry by queue index (the same song may appear twice), by id under shuffle.
   const active = useActiveTrack();
   const activeId = active?.id ? String(active.id) : null;
-  const [queueIndex, setQueueIndex] = useState<number | undefined>(undefined);
-  useEffect(() => {
-    TrackPlayer.getActiveTrackIndex().then(setQueueIndex).catch(() => {});
-  }, [activeId]);
+  const upcomingCount = usePlayerStore(s => s.upcoming.length);
 
   // ─── Load ─────────────────────────────────────────────────────────────────
 
@@ -349,9 +346,9 @@ export default function PlaylistDetailScreen() {
 
   const rows = useMemo<Row[]>(() => {
     const all = songs.map((s, origIdx) => ({s, origIdx}));
-    const q = query.trim().toLowerCase();
-    if (q.length < 2) return all;
-    return all.filter(({s}) => s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q));
+    if (query.trim().length < 2) return all;
+    const matches = wordFilter(query);
+    return all.filter(({s}) => matches(s.title, s.artist));
   }, [songs, query]);
 
   const totalSeconds = useMemo(() => songs.reduce((sum, s) => sum + (s.duration ?? 0), 0), [songs]);
@@ -359,9 +356,18 @@ export default function PlaylistDetailScreen() {
   const allDownloaded = downloadable.length > 0 && downloadable.every(s => !!downloads[String(s.id)]);
   const someDownloaded = downloadable.some(s => !!downloads[String(s.id)]);
 
+  // Row of the playing song. The same song may appear twice: in order, what is left to play tells
+  // which one (the player itself always holds the current song first).
+  const currentIndex = useMemo(() => {
+    if (!isThisPlaylist || !activeId) return -1;
+    const inOrder = songs.length - upcomingCount - 1;
+    if (shuffleMode === 'off' && String(songs[inOrder]?.id) === activeId) return inOrder;
+    return songs.findIndex(s => String(s.id) === activeId);
+  }, [isThisPlaylist, activeId, songs, upcomingCount, shuffleMode]);
+
   const renderItem = useCallback(({item}: {item: Row}) => {
     const id = String(item.s.id);
-    const isCurrent = isThisPlaylist && (shuffleMode !== 'off' ? activeId === id : queueIndex === item.origIdx);
+    const isCurrent = currentIndex === item.origIdx;
     return (
       <TrackRow
         title={item.s.title}
@@ -378,7 +384,7 @@ export default function PlaylistDetailScreen() {
         onAddToQueue={() => addSongToQueue(item.s)}
       />
     );
-  }, [isThisPlaylist, shuffleMode, activeId, queueIndex, isPlaying, overrides, likedSongIds, downloads, activeDownloads, playTrack, toggleLike]);
+  }, [currentIndex, isPlaying, overrides, likedSongIds, downloads, activeDownloads, playTrack, toggleLike]);
 
   // ─── Recommendations ──────────────────────────────────────────────────────
 
