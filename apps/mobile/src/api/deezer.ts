@@ -8,6 +8,8 @@
  * @license CC-BY-NC-4.0
  */
 
+import {isArtistName} from '@musonic/core/tidy';
+
 const BASE = 'https://api.deezer.com';
 const TIMEOUT_MS = 8000;
 
@@ -59,6 +61,17 @@ async function deezerFetch<T>(path: string): Promise<T | null> {
   }
 }
 
+// ─── Items the screens can show ───────────────────────────────────────────────
+
+/** Deezer leaves some fields null (#38): items without an id or a name are dropped. */
+function usableArtists(items: DeezerArtist[] | null | undefined): DeezerArtist[] {
+  return Array.isArray(items) ? items.filter(a => a?.id && a.name) : [];
+}
+
+function usableTracks(items: DeezerTrack[] | null | undefined): DeezerTrack[] {
+  return Array.isArray(items) ? items.filter(t => t?.id && t.title && t.artist?.name && t.album?.id) : [];
+}
+
 // ─── Session caches — Promise-based so concurrent callers share one request ──
 
 const artistCache = new Map<string, Promise<DeezerArtist | null>>();
@@ -79,11 +92,12 @@ export function pickArtist(results: readonly DeezerArtist[], name: string): Deez
 
 // The artist a name refers to (see pickArtist), cached by lowercased name.
 function searchArtist(name: string): Promise<DeezerArtist | null> {
+  if (!isArtistName(name)) return Promise.resolve(null);
   const key = name.toLowerCase().trim();
   if (artistCache.has(key)) return artistCache.get(key)!;
   const promise = deezerFetch<{data: DeezerArtist[]}>(
     `/search/artist?q=${encodeURIComponent(name)}`,
-  ).then(data => pickArtist(data?.data ?? [], name));
+  ).then(data => pickArtist(usableArtists(data?.data), name));
   artistCache.set(key, promise);
   return promise;
 }
@@ -112,14 +126,14 @@ export async function getDeezerArtistTopTracks(
   const data = await deezerFetch<{data: DeezerTrack[]}>(
     `/artist/${artistId}/top?limit=${limit}`,
   );
-  return data?.data ?? [];
+  return usableTracks(data?.data);
 }
 
 // ─── Related artists ──────────────────────────────────────────────────────────
 
 export async function getDeezerRelatedArtists(artistId: number, limit?: number): Promise<DeezerArtist[]> {
   const data = await deezerFetch<{data: DeezerArtist[]}>(`/artist/${artistId}/related`);
-  const results = data?.data ?? [];
+  const results = usableArtists(data?.data);
   return limit ? results.slice(0, limit) : results;
 }
 

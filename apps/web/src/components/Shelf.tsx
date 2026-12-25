@@ -9,6 +9,7 @@
 import type { ReactNode } from 'react';
 import type { CardItem, Song } from '@musonic/core';
 import { Card } from './Card.tsx';
+import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { describe } from './cardModel.ts';
 
 interface Props {
@@ -41,7 +42,9 @@ export function Shelf({ title, subtitle, items, wrap, action, leading, subOf, pl
       <div className={wrap ? 'shelf-grid' : 'shelf-row'}>
         {leading}
         {items.map((item) => (
-          <Card key={describe(item).key} item={item} list={songs.length ? songs : undefined} sub={subOf?.(item)} />
+          <ErrorBoundary key={describe(item).key} fallback={null}>
+            <Card item={item} list={songs.length ? songs : undefined} sub={subOf?.(item)} />
+          </ErrorBoundary>
         ))}
       </div>
     </section>

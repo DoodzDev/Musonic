@@ -13,6 +13,7 @@ import {StatusBar, StyleSheet, View} from 'react-native';
 import {DarkTheme, NavigationContainer, type Theme} from '@react-navigation/native';
 import {GestureHandlerRootView} from 'react-native-gesture-handler';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
+import ErrorBoundary, {AppBoundary} from './src/components/ErrorBoundary';
 import RootNavigator from './src/navigation/RootNavigator';
 import {darkTheme} from './src/theme';
 import {useSetupPlayer} from './src/hooks/useSetupPlayer';
@@ -48,14 +49,16 @@ export default function App() {
           backgroundColor={darkTheme.background}
         />
         <View style={styles.root}>
-          <NavigationContainer theme={NAV_THEME}>
-            <RootNavigator />
-          </NavigationContainer>
-          <OfflineBanner />
-          <ImportBanner />
-          <LikeRetryManager />
-          <PlaylistCacheManager />
-          <UpdateBubble />
+          <AppBoundary>
+            <NavigationContainer theme={NAV_THEME}>
+              <RootNavigator />
+            </NavigationContainer>
+          </AppBoundary>
+          <ErrorBoundary><OfflineBanner /></ErrorBoundary>
+          <ErrorBoundary><ImportBanner /></ErrorBoundary>
+          <ErrorBoundary><LikeRetryManager /></ErrorBoundary>
+          <ErrorBoundary><PlaylistCacheManager /></ErrorBoundary>
+          <ErrorBoundary><UpdateBubble /></ErrorBoundary>
         </View>
       </SafeAreaProvider>
     </GestureHandlerRootView>

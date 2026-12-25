@@ -426,6 +426,7 @@ h1, h2, p { margin: 0; }
 
 /* Crash screen */
 .crash { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: var(--text-2); }
+.main-panel .crash { min-height: 60vh; }
 .crash svg { color: var(--destructive); }
 
 /* Search & Library */

@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Incomplete answers from a server no longer break a page**: a missing title, artist or cover, an empty entry in a list, or a single item sent without its list are now read safely.
+- **A display error no longer closes the app** (#38): a card that fails is left out, a page that fails says so with "Try again" and "Back", and the music goes on.
+- Home: when the server is in error, the last home page stays with a message, instead of an empty one saying there is nothing yet.
+- Changing account: "Recently played" is now kept per account, and the queue of the previous account is closed (its songs could not play on the other server).
+- Songs without an artist (`[Unknown Artist]`, `Various Artists`) no longer get the photo, popular songs or suggestions of an unrelated artist.
+- Sign-in: a full address pasted after the `https://` already in the field is accepted.
+
 ## [2.12.1] - 2026-12-25
 
 ### Fixed

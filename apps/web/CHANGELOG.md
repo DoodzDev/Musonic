@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Incomplete answers from a server no longer break a page**: a missing title, artist or cover, an empty entry in a list, or a single item sent without its list are now read safely.
+- **A display error stays where it happens**: a card that fails is left out, a page that fails says so while the menu, the player and the music go on. Before, the whole site was replaced by an error message.
+- Home: when the server is in error, the page says it could not load, instead of saying the library is empty.
+
 ## [1.12.1] - 2026-12-25
 
 ### Fixed

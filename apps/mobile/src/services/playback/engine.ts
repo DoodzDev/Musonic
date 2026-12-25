@@ -863,6 +863,19 @@ export const playbackEngine = {
     });
   },
 
+  /** Another account signed in: the queue was the previous one's, its tracks are not on this server. */
+  leaveAccount(): Promise<void> {
+    return run('leaveAccount', async () => {
+      token++;
+      cleared = null;
+      resumeAfterNetwork = null;
+      nextPendingUntil = 0;
+      state = Q.emptyQueue<Track>();
+      await loadNative(false);
+      publish();
+    });
+  },
+
   /** Puts back what the last "Clear queue" removed, if the same track is still playing. */
   undoClearQueue(): Promise<void> {
     return run('undoClearQueue', async () => {
@@ -879,6 +892,15 @@ export const playbackEngine = {
 
 // Lets the player store and playerActions hand queue actions over to the engine.
 setEngineBridge(playbackEngine);
+
+// Signing out alone keeps the music: the same account may come back (key refused by the server).
+let queueAccount = accountId();
+useSettingsStore.subscribe(s => {
+  if (!s.activeServerId || s.activeServerId === queueAccount) return;
+  const changed = queueAccount !== null;
+  queueAccount = s.activeServerId;
+  if (changed) playbackEngine.leaveAccount();
+});
 
 // Online / offline (manual or automatic) changes what the native queue may hold.
 useSettingsStore.subscribe((s, prev) => {

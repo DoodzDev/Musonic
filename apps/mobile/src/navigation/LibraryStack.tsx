@@ -9,6 +9,7 @@
  */
 import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
+import {screenLayout} from '../components/ErrorBoundary';
 import LibraryScreen from '../screens/Library';
 import LikedSongsScreen from '../screens/LikedSongs';
 import LikedRecommendationsScreen from '../screens/LikedRecommendations';
@@ -25,6 +26,7 @@ const Stack = createNativeStackNavigator<LibraryStackParams>();
 export default function LibraryStack() {
   return (
     <Stack.Navigator
+      screenLayout={screenLayout}
       screenOptions={{headerShown: false, animation: 'slide_from_right'}}>
       <Stack.Screen name="LibraryHome" component={LibraryScreen} />
       <Stack.Screen name="LikedSongs" component={LikedSongsScreen} />

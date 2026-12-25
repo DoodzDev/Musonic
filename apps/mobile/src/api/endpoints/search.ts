@@ -7,6 +7,7 @@
  * @version 1.3.0
  * @license CC-BY-NC-4.0
  */
+import {isArtistName} from '@musonic/core/tidy';
 import {subsonicGet, getCoverArtUrl} from '../client';
 import type {SubsonicSearchResult, SubsonicSong} from '../types';
 
@@ -15,6 +16,7 @@ import type {SubsonicSearchResult, SubsonicSong} from '../types';
 const deezerCache = new Map<string, string | null>();
 
 export async function getDeezerArtistImageCached(artistName: string): Promise<string | null> {
+  if (!isArtistName(artistName)) return null;
   if (deezerCache.has(artistName)) return deezerCache.get(artistName)!;
   try {
     const res = await fetch(`https://api.deezer.com/search/artist?q=${encodeURIComponent(artistName)}`);

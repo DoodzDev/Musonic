@@ -575,8 +575,8 @@ function BestCard({best, imageUrl, onPress, onLongPress}: {
   const subtitle = best.type === 'artist'
     ? t.search.artistType
     : best.type === 'album'
-      ? `${t.search.albumType} · ${best.album.artist}`
-      : `${t.search.trackType} · ${best.song.artist}`;
+      ? [t.search.albumType, best.album.artist].filter(Boolean).join(' · ')
+      : [t.search.trackType, best.song.artist].filter(Boolean).join(' · ');
   return (
     <Pressable
       onPress={onPress}
@@ -616,9 +616,9 @@ function HistoryRow({item, onPress}: {item: HistoryItem; onPress: () => void}) {
     return <CollectionRow kind="artist" name={item.name} subtitle={t.search.artistType} coverUrl={item.imageUrl} onPress={onPress} />;
   }
   if (item.type === 'album') {
-    return <CollectionRow kind="album" name={item.name} subtitle={`${t.search.albumType} · ${item.artist}`} coverId={item.id} onPress={onPress} />;
+    return <CollectionRow kind="album" name={item.name} subtitle={[t.search.albumType, item.artist].filter(Boolean).join(' · ')} coverId={item.id} onPress={onPress} />;
   }
-  return <CollectionRow kind="album" name={item.title} subtitle={`${t.search.trackType} · ${item.artist}`} coverId={item.coverArt || item.id} onPress={onPress} />;
+  return <CollectionRow kind="album" name={item.title} subtitle={[t.search.trackType, item.artist].filter(Boolean).join(' · ')} coverId={item.coverArt || item.id} onPress={onPress} />;
 }
 
 const styles = StyleSheet.create({

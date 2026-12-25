@@ -26,6 +26,7 @@ module.exports = {
           '@musonic/core/lrcred': '../../packages/core/src/lyrics/lrcred.ts',
           '@musonic/core/stats': '../../packages/core/src/stats/stats.ts',
           '@musonic/core/loudness': '../../packages/core/src/playback/loudness.ts',
+          '@musonic/core/tidy': '../../packages/core/src/subsonic/tidy.ts',
           '@musonic/core/search': '../../packages/core/src/search/best.ts',
           '@musonic/core/avatar': '../../packages/core/src/account/avatar.ts',
         },

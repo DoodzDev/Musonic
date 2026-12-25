@@ -9,6 +9,7 @@
 export * from './subsonic/types.ts';
 export * from './subsonic/auth.ts';
 export * from './subsonic/client.ts';
+export * from './subsonic/tidy.ts';
 export * from './subsonic/deviceKey.ts';
 export * from './subsonic/external.ts';
 export * from './cache.ts';
