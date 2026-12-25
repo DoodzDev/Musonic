@@ -530,7 +530,11 @@ struct Credentials {
 }
 
 async fn setup_needed(State(state): State<AppState>) -> Reply {
-    Ok(Json(json!({ "needed": state.users.count().await? == 0 })))
+    // `webApp`: the player is hosted at `/app/`, so the sign-in pages can lead to it.
+    Ok(Json(json!({
+        "needed": state.users.count().await? == 0,
+        "webApp": crate::webapp::installed(&state.data_dir).is_some(),
+    })))
 }
 
 async fn setup(State(state): State<AppState>, Json(body): Json<Credentials>) -> Reply {

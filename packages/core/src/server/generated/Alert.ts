@@ -5,7 +5,7 @@
  */
 export type Alert = { 
 /**
- * `credentials`, `imports`, `disk`, `backup`, `update`.
+ * `credentials`, `music`, `no_music`, `imports`, `disk`, `backup`, `update`.
  */
 kind: string, 
 /**
@@ -31,4 +31,8 @@ since: number | null,
 /**
  * `update`: the version released, and the one installed.
  */
-version: string | null, current: string | null, };
+version: string | null, current: string | null, 
+/**
+ * `music`: the folder that cannot be reached. `no_music`: the one without any song.
+ */
+path: string | null, };

@@ -446,6 +446,28 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_backup_by_hand_replaces_none_and_counts_for_its_day() {
+        let db = Db::memory().unwrap();
+        let dir = crate::testing::temp_dir("backups-by-hand");
+        for old in [
+            "musonic-2026-01-01.db",
+            "musonic-2026-01-02-101500.db",
+            "musonic-2026-01-02.db",
+        ] {
+            std::fs::write(dir.join(old), "x").unwrap();
+        }
+        let first = db.manual_backup(&dir, 2).await.unwrap();
+        assert_eq!(first, Db::todays_backup(&dir).unwrap());
+        std::fs::write(&first, "the good one").unwrap();
+        let second = db.manual_backup(&dir, 2).await.unwrap();
+        assert_ne!(first, second);
+        assert_eq!(std::fs::read(&first).unwrap(), b"the good one");
+        let count = std::fs::read_dir(&dir).unwrap().count();
+        assert_eq!(count, 4, "two days kept, with two copies each");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
     async fn a_backup_is_checked_and_restored() {
         let dir = crate::testing::temp_dir("restore");
         let live = dir.join("musonic.db");

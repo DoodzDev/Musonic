@@ -105,7 +105,7 @@ export function LibraryPage() {
       {last && <p className="muted small" style={{ marginTop: -8 }}>{last}</p>}
       <ErrorLine error={error ?? settings.error} />
 
-      {overview && (overview.folders.length > 1 || overview.folders.some((f) => f.offline)) && (
+      {overview && overview.folders.length > 0 && (
         <div className="card" style={{ marginBottom: 16 }}>
           <b>{t.library.folders}</b>
           {overview.folders.map((f) => (
@@ -164,7 +164,7 @@ export function LibraryPage() {
         <div className="card mt">
           <div className="setting">
             <div><b>{t.library.scanEvery[0]}</b><p>{t.library.scanEvery[1]}</p></div>
-            <select className="input" style={{ width: 'auto' }} value={interval} onChange={(e) => settings.set('scan_interval_minutes', Number(e.target.value))}>
+            <select className="input" style={{ width: 'auto' }} aria-label={t.library.scanEvery[0]} value={interval} onChange={(e) => settings.set('scan_interval_minutes', Number(e.target.value))}>
               {intervals.map((m) => <option key={m} value={m}>{t.library.every[m] ?? t.library.everyMinutes(m)}</option>)}
             </select>
           </div>

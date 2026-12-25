@@ -4,7 +4,7 @@
 //! |---|---|
 //! | `GET /v1/admin/settings` · `PUT /v1/admin/settings` | Server settings (`{key, value}`), applied at the next start |
 //! | `POST /v1/admin/restart` | Restarts the server (its container or service starts it again) |
-//! | `GET /v1/admin/backups` · `POST /v1/admin/backups` | Database backups · one now |
+//! | `GET /v1/admin/backups` · `POST /v1/admin/backups` | Database backups · one now (beside today's) |
 //! | `GET /v1/admin/backups/{name}` | Download one |
 //! | `GET /v1/admin/logs` | Last lines of the technical logs (`level`, `after`) |
 //! | `POST /v1/admin/caches/clear?kind=` | Empties a cache: `covers`, `streams` (online songs), or both |
@@ -173,7 +173,7 @@ async fn backup_now(State(state): State<AppState>, auth: Auth) -> Reply {
         .and_then(Value::as_u64)
         .map(|d| if d == 0 { u64::MAX } else { d })
         .unwrap_or(14);
-    let path = state.db.daily_backup(&backup_dir(&state), days).await?;
+    let path = state.db.manual_backup(&backup_dir(&state), days).await?;
     let size = std::fs::metadata(&path)
         .map(|m| m.len())
         .unwrap_or_default();

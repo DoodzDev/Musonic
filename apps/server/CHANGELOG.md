@@ -10,7 +10,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Console: a warning when a music folder cannot be reached, or when no music was found. It said "all is well" with 0 songs. The Library page always shows the music folder.
+- Console: the sign-in page and the page of an accepted invitation lead to the web player hosted by the server.
+- Import from Navidrome: the report counts the likes imported (`likes`).
+- Search: a typo in a title finds the songs of the library ("kitchn radio" for "Kitchen Radio"), with or without the online catalogue. It only worked for the name of an artist the catalogue knows.
+
+### Changed
+- Console, on a phone: the menu is folded behind a button. It filled the first screen of every page.
+- "Back up now" no longer replaces the backup of the day: the new one is kept beside it, with the time in its name.
+- One-command install: a wrong answer asks again instead of stopping, a folder that does not exist is created only after a confirmation, and the music folder is found under its translated name ("Musique").
+
 ### Fixed
+- **Import from Navidrome 0.66: every like was lost without a word**, with the last play dates and the dates of the playlists. This version writes its dates in milliseconds. Import again to get the likes back: nothing is doubled. A like whose date cannot be read is now kept.
+- Console: "Open Musonic Web" led to the player of musonic.doodz.dev, which cannot reach a server without HTTPS. It opens the one of the server.
+- Console: the dashboard always said Musonic Web was still to install; the address given for the apps lacked its `http://`; lists without a name for screen readers; texts that only spoke of Docker.
 - Jam, guests' page: coming back to the lyrics left two lines lit, and the words already sung stayed white.
 - Volume measurement: a music folder on a disk that is not mounted held the measurement of the songs of the other folders, and a file deleted while it was measured lost up to 200 results.
 - Watched import folder: a file the server may not read, or removed at the wrong moment, held all the ones after it. It is now left in place, the console says why, and the others are filed.

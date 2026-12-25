@@ -37,6 +37,8 @@ pub struct NavidromeReport {
     pub track_annotations: usize,
     pub album_annotations: usize,
     pub artist_annotations: usize,
+    /// Liked songs, albums and artists of the imported accounts found in the library.
+    pub likes: usize,
     pub plays: usize,
 }
 
@@ -57,11 +59,21 @@ impl Default for NavidromeOptions {
     }
 }
 
-/// Seconds of a Navidrome date (`2026-05-20 13:22:06.682938858+00:00`, UTC).
-const ND_DATE: &str = "unixepoch(substr({}, 1, 19))";
+/// Seconds of a Navidrome date: text up to 0.65 (`2026-05-20 13:22:06.682938858+00:00`, UTC),
+/// milliseconds since 0.66.
+const ND_DATE: &str =
+    "CASE typeof({}) WHEN 'integer' THEN {} / 1000 ELSE unixepoch(substr({}, 1, 19)) END";
 
 fn nd_date(col: &str) -> String {
     ND_DATE.replace("{}", col)
+}
+
+/// When a liked item was liked. A like whose date cannot be read is kept, dated today.
+fn liked_at() -> String {
+    format!(
+        "CASE WHEN a.starred THEN coalesce({}, unixepoch()) END",
+        nd_date("a.starred_at")
+    )
 }
 
 /// Same path, ignoring case and accents (different Unicode forms of the same name).
@@ -320,10 +332,7 @@ const MERGE: &str = "ON CONFLICT(user_id, item_type, item_id) DO UPDATE SET
 type ArtistNote = (String, String, Option<i64>, i64, i64, Option<i64>);
 
 fn annotations(tx: &Transaction, report: &mut NavidromeReport) -> Result<()> {
-    let starred = format!(
-        "min(CASE WHEN a.starred THEN {} END)",
-        nd_date("a.starred_at")
-    );
+    let starred = format!("min({})", liked_at());
     let played = format!("max({})", nd_date("a.play_date"));
     // Tracks: a track with two files in Navidrome had two annotations, merged.
     report.track_annotations = tx.execute(
@@ -358,16 +367,27 @@ fn annotations(tx: &Transaction, report: &mut NavidromeReport) -> Result<()> {
         ),
         [],
     )?;
+    report.likes = tx.query_row(
+        "SELECT (SELECT count(DISTINCT u.user_id || t.track_id) FROM nd.annotation a
+                   JOIN nd_user u ON u.nd_id = a.user_id JOIN nd_track t ON t.nd_id = a.item_id
+                  WHERE a.item_type = 'media_file' AND a.starred)
+              + (SELECT count(DISTINCT u.user_id || tr.album_id) FROM nd.annotation a
+                   JOIN nd_user u ON u.nd_id = a.user_id JOIN nd.media_file m ON m.album_id = a.item_id
+                   JOIN nd_track t ON t.nd_id = m.id JOIN track tr ON tr.id = t.track_id
+                  WHERE a.item_type = 'album' AND a.starred AND tr.album_id IS NOT NULL)",
+        [],
+        |r| r.get::<_, i64>(0),
+    )? as usize;
     // Artists: same name.
     let rows: Vec<ArtistNote> = tx
         .prepare(&format!(
-            "SELECT u.user_id, ar.name, CASE WHEN a.starred THEN {} END, coalesce(a.rating, 0),
+            "SELECT u.user_id, ar.name, {}, coalesce(a.rating, 0),
                     coalesce(a.play_count, 0), {}
                FROM nd.annotation a
                JOIN nd_user u ON u.nd_id = a.user_id
                JOIN nd.artist ar ON ar.id = a.item_id
               WHERE a.item_type = 'artist'",
-            nd_date("a.starred_at"),
+            liked_at(),
             nd_date("a.play_date")
         ))?
         .query_map([], |r| {
@@ -400,6 +420,7 @@ fn annotations(tx: &Transaction, report: &mut NavidromeReport) -> Result<()> {
             params![user, id, starred, rating, plays, played],
         )?;
         report.artist_annotations += 1;
+        report.likes += usize::from(starred.is_some());
     }
     Ok(())
 }

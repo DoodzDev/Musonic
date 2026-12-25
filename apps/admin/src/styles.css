@@ -21,6 +21,7 @@ a{color:inherit}
 .brand{display:flex;align-items:center;gap:10px;padding:4px 10px 18px}
 .brand svg{width:30px;height:30px}
 .brand b{font-size:16px}.brand small{display:block;color:var(--text2);font-size:12px;font-weight:400}
+.side .menu-btn{display:none}
 .nav-title{color:var(--text2);font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:14px 10px 6px}
 .nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-sm);text-decoration:none;color:var(--text3)}
 .nav a:hover{background:var(--hover)}
@@ -135,6 +136,7 @@ tr.click:hover td{background:var(--hover);cursor:pointer}
 @media (max-width:900px){
   .ticker{margin:-20px -16px 18px;padding:9px 16px}
   .app{grid-template-columns:1fr}.side{position:static;height:auto}
+  .side .menu-btn{display:inline-flex;margin-left:auto}.side .menu-btn svg{width:18px;height:18px}.side:not(.is-open) .nav,.side:not(.is-open) .me{display:none}
   .g4,.g3,.g2{grid-template-columns:1fr 1fr}.main{padding:20px 16px 60px}
 }
 @media (max-width:560px){.g4,.g3,.g2{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.hide-s{display:none}.setting,.alert{flex-wrap:wrap}.alert .btn{margin-left:0}.spread{flex-wrap:wrap}.search{min-width:0;width:100%}.head .row{flex-wrap:wrap}}

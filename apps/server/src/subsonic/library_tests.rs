@@ -1067,6 +1067,30 @@ async fn a_typo_finds_the_library_through_the_online_catalog() {
 }
 
 #[tokio::test]
+async fn a_typo_finds_the_library_without_the_online_catalog() {
+    let lib = library_with("typo-offline", None).await;
+    for typed in ["gett%20luckyy", "hopipolla", "luckyy"] {
+        let r = lib.get(&format!("search3?query={typed}")).await;
+        let title = if typed == "hopipolla" {
+            "Hoppípolla"
+        } else {
+            "Get Lucky"
+        };
+        assert_eq!(r["searchResult3"]["song"][0]["title"], title, "{typed}");
+    }
+    // Too short, or nothing close: nothing rather than something else.
+    for typed in ["gzt", "metallica"] {
+        let r = lib.get(&format!("search3?query={typed}")).await;
+        assert!(
+            r["searchResult3"]["song"]
+                .as_array()
+                .is_none_or(|s| s.is_empty()),
+            "{typed}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn online_search_and_pages() {
     let (dz, hits) = fake_deezer().await;
     let lib = library_with("online-browse", Some(dz)).await;
@@ -1962,6 +1986,51 @@ async fn navidrome_playlists_likes_and_plays_are_imported_with_their_ids() {
         lib.get(&format!("getSong?id={nd1}")).await["song"]["playCount"],
         5
     );
+}
+
+/// Navidrome 0.66 turned its dates into milliseconds: every like was lost, without a word.
+#[tokio::test]
+async fn navidrome_dates_in_milliseconds_keep_the_likes() {
+    use crate::library::navidrome::{NavidromeOptions, import};
+    let lib = library("navidrome-millis").await;
+    let nd = fake_navidrome(&lib.st.data_dir);
+    // The columns become INTEGER, as in the real one: a TEXT column would store text.
+    rusqlite::Connection::open(&nd)
+        .unwrap()
+        .execute_batch(
+            "CREATE TABLE a2(user_id TEXT, item_id TEXT, item_type TEXT, play_count INT,
+                             play_date INTEGER, rating INT, starred INT, starred_at INTEGER);
+             INSERT INTO a2 SELECT user_id, item_id, item_type, play_count,
+                    unixepoch(substr(play_date, 1, 19)) * 1000 + 157, rating, starred,
+                    unixepoch(substr(starred_at, 1, 19)) * 1000 + 682 FROM annotation;
+             DROP TABLE annotation; ALTER TABLE a2 RENAME TO annotation;
+             -- A like without a date is still a like.
+             UPDATE annotation SET starred = 1 WHERE item_type = 'album';
+             CREATE TABLE p2(id TEXT, name TEXT, comment TEXT, public INT, created_at INTEGER,
+                             updated_at INTEGER, owner_id TEXT);
+             INSERT INTO p2 SELECT id, name, comment, public,
+                    unixepoch(substr(created_at, 1, 19)) * 1000,
+                    unixepoch(substr(updated_at, 1, 19)) * 1000, owner_id FROM playlist;
+             DROP TABLE playlist; ALTER TABLE p2 RENAME TO playlist;",
+        )
+        .unwrap();
+    let r = lib
+        .st
+        .db
+        .call(move |c| import(c, &nd, NavidromeOptions::default()))
+        .await
+        .unwrap();
+    assert_eq!(r.likes, 3, "one song, one album, one artist");
+    let s = lib.get(&format!("getSong?id={ND1}")).await["song"].clone();
+    let starts = |v: &Value, with: &str| v.as_str().is_some_and(|d| d.starts_with(with));
+    assert!(starts(&s["starred"], "2026-05-20T13:22:06"), "{s}");
+    assert!(starts(&s["played"], "2026-10-12T05:45"), "{s}");
+    let liked = lib.get("getStarred2?").await["starred2"].clone();
+    assert_eq!(liked["song"].as_array().map(Vec::len), Some(1));
+    assert_eq!(liked["album"].as_array().map(Vec::len), Some(1));
+    assert_eq!(liked["artist"][0]["name"], "Sigur Rós");
+    let p = lib.get(&format!("getPlaylist?id={P1}")).await["playlist"].clone();
+    assert!(starts(&p["created"], "2026-04-20T23:56:58"), "{p}");
 }
 
 #[tokio::test]

@@ -7,7 +7,7 @@
  * @license CC-BY-NC-4.0
  */
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { Icon, type IconName } from '@musonic/icons';
 import type { Me } from '../App.tsx';
@@ -39,19 +39,24 @@ function Frame({ me, onSignOut, children }: { me: Me; onSignOut: () => void; chi
   const status = useStatus();
   const live = status?.live;
   const alarms = status?.alerts ?? [];
+  // Narrow screens: the menu is folded, else it hides every page.
+  const [menu, setMenu] = useState(false);
 
   return (
     <div className="app">
       <UpdateBubble />
-      <aside className="side">
+      <aside className={'side' + (menu ? ' is-open' : '')}>
         <div className="brand">
           <Icon name="logo" size={30} />
           <div>
             <b>Musonic Server</b>
             <small>{location.host} · {status?.version ?? '…'}</small>
           </div>
+          <button type="button" className="btn ghost menu-btn" aria-expanded={menu} aria-controls="menu" onClick={() => setMenu((m) => !m)}>
+            <Icon name="list" size={18} /> {n.menu}
+          </button>
         </div>
-        <nav className="nav">
+        <nav className="nav" id="menu" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setMenu(false); }}>
           {NAV.map((group, i) => (
             <div key={i}>
               {group.title && <div className="nav-title">{group.title}</div>}

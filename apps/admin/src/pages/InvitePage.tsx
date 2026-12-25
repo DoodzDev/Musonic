@@ -14,6 +14,7 @@ import { t } from '../i18n/index.ts';
 import { date } from '../format.ts';
 import { ErrorLine } from '../components/ui.tsx';
 import { PasswordFields, PublicBox } from './LinkPage.tsx';
+import { useWebApp } from '../webApp.ts';
 import { passwordProblem, useLink } from './links.ts';
 
 export function InvitePage() {
@@ -24,6 +25,7 @@ export function InvitePage() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const web = useWebApp();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -44,6 +46,7 @@ export function InvitePage() {
         <p className="sub muted">{t.invite.addServer}</p>
         <div className="linkbox" style={{ justifyContent: 'center' }}>{location.origin}</div>
         <p className="muted small mt" style={{ textAlign: 'center' }}>{t.invite.thenSignIn}</p>
+        {web && <a className="btn primary block" href={web} style={{ marginTop: 18 }}>{t.invite.openWeb}</a>}
       </PublicBox>
     );
   }

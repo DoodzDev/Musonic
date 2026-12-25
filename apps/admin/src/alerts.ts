@@ -16,6 +16,10 @@ export function alertText(a: Alert): [string, string] {
   switch (a.kind) {
     case 'credentials':
       return [x.credentials(a.provider ?? '?'), x.credentialsDetail];
+    case 'music':
+      return [x.music, x.musicDetail(a.path ?? '')];
+    case 'no_music':
+      return [x.noMusic, x.noMusicDetail(a.path ?? '')];
     case 'imports':
       return [x.imports(a.count ?? 0), x.importsDetail];
     case 'disk':
