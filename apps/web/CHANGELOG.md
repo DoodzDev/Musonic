@@ -10,7 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Sign-in: the server's address is filled in when that server hosts the player. An address typed without `http://` works on a home network.
+- The Library's search ignores the order of the words, and leads to the search of all the music.
+
 ### Fixed
+- **Keyboard**: a song can be started from a list (Tab, then Enter). Its button only existed under the mouse.
+- Sign-in: "Signing in…" no longer lasts for ever when the server does not answer (15 seconds). From a page in `https://`, a server in `http://` gets an explanation and the address of its own player, instead of "unreachable".
+- On a phone, the cover, the title and the buttons of a playlist or an album are centred again.
 - **Incomplete answers from a server no longer break a page**: a missing title, artist or cover, an empty entry in a list, or a single item sent without its list are now read safely.
 - **A display error stays where it happens**: a card that fails is left out, a page that fails says so while the menu, the player and the music go on. Before, the whole site was replaced by an error message.
 - Home: when the server is in error, the page says it could not load, instead of saying the library is empty.

@@ -8,6 +8,7 @@
  * @version 1.1.1
  * @license CC-BY-NC-4.0
  */
+import {wordFilter} from '@musonic/core/search';
 import type {SubsonicAlbum, SubsonicArtist, SubsonicSong} from '../../api/types';
 import type {LibrarySortMode} from '../../store/settingsStore';
 
@@ -138,9 +139,9 @@ export function sortEntries(
   return [...sorted.filter(e => pinned.has(e.id)), ...sorted.filter(e => !pinned.has(e.id))];
 }
 
-/** Entries whose name (or album artist) contains the query, accents and case ignored. */
+/** Entries holding every word of the query in their name or album artist, accents and case ignored. */
 export function filterEntries(entries: readonly LibraryEntry[], query: string): readonly LibraryEntry[] {
-  const q = fold(query.trim());
-  if (!q) return entries;
-  return entries.filter(e => fold(e.name).includes(q) || (e.artist ? fold(e.artist).includes(q) : false));
+  if (!query.trim()) return entries;
+  const matches = wordFilter(query);
+  return entries.filter(e => matches(e.name, e.artist));
 }

@@ -56,6 +56,7 @@ import {useLibraryCacheStore} from '../../store/libraryCacheStore';
 import {useDownloadStore} from '../../store/downloadStore';
 import {useRecentPlaysStore} from '../../store/recentPlaysStore';
 import {useLandscapeSidebarPadding} from '../../hooks/useLandscapeSidebarPadding';
+import {useKeyboardHeight} from '../../hooks/useKeyboardHeight';
 import {useDockInset} from '../../navigation/dockLayout';
 import {colors, radii, spacing} from '../../theme';
 import {useT, getT} from '../../i18n';
@@ -73,6 +74,17 @@ const GRID_GAP = 14;
 const GRID_MIN_CARD = 150;
 
 type Nav = NativeStackNavigationProp<LibraryStackParams, 'LibraryHome'>;
+
+/** Under the results: the search only looks in the open tab, songs are in "My music". */
+function SearchSongsRow({query, onPress}: {query: string; onPress: () => void}) {
+  const t = useT();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" android_ripple={{color: colors.fill}} style={styles.searchSongs}>
+      <SearchIcon size={18} color={colors.accent} />
+      <Text variant="body" numberOfLines={1} style={styles.searchSongsText}>{t.library.searchSongs(query)}</Text>
+    </Pressable>
+  );
+}
 
 export default function LibraryScreen() {
   const t = useT();
@@ -168,6 +180,9 @@ export default function LibraryScreen() {
         return withDownloads;
     }
   }, [tab, isOfflineMode, playlistEntries, lib.albums, lib.artists, podcasts]);
+
+  // The keyboard covers the bottom of the screen: the new playlist window moves above it.
+  const keyboard = useKeyboardHeight();
 
   // Search (magnifier in the header): filters the current tab.
   const [searchOpen, setSearchOpen] = useState(false);
@@ -415,7 +430,7 @@ export default function LibraryScreen() {
       {searchOpen ? (
         <View style={styles.searchRow}>
           <View style={styles.searchField}>
-            <SearchField value={query} onChangeText={setQuery} placeholder={t.library.searchLibrary} autoFocus />
+            <SearchField value={query} onChangeText={setQuery} placeholder={t.library.searchIn(t.library.tabs[tab])} autoFocus />
           </View>
           <Pressable onPress={closeSearch} hitSlop={8} accessibilityRole="button">
             <Text variant="body" style={styles.cancel}>{t.library.searchCancel}</Text>
@@ -466,9 +481,11 @@ export default function LibraryScreen() {
         columnWrapperStyle={grid ? styles.gridRow : undefined}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
-        ListFooterComponent={tab === 'playlists' && !query && !isOfflineMode
-          ? <GenreGrid onOpen={genre => navigation.navigate('MixDetail', {genre, browse: true})} />
-          : null}
+        ListFooterComponent={query.trim()
+          ? <SearchSongsRow query={query.trim()} onPress={() => navigation.navigate('AllSongs', {query: query.trim()})} />
+          : tab === 'playlists' && !isOfflineMode
+            ? <GenreGrid onOpen={genre => navigation.navigate('MixDetail', {genre, browse: true})} />
+            : null}
         onScroll={onScroll}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
@@ -486,7 +503,7 @@ export default function LibraryScreen() {
             <Button
               variant="icon"
               size={36}
-              accessibilityLabel={t.library.searchLibrary}
+              accessibilityLabel={t.library.searchIn(t.library.tabs[tab])}
               onPress={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
               icon={<SearchIcon size={18} color={colors.textPrimary} />}
             />
@@ -579,7 +596,7 @@ export default function LibraryScreen() {
 
       {/* ── New playlist ── */}
       <Modal visible={createVisible} transparent animationType="fade" statusBarTranslucent onRequestClose={closeCreate}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t.ui.close} style={styles.dialogBackdrop} onPress={closeCreate}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.ui.close} style={[styles.dialogBackdrop, keyboard > 0 && {paddingBottom: keyboard + 16}]} onPress={closeCreate}>
           <Pressable accessible={false} style={styles.dialog} onPress={() => {}}>
             <Text variant="headline" style={styles.dialogTitle}>{importMode ? t.playlistImport.title : t.library.createPlaylistTitle}</Text>
             {importMode ? <Text variant="footnote" color="textSecondary" style={styles.dialogHint}>{t.playlistImport.hint}</Text> : null}
@@ -638,6 +655,8 @@ const styles = StyleSheet.create({
   searchRow: {flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: GUTTER, paddingBottom: 14},
   searchField: {flex: 1},
   cancel: {color: colors.accent},
+  searchSongs: {flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: GUTTER, paddingVertical: 12},
+  searchSongsText: {color: colors.accent, flexShrink: 1},
   // A horizontal ScrollView may shrink to nothing in a long page: keep its own height.
   chipsScroll: {flexGrow: 0, flexShrink: 0},
   chips: {paddingHorizontal: GUTTER, gap: spacing.s, paddingTop: 4, paddingBottom: 18},

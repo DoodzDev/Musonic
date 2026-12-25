@@ -11,6 +11,8 @@
 import './src/services/shortIds/launch';
 // Then: Deezer items saved with OctoFiesta ids get the Musonic Server ones.
 import './src/services/onlineIdsLaunch';
+// Then: the lists of an account that left are dropped before a screen shows them.
+import './src/store/accountCaches';
 import {AppRegistry} from 'react-native';
 import App from './App';
 import {name as appName} from './app.json';

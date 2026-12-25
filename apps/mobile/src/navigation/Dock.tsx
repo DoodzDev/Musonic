@@ -10,7 +10,7 @@
  */
 import React from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useBottomInset} from '../hooks/useBottomInset';
 import LinearGradient from 'react-native-linear-gradient';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import GlassSurface from '../components/ui/GlassSurface';
@@ -38,7 +38,7 @@ const FADE = [hexToRgba(colors.background, 0), hexToRgba(colors.background, 0.8)
 const FADE_STOPS = [0, 0.45, 1];
 
 export default function Dock({state, descriptors, navigation}: BottomTabBarProps) {
-  const insets = useSafeAreaInsets();
+  const bottom = useBottomInset();
   const miniVisible = usePlayerStore(s => s.isMiniPlayerVisible);
 
   const press = (route: Route, focused: boolean) => {
@@ -53,12 +53,12 @@ export default function Dock({state, descriptors, navigation}: BottomTabBarProps
   const focusedName = state.routes[state.index].name;
 
   return (
-    <View pointerEvents="box-none" style={[styles.dock, {paddingBottom: insets.bottom + DOCK_GAP}]}>
+    <View pointerEvents="box-none" style={[styles.dock, {paddingBottom: bottom + DOCK_GAP}]}>
       <LinearGradient
         pointerEvents="none"
         colors={FADE}
         locations={FADE_STOPS}
-        style={[styles.fade, {height: insets.bottom + dockHeight(miniVisible) + FADE_ABOVE}]}
+        style={[styles.fade, {height: bottom + dockHeight(miniVisible) + FADE_ABOVE}]}
       />
 
       <PlayerGuard><DockMiniPlayer /></PlayerGuard>

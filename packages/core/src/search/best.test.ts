@@ -7,7 +7,7 @@
  */
 
 import {describe, expect, it} from 'vitest';
-import {bestArtist, foldName, isTypoOf} from './best.ts';
+import {bestArtist, foldName, isTypoOf, matchesWords} from './best.ts';
 
 const list = (...names: string[]) => names.map(name => ({name}));
 
@@ -40,5 +40,18 @@ describe('isTypoOf', () => {
   });
   it('refuses far names', () => {
     expect(isTypoOf('pnl', 'SCH')).toBe(false);
+  });
+});
+
+describe('matchesWords', () => {
+  it('finds title and artist together, accents and case aside', () => {
+    expect(matchesWords('hoppi sigur', 'Hoppípolla', 'Sigur Rós')).toBe(true);
+    expect(matchesWords('BEYONCE', 'Halo', 'Beyoncé')).toBe(true);
+  });
+  it('wants every word', () => {
+    expect(matchesWords('hoppi bjork', 'Hoppípolla', 'Sigur Rós')).toBe(false);
+  });
+  it('shows everything when nothing is typed', () => {
+    expect(matchesWords('  ', 'Halo', undefined)).toBe(true);
   });
 });

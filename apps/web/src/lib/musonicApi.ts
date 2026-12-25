@@ -27,6 +27,7 @@ function base(session: SubsonicSession): string {
   return transportBaseUrl(session.baseUrl).replace(/\/+$/, '');
 }
 
+const INFO_TIMEOUT = 15_000;
 const infos = new Map<string, Promise<boolean>>();
 
 /** Whether the server is a Musonic Server (asked once per address). */
@@ -34,10 +35,14 @@ export function isMusonicServer(session: SubsonicSession): Promise<boolean> {
   const url = base(session);
   let known = infos.get(url);
   if (!known) {
-    known = fetch(`${url}/v1/info`)
+    known = fetch(`${url}/v1/info`, { signal: AbortSignal.timeout(INFO_TIMEOUT) })
       .then((r) => (r.ok ? (r.json() as Promise<ServerInfo>) : null))
       .then((info) => info?.server === 'musonic')
-      .catch(() => false);
+      .catch(() => {
+        // No answer says nothing about the server: asked again next time.
+        infos.delete(url);
+        return false;
+      });
     infos.set(url, known);
   }
   return known;

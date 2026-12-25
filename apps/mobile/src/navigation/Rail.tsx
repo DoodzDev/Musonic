@@ -11,6 +11,7 @@
  * @version 1.0.1
  * @license CC-BY-NC-4.0
  */
+import {useBottomInset} from '../hooks/useBottomInset';
 import React from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
@@ -106,6 +107,7 @@ function RailMiniPlayer() {
 export default function Rail({state, descriptors, navigation}: BottomTabBarProps) {
   const t = useT();
   const insets = useSafeAreaInsets();
+  const bottom = useBottomInset();
   const side = useSettingsStore(s => s.navBarPosition);
 
   const press = (route: Route, focused: boolean) => {
@@ -131,7 +133,7 @@ export default function Rail({state, descriptors, navigation}: BottomTabBarProps
       style={[
         styles.rail,
         edge,
-        {width: railWidth(sideInset), paddingTop: insets.top + RAIL_GAP, paddingBottom: insets.bottom + RAIL_GAP},
+        {width: railWidth(sideInset), paddingTop: insets.top + RAIL_GAP, paddingBottom: bottom + RAIL_GAP},
       ]}>
       <View accessibilityRole="tablist">
         <GlassSurface radius={RAIL_ITEM / 2} style={styles.tabs}>

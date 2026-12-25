@@ -17,10 +17,12 @@
  * @version 2.2.4
  * @license CC-BY-NC-4.0
  */
+import {wordFilter} from '@musonic/core/search';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {useNavigation} from '@react-navigation/native';
+import {useNavigation, useRoute, type RouteProp} from '@react-navigation/native';
+import type {LibraryStackParams} from '../../navigation/types';
 import {useActiveTrack, usePlaybackState, isPlayingState} from '../../services/player';
 import DetailScaffold from '../../components/detail/DetailScaffold';
 import {DETAIL_BAR_HEIGHT, PlayShuffleRow} from '../../components/detail/DetailParts';
@@ -44,7 +46,7 @@ import {usePlayerStore} from '../../store/playerStore';
 import {useSettingsStore, type AllSongsSortMode} from '../../store/settingsStore';
 import {useDownloadStore} from '../../store/downloadStore';
 import {storage} from '../../store/storage';
-import {SONG_COUNT_KEY} from '../../hooks/useLibraryCollections';
+import {ALL_SONGS_ETAG_KEY, ALL_SONGS_KEY, SONG_COUNT_KEY} from '../../store/accountCaches';
 import {useLibraryCacheStore} from '../../store/libraryCacheStore';
 import {downloadedSongs} from '../../utils/offlineSongs';
 import {songToTrack} from '../../utils/songToTrack';
@@ -92,21 +94,16 @@ async function fetchAllNativeSongs(): Promise<SubsonicSong[]> {
   return all;
 }
 
-/** Device copy of the last list: only what the rows, sorts and playback use. */
-const CACHE_KEY = 'all-songs-cache-v1';
-/** `ETag` of that copy on a Musonic Server. */
-const ETAG_KEY = 'all-songs-etag-v1';
-
 /**
  * Musonic Server: the whole library in one kept answer, and nothing at all when it has not
  * changed since the saved copy (`null`, ADR-021). `undefined` on another server.
  */
 async function fetchMusonicLibrary(hasCopy: boolean): Promise<SubsonicSong[] | null | undefined> {
   try {
-    const etag = hasCopy ? storage.getString(ETAG_KEY) : undefined;
+    const etag = hasCopy ? storage.getString(ALL_SONGS_ETAG_KEY) : undefined;
     const res = await subsonicGetIfChanged<any>('getMusonicLibrary.view', {}, etag);
     if (!res) return null;
-    if (res.etag) storage.set(ETAG_KEY, res.etag);
+    if (res.etag) storage.set(ALL_SONGS_ETAG_KEY, res.etag);
     return res.body.musonicLibrary?.song ?? [];
   } catch (e) {
     if (e instanceof SubsonicError) return undefined;
@@ -116,7 +113,7 @@ async function fetchMusonicLibrary(hasCopy: boolean): Promise<SubsonicSong[] | n
 
 function readCache(): SubsonicSong[] {
   try {
-    const raw = storage.getString(CACHE_KEY);
+    const raw = storage.getString(ALL_SONGS_KEY);
     return raw ? (JSON.parse(raw) as SubsonicSong[]) : [];
   } catch {
     return [];
@@ -132,7 +129,7 @@ function writeCache(songs: SubsonicSong[]) {
     coverArt: s.coverArt, duration: s.duration, suffix: s.suffix, created: (s as {created?: string}).created,
     replayGain: s.replayGain,
   }));
-  storage.set(CACHE_KEY, JSON.stringify(slim));
+  storage.set(ALL_SONGS_KEY, JSON.stringify(slim));
 }
 
 type RowActions = {
@@ -191,7 +188,7 @@ export default function AllSongsScreen() {
 
   const [songs, setSongs] = useState<SubsonicSong[]>([]);
   const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(useRoute<RouteProp<LibraryStackParams, 'AllSongs'>>().params?.query ?? '');
   // Server unreachable, no saved list and nothing downloaded; `attempt` reloads.
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -239,9 +236,9 @@ export default function AllSongsScreen() {
   const searching = query.trim().length > 0;
   const sorted = useMemo(() => sortSongs(songs, sort), [songs, sort]);
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return sorted;
-    return sorted.filter(s => s.title.toLowerCase().includes(q) || (s.artist ?? '').toLowerCase().includes(q));
+    if (!query.trim()) return sorted;
+    const matches = wordFilter(query);
+    return sorted.filter(s => matches(s.title, s.artist));
   }, [sorted, query]);
   const rows = useMemo(() => buildRows(shown, sort, !searching), [shown, sort, searching]);
   const tracks = useMemo(() => shown.map(songToTrack), [shown]);

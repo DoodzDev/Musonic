@@ -123,7 +123,20 @@ function Entries({ title, entries, fixed, query, after }: { title: string; entri
   const shown = arrange(entries, sort, pinned, query);
   const searching = query.trim() !== '';
   const items = [...(searching ? [] : fixed ?? []), ...shown.map((e) => e.item)];
-  if (searching && !items.length) return <p className="muted">{t.searchNoResult}</p>;
+  // The search only looks in the open tab: songs are in the search page.
+  const everywhere = searching && (
+    <Link className="link lib-everywhere" to={`/search?q=${encodeURIComponent(query.trim())}`}>
+      <Icon name="search" size={16} /> {t.searchAll(query.trim())}
+    </Link>
+  );
+  if (searching && !items.length) {
+    return (
+      <>
+        <p className="muted">{t.searchNoResult}</p>
+        {everywhere}
+      </>
+    );
+  }
   return (
     <>
       {grid ? (
@@ -136,7 +149,7 @@ function Entries({ title, entries, fixed, query, after }: { title: string; entri
           })}
         </ul>
       )}
-      {!searching && after}
+      {searching ? everywhere : after}
     </>
   );
 }

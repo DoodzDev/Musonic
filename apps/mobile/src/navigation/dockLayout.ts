@@ -8,7 +8,7 @@
  * @version 1.1.0
  * @license CC-BY-NC-4.0
  */
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useBottomInset} from '../hooks/useBottomInset';
 import {usePlayerStore} from '../store/playerStore';
 import {useIsLandscape} from '../hooks/useIsLandscape';
 
@@ -34,9 +34,9 @@ export function dockHeight(miniVisible: boolean): number {
  * replaced by a side bar).
  */
 export function useDockInset(): number {
-  const insets = useSafeAreaInsets();
+  const bottom = useBottomInset();
   const isLandscape = useIsLandscape();
   const miniVisible = usePlayerStore(s => s.isMiniPlayerVisible);
-  if (isLandscape) return insets.bottom + DOCK_GAP * 2;
-  return insets.bottom + dockHeight(miniVisible) + DOCK_GAP * 2;
+  if (isLandscape) return bottom + DOCK_GAP * 2;
+  return bottom + dockHeight(miniVisible) + DOCK_GAP * 2;
 }

@@ -562,6 +562,14 @@ export const playbackEngine = {
    */
   playContext(context: Q.PlayContext<Track>, start: {play?: boolean; position?: number} = {}): Promise<void> {
     return run('playContext', async () => {
+      // Nothing here can play without the server: what plays goes on, with a word why.
+      if (context.tracks.length > 0 && !context.tracks.some(isPlayable)) {
+        const offline = useSettingsStore.getState().isOfflineMode;
+        const t = getT().queue;
+        if (AppState.currentState === 'active') toast.error(offline ? t.notDownloadedToast : t.playbackFailedToast);
+        watchNetwork();
+        return;
+      }
       active = true;
       token++;
       state = Q.startContext(state, {...context, tracks: context.tracks.map(entry)}, modes(), Math.random, isPlayable);

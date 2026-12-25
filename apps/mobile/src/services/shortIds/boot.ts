@@ -15,7 +15,7 @@ import {storage} from '../../store/storage';
 import {coverFilePath} from '../../store/localCovers';
 import {
   convertCoverKey,
-  convertDownloads,
+  convertAllDownloads,
   convertLibraryCache,
   convertPlaylistCache,
   convertSettings,
@@ -79,9 +79,9 @@ export async function renameCovers(pairs: [string, string][]): Promise<void> {
 export function convertSavedState(): void {
   const covers: [string, string][] = [];
   rewrite('musonic-downloads', v => {
-    const converted = convertDownloads(v.state?.downloads);
+    const converted = convertAllDownloads(v.state ?? {});
     covers.push(...converted.covers);
-    return {...v, state: {...v.state, downloads: converted.downloads}};
+    return {...v, state: {...v.state, downloads: converted.downloads, others: converted.others}};
   });
   for (const [key, map] of Object.entries(STORES)) rewrite(key, v => ({...v, state: map(v.state ?? {})}));
   for (const [key, map] of Object.entries(VALUES)) rewrite(key, map);

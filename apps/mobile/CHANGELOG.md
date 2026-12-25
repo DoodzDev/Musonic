@@ -10,7 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The search inside My music, Liked songs, a playlist, the Library and "Add to a playlist" ignores accents, and finds a title and its artist typed together ("hoppi sigur").
+- The Library's search says which tab it looks in, and leads to all your songs.
+
 ### Fixed
+- **Several accounts on the same phone**: each one has its own downloads. They were shared: a song of one account showed in the other, and two servers could mix up their files. Nothing is lost: the songs downloaded before this version stay with every account already on the phone, and an account finds its own again when it signs back in. The lists kept for offline (songs, playlists, albums) no longer show those of the account before.
+- Offline, playing something that is not downloaded emptied the queue and stopped the music without a word. The music goes on, and a message says why.
+- The "offline" banner was hidden behind Android's three navigation buttons.
+- In a playlist, the first song was always the one highlighted, whatever was playing.
+- New playlist: the keyboard no longer covers the buttons.
 - **Incomplete answers from a server no longer break a page**: a missing title, artist or cover, an empty entry in a list, or a single item sent without its list are now read safely.
 - **A display error no longer closes the app** (#38): a card that fails is left out, a page that fails says so with "Try again" and "Back", and the music goes on.
 - Home: when the server is in error, the last home page stays with a message, instead of an empty one saying there is nothing yet.

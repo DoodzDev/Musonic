@@ -2,15 +2,35 @@
  * @file best.ts
  * @description The artist a search most likely means, for the "Top result" of the app and the
  *   web: the one named as typed, else one whose name starts with it, else the first artist
- *   when the text is its name with a typo or two ("stromea" for "Stromae").
+ *   when the text is its name with a typo or two ("stromea" for "Stromae"). Also the filter of
+ *   the lists already on screen (my music, liked songs, a playlist, the library).
  * @author DoodzProg
- * @version 0.1.0
+ * @version 0.2.0
  * @license CC-BY-NC-4.0
  */
 
 /** A name without accents, case, or the spaces around it: "Angèle " -> "angele". */
 export function foldName(value: string | undefined): string {
   return (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+/**
+ * Whether a row shows in a filtered list: every word typed is somewhere in its texts (title,
+ * artist…), accents and case ignored, as the server's search. "hoppi sigur" finds "Hoppípolla"
+ * by Sigur Rós. No word typed: every row.
+ */
+export function matchesWords(query: string, ...texts: (string | undefined)[]): boolean {
+  return wordFilter(query)(...texts);
+}
+
+/** `matchesWords` for a long list: the query is read once. */
+export function wordFilter(query: string): (...texts: (string | undefined)[]) => boolean {
+  const words = foldName(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return () => true;
+  return (...texts) => {
+    const row = foldName(texts.filter(Boolean).join(' '));
+    return words.every(w => row.includes(w));
+  };
 }
 
 /** Edits between two texts, a swap of two letters counting as one (optimal string alignment). */

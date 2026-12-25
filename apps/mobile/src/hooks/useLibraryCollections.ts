@@ -9,6 +9,7 @@
  * @version 1.0.0
  * @license CC-BY-NC-4.0
  */
+import {SONG_COUNT_KEY} from '../store/accountCaches';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {getPlaylists} from '../api/endpoints/playlists';
 import {getStarred} from '../api/endpoints/library';
@@ -22,9 +23,6 @@ import {storage} from '../store/storage';
 import {collectAlbums, collectArtists} from '../screens/Library/libraryModel';
 
 export type LibraryStatus = 'loading' | 'ready' | 'error';
-
-/** Songs of the last "My Music" list (saved by that screen): the real count of songs. */
-export const SONG_COUNT_KEY = 'all-songs-count-v1';
 
 /**
  * Songs in the library. The scan status counts files (a song kept in two files counts
