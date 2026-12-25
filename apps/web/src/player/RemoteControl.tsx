@@ -28,12 +28,16 @@ export function RemoteControl({ children }: { children: ReactNode }) {
     if (!connect || !remote?.track) return null;
     const send = connect.remote;
     const device = connect.snapshot.devices.find((d) => d.id === remote.device);
+    // The state only names the song; its ids (artist and album pages) are in the queue, which starts with it.
+    const ids = (remote.queue as { tracks?: Song[] } | undefined)?.tracks?.find((track) => track.id === remote.track);
     const song = {
       id: remote.track,
       entryId: `remote:${remote.track}`,
       title: remote.title ?? '',
       artist: remote.artist,
       album: remote.album,
+      artistId: ids?.artistId,
+      albumId: ids?.albumId,
       coverArt: remote.coverArt,
       duration: remote.duration,
     } as unknown as WebTrack & Song;

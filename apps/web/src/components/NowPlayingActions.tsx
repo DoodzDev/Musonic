@@ -8,6 +8,7 @@
  */
 
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Song } from '@musonic/core';
 import { tr } from '../i18n/index.ts';
 import { isLiked, usePlaylistActions } from '../player/usePlaylistActions.ts';
@@ -74,7 +75,8 @@ export function NowPlayingMore({ song, size = 18, className = 'icon-btn' }: Prop
         }}>
         <DotsHorizontalIcon size={size} />
       </button>
-      {at && song && <TrackMenu target={{ song, nowPlaying: true, x: at.x, y: at.y }} onClose={() => setAt(null)} />}
+      {/* Out of the bar: its glass (`backdrop-filter`) would place the menu from the bar, out of the window. */}
+      {at && song && createPortal(<TrackMenu target={{ song, nowPlaying: true, x: at.x, y: at.y }} onClose={() => setAt(null)} />, document.body)}
     </>
   );
 }

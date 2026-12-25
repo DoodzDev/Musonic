@@ -15,7 +15,8 @@
 
 import { waveform } from '../player/prefs.ts';
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { useLocation } from 'react-router';
+import { Link, useLocation } from 'react-router';
+import type { Song } from '@musonic/core';
 import { useApp } from '../context/AppContext.tsx';
 import { useIsPhone } from '../hooks/useIsPhone.ts';
 import { tr } from '../i18n/index.ts';
@@ -71,6 +72,12 @@ function readShowLyrics(): boolean {
   } catch {
     return true;
   }
+}
+
+/** Artist of the song playing: opens their page, and the player steps aside (their page may already be the one behind it). */
+function ArtistName({ song, onOpen }: { song: Song; onOpen: () => void }) {
+  if (!song.artistId) return <span className="full-artist">{song.artist}</span>;
+  return <Link to={`/artist/${song.artistId}`} className="full-artist link" onClick={onOpen}>{song.artist}</Link>;
 }
 
 export function FullPlayer({ onClose, onToggleMini, miniOpen }: Props) {
@@ -199,7 +206,7 @@ export function FullPlayer({ onClose, onToggleMini, miniOpen }: Props) {
           <div className="full-meta">
             <span className="item-text">
               <span className="full-title">{song ? song.title : t.idle}</span>
-              {song && <span className="full-artist">{song.artist}</span>}
+              {song && <ArtistName song={song} onOpen={onClose} />}
             </span>
             <span className="full-actions">
               <NowPlayingActions song={song ?? undefined} size={20} className="icon-btn full-icon" />
@@ -281,7 +288,7 @@ export function FullPlayer({ onClose, onToggleMini, miniOpen }: Props) {
         <div className="full-meta">
           <span className="item-text">
             <span className="full-title">{song ? song.title : t.idle}</span>
-            {song && <span className="full-artist">{song.artist}</span>}
+            {song && <ArtistName song={song} onOpen={onClose} />}
           </span>
           <span className="full-actions">
             <NowPlayingActions song={song ?? undefined} size={24} className="icon-btn full-icon" />

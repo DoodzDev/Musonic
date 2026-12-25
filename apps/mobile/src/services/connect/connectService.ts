@@ -114,7 +114,7 @@ export function serverAddress(): string {
 }
 
 function plain(t: Track) {
-  return {id: String(t.id), title: t.title, artist: t.artist, album: t.album, coverArt: t.coverArt, duration: t.duration, replayGain: t.replayGain};
+  return {id: String(t.id), title: t.title, artist: t.artist, artistId: t.artistId, album: t.album, coverArt: t.coverArt, duration: t.duration, replayGain: t.replayGain};
 }
 
 /** What the phone plays now. */

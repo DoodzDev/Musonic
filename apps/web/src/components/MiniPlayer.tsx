@@ -14,6 +14,7 @@
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { upcomingOrder } from '@musonic/core/playback';
 import { useApp } from '../context/AppContext.tsx';
 import { tr } from '../i18n/index.ts';
@@ -81,7 +82,12 @@ export function MiniPlayer({ win }: { win: Window }) {
               {song && <Equalizer playing={player.playing} />}
               <span className="item-title">{song ? song.title : tr.player.idle}</span>
             </span>
-            {song && <span className="item-sub">{song.artist}</span>}
+            {song &&
+              (song.artistId ? (
+                <Link to={`/artist/${song.artistId}`} className="item-sub link" onClick={() => window.focus()}>{song.artist}</Link>
+              ) : (
+                <span className="item-sub">{song.artist}</span>
+              ))}
           </span>
           <button
             type="button"
