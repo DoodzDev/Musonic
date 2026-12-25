@@ -65,6 +65,6 @@ export function savedByAnother<D>(state: AccountDownloads<D>, account: string, t
 /** Start of the account's file names: two servers can give the same id to different songs. */
 export function filePrefix(account: string): string {
   let h = 5381;
-  for (let i = 0; i < account.length; i++) h = (Math.imul(h, 33) ^ account.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < account.length; i++) h = (h * 33 + account.charCodeAt(i)) % 2 ** 32;
   return h.toString(36);
 }

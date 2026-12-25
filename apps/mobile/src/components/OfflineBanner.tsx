@@ -44,10 +44,11 @@ export default function OfflineBanner() {
   }, [showBanner, bottom, heightAnim]);
 
   const bannerBg = isOfflineMode ? '#FF6B35' : isOffline ? '#C0392B' : '#C0690B';
+  const paddingBottom = showBanner ? bottom : 0;
 
   return (
     <Animated.View
-      style={[styles.banner, {height: heightAnim, paddingBottom: showBanner ? bottom : 0, backgroundColor: bannerBg}]}>
+      style={[styles.banner, {height: heightAnim, paddingBottom, backgroundColor: bannerBg}]}>
       {isOfflineMode ? (
         <Text style={styles.text}>{t.offline.offlineModeActive}</Text>
       ) : (
