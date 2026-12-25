@@ -11,6 +11,7 @@
  */
 import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
+import {screenLayout} from '../components/ErrorBoundary';
 import SearchHome from '../screens/Search/SearchHome';
 import SearchActive from '../screens/Search/SearchActive';
 import AlbumDetailScreen from '../screens/AlbumDetail';
@@ -22,7 +23,7 @@ const Stack = createNativeStackNavigator();
 
 export default function SearchStack() {
   return (
-    <Stack.Navigator screenOptions={{headerShown: false, animation: 'slide_from_right'}}>
+    <Stack.Navigator screenLayout={screenLayout} screenOptions={{headerShown: false, animation: 'slide_from_right'}}>
       <Stack.Screen name="SearchHome" component={SearchHome} />
       <Stack.Screen name="SearchActive" component={SearchActive} options={{animation: 'fade'}} />
       <Stack.Screen name="AlbumDetail" component={AlbumDetailScreen} />

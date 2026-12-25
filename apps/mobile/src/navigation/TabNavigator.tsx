@@ -27,6 +27,7 @@ import LibraryStack from './LibraryStack';
 import HomeIcon from '../components/icons/HomeIcon';
 import SearchIcon from '../components/icons/SearchIcon';
 import LibraryIcon from '../components/icons/LibraryIcon';
+import PlayerGuard from '../components/PlayerGuard';
 import Dock from './Dock';
 import Rail from './Rail';
 import FullScreenPlayer from '../components/FullScreenPlayer';
@@ -136,7 +137,7 @@ export default function TabNavigator() {
 
       <ConnectivityMonitor />
       <AudioPlayer />
-      <FullScreenPlayer />
+      <PlayerGuard><FullScreenPlayer /></PlayerGuard>
       <GlobalToast />
       <AppToastHost />
     </View>

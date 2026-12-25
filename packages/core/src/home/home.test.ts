@@ -258,4 +258,13 @@ describe('loadHome', () => {
     await loadHome(src, { username: 'doodz', now: NOW });
     expect(calls.filter((c) => c.startsWith('list:'))).toHaveLength(4);
   });
+
+  it('fails when no source answers, and only hides a shelf when some do', async () => {
+    const down = () => Promise.reject(new Error('HTTP 500'));
+    const { src } = source('no');
+    await expect(loadHome({ ...src, getPlaylists: down }, { username: 'doodz', now: NOW })).resolves.toBeTruthy();
+    await expect(
+      loadHome({ ...src, getAlbumList: down, getStarred: down, getPlaylists: down }, { username: 'doodz', now: NOW }),
+    ).rejects.toThrow('HTTP 500');
+  });
 });

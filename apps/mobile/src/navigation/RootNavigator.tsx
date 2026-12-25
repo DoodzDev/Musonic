@@ -31,6 +31,9 @@ import DesignScreen from '../screens/Design';
 import DesignTrackListTest from '../screens/Design/TrackListTest';
 import DesignHeaderTest from '../screens/Design/HeaderTest';
 
+import {useRecentPlaysStore} from '../store/recentPlaysStore';
+import {screenLayout} from '../components/ErrorBoundary';
+
 const Stack = createNativeStackNavigator();
 
 function MainWithProfile() {
@@ -63,6 +66,12 @@ export default function RootNavigator() {
     }
   }, [rotationLocked]);
 
+  // "Recently played" kept on the device: each account sees its own.
+  const {id: serverId, url: serverUrl, username} = activeServer ?? {};
+  useEffect(() => {
+    if (serverId) useRecentPlaysStore.getState().switchTo(`${serverUrl}|${username}`, serverId);
+  }, [serverId, serverUrl, username]);
+
   // Per-account local caches: playlist membership + search history are cached
   // in MMKV keyed by a fixed name (not per-server), so switching the active
   // account on the same device would otherwise leak the previous account's
@@ -90,7 +99,7 @@ export default function RootNavigator() {
           than fighting per-screen <StatusBar barStyle=.../> calls which only
           ever set barStyle/backgroundColor, never `hidden`. */}
       <StatusBar hidden={isFullscreenMode} animated />
-      <Stack.Navigator screenOptions={{headerShown: false}}>
+      <Stack.Navigator screenLayout={screenLayout} screenOptions={{headerShown: false}}>
       {!activeServer ? (
         <Stack.Screen name="ServerSetup" component={ServerSetupScreen} />
       ) : (

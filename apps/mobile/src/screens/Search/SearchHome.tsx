@@ -87,7 +87,7 @@ export default function SearchHome() {
       renderItem={song => (
         <AlbumCard
           name={song.title}
-          subtitle={`${t.search.trackType} · ${song.artist ?? ''}`}
+          subtitle={[t.search.trackType, song.artist].filter(Boolean).join(' · ')}
           coverId={song.coverArt}
           onPress={() => play(song)}
         />

@@ -17,6 +17,8 @@ export const t = {
     back: 'Retour',
     loadError: 'Chargement impossible',
     loadErrorMessage: 'Vérifiez votre connexion, puis réessayez.',
+    displayError: 'Affichage impossible',
+    displayErrorMessage: 'Cette page a rencontré un problème. Le reste de l’application fonctionne toujours.',
     offlineUnavailable: 'Indisponible hors ligne',
     offlineUnavailableMessage: 'Cette page revient dès que vous êtes en ligne.',
   },

@@ -186,7 +186,8 @@ export default function ServerSetupScreen() {
           <Field
             label={t.serverSetup.serverUrlLabel}
             value={url}
-            onChangeText={setUrl}
+            // A full address pasted after the "https://" already there: the pasted one counts.
+            onChangeText={v => setUrl(v.replace(/^https?:\/\/(?=\s*https?:\/\/)\s*/i, ''))}
             placeholder={t.serverSetup.serverUrlPlaceholder}
             autoCapitalize="none"
             autoCorrect={false}

@@ -9,12 +9,38 @@ jest.mock('../../src/store/storage', () => ({
   mmkvStorage: {getItem: () => null, setItem: () => {}, removeItem: () => {}},
 }));
 
-import {describePlay, pushPlay, type RecentPlay} from '../../src/store/recentPlaysStore';
+import {describePlay, pushPlay, useRecentPlaysStore, type RecentPlay} from '../../src/store/recentPlaysStore';
 
 const tracks = [
   {id: 't1', title: 'One', artist: 'A', album: 'Alb', coverArt: 'c1'},
   {id: 't2', title: 'Two', artist: 'B', album: 'Alb', coverArt: 'c2'},
 ];
+
+describe('several accounts on one device', () => {
+  const play = (id: string): RecentPlay => ({kind: 'album', id, name: id, playedAt: 1});
+  const ids = () => useRecentPlaysStore.getState().plays.map(p => p.id);
+  const {record, switchTo} = useRecentPlaysStore.getState();
+
+  it('shows each account its own list, and gives it back', () => {
+    record(play('a1'));
+    switchTo('server|a', '1');
+    expect(ids()).toEqual(['a1']);
+    switchTo('server|b', '2');
+    expect(ids()).toEqual([]);
+    record(play('b1'));
+    // Signed in again: another server id, same account.
+    switchTo('server|a', '3');
+    expect(ids()).toEqual(['a1']);
+    switchTo('server|b', '2');
+    expect(ids()).toEqual(['b1']);
+  });
+
+  it('does not adopt a list synced for another account', () => {
+    useRecentPlaysStore.setState({plays: [play('x')], account: '9', owner: undefined, others: {}});
+    switchTo('server|a', '1');
+    expect(ids()).toEqual([]);
+  });
+});
 
 describe('describePlay', () => {
   it('records the album or the playlist that was launched, even from one of its tracks', () => {

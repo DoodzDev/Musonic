@@ -107,7 +107,7 @@ const DAY_MS = 86_400_000;
 export function mixCovers(songs: Song[]): string[] {
   const byAlbum = new Map<string, string>();
   for (const s of songs) {
-    const key = s.albumId ?? s.album ?? s.coverArt;
+    const key = s.albumId || s.album || s.coverArt;
     if (s.coverArt && key && !byAlbum.has(key)) byAlbum.set(key, s.coverArt);
     if (byAlbum.size === 4) break;
   }
@@ -332,14 +332,21 @@ export async function loadHome(
     }
   }
   if (!base) {
+    // A failing source only hides its shelf; when none answers, the page could not be loaded:
+    // an empty home would say the library is empty, and replace the one kept from last time.
+    let answered = 0;
+    let failure: unknown;
+    const source = <T>(promise: Promise<T>, fallback: T): Promise<T> =>
+      promise.then((value) => { answered += 1; return value; }, (e: unknown) => { failure = e; return fallback; });
     const [recent, frequent, newest, random, starred, playlists] = await Promise.all([
-      settled(client.getAlbumList('recent', { size: 24 }, signal), []),
-      settled(client.getAlbumList('frequent', { size: 40 }, signal), []),
-      settled(client.getAlbumList('newest', { size: 16 }, signal), []),
-      settled(client.getAlbumList('random', { size: 16 }, signal), []),
-      settled(client.getStarred(signal), { song: [], album: [], artist: [] }),
-      settled(client.getPlaylists(signal), []),
+      source(client.getAlbumList('recent', { size: 24 }, signal), []),
+      source(client.getAlbumList('frequent', { size: 40 }, signal), []),
+      source(client.getAlbumList('newest', { size: 16 }, signal), []),
+      source(client.getAlbumList('random', { size: 16 }, signal), []),
+      source(client.getStarred(signal), { song: [], album: [], artist: [] }),
+      source(client.getPlaylists(signal), []),
     ]);
+    if (!answered) throw failure;
     base = { recent, frequent, newest, random, starred, playlists };
   }
   const seeds = planSeeds(base, rng, options.mixCount);

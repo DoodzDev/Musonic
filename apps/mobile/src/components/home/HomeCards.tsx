@@ -18,6 +18,7 @@ import Text from '../ui/Text';
 import Cover from '../ui/Cover';
 import CoverArt from '../CoverArt';
 import ArtistAvatar from '../ui/ArtistAvatar';
+import {Guarded} from '../ErrorBoundary';
 import SectionHeader from '../ui/SectionHeader';
 import {AllSongsCover, LikedCover} from '../ui/SpecialCovers';
 import {CloudIcon, PlayIcon, SparkleIcon} from '../icons';
@@ -214,7 +215,8 @@ export function HomeShelf<T>({title, subtitle, data, keyOf, renderItem, gap = 14
         horizontal
         data={data}
         keyExtractor={keyOf}
-        renderItem={({item, index}) => renderItem(item, index)}
+        // A card that fails is left out: the shelf and the page stay (#38).
+        renderItem={({item, index}) => <Guarded render={() => renderItem(item, index)} />}
         contentContainerStyle={[styles.shelfList, {gap}]}
         showsHorizontalScrollIndicator={false}
         // Only the cards on screen and the next ones are built: search shelves get up to 40

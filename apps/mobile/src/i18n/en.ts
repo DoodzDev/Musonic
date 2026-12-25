@@ -14,6 +14,8 @@ export const en = {
     back: 'Back',
     loadError: 'Couldn’t load',
     loadErrorMessage: 'Check your connection, then try again.',
+    displayError: 'Cannot show this page',
+    displayErrorMessage: 'Something went wrong on this page. The rest of the app still works.',
     offlineUnavailable: 'Unavailable offline',
     offlineUnavailableMessage: 'This page comes back as soon as you’re online.',
   },

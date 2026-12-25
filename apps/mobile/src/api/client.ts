@@ -15,6 +15,7 @@ import {useSettingsStore, type AuthProblem, type Server} from '../store/settings
 import {isOnMobileData, phoneHasNetwork} from '../services/network';
 import {useNetworkStore} from '../store/networkStore';
 import {getLocalCoverUri} from '../store/localCovers';
+import {tidyAnswer} from '@musonic/core/tidy';
 
 const PERMANENT_ERROR_PATTERNS = [
   'ext-deezer',
@@ -152,15 +153,17 @@ function restUrl(endpoint: string, params: Record<string, unknown>): string {
 /** The Subsonic answer of a response, or a `SubsonicError`. */
 async function subsonicBody<T>(res: Response): Promise<T> {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  const body = data['subsonic-response'];
+  // A web page (a sign-in portal, a proxy error) or another API: no Subsonic answer in it.
+  const data = await res.json().catch(() => null);
+  const body = data?.['subsonic-response'];
+  if (!body) throw new SubsonicError('Not a Subsonic response');
   if (body.status !== 'ok') {
     const message = body.error?.message ?? 'Subsonic error';
     const problem = authProblemOf(body.error?.code, message);
     if (problem) reportAuthProblem(problem);
     throw new SubsonicError(message, body.error?.code);
   }
-  return body as T;
+  return tidyAnswer(body) as T;
 }
 
 async function subsonicFetch(urlStr: string, timeoutMs: number, headers?: Record<string, string>): Promise<Response> {

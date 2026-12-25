@@ -16,6 +16,7 @@ import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 import GlassSurface from '../components/ui/GlassSurface';
 import Text from '../components/ui/Text';
 import DockMiniPlayer from '../components/shell/DockMiniPlayer';
+import PlayerGuard from '../components/PlayerGuard';
 import HomeIcon from '../components/icons/HomeIcon';
 import LibraryIcon from '../components/icons/LibraryIcon';
 import SearchIcon from '../components/icons/SearchIcon';
@@ -60,7 +61,7 @@ export default function Dock({state, descriptors, navigation}: BottomTabBarProps
         style={[styles.fade, {height: insets.bottom + dockHeight(miniVisible) + FADE_ABOVE}]}
       />
 
-      <DockMiniPlayer />
+      <PlayerGuard><DockMiniPlayer /></PlayerGuard>
 
       <View style={styles.row} accessibilityRole="tablist">
         <GlassSurface radius={DOCK_TABS_HEIGHT / 2} style={styles.tabs}>

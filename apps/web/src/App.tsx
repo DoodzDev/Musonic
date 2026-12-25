@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { MemoryCache, revokeDeviceKey, SubsonicClient, type AuthProblemReason, type SubsonicSession } from '@musonic/core';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { FullPlayer } from './components/FullPlayer.tsx';
 import { LoginScreen } from './components/LoginScreen.tsx';
 import { MiniPlayer } from './components/MiniPlayer.tsx';
@@ -113,7 +114,7 @@ function Shell() {
           {!phone && (
             <>
               <aside className="side-panel" style={{ width: sideWidth.width }}>
-                <Sidebar />
+                <ErrorBoundary fallback={null} resetOn={pathname}><Sidebar /></ErrorBoundary>
               </aside>
               <ResizeHandle panel={sideWidth} side="left" label={tr.layout.resize} />
             </>
@@ -126,29 +127,31 @@ function Shell() {
               {phone && !ROOT_PATHS.has(pathname) && pageTitle && <span className="top-title is-centered" aria-hidden="true">{pageTitle}</span>}
             </div>
             <main className="main-panel" ref={mainRef}>
-              <Routes>
-                <Route path="/" element={<StartPage />} />
-                <Route path="/search" element={<SearchPage />} />
-                <Route path="/library" element={<LibraryPage />} />
-                <Route path="/my-music" element={<MyMusicPage />} />
-                <Route path="/genre/:name" element={<GenrePage />} />
-                <Route path="/mix/:genre" element={<MixPage />} />
-                <Route path="/liked" element={<LikedPage />} />
-                <Route path="/liked/recommendations" element={<RecommendationsPage />} />
-                <Route path="/playlist/:id" element={<PlaylistPage />} />
-                <Route path="/album/:id" element={<AlbumPage />} />
-                <Route path="/artist/:id" element={<ArtistPage />} />
-                <Route path="/podcast/:id" element={<PodcastPage />} />
-                <Route path="/stats" element={<StatsPage />} />
-                <Route path="/recap/:period" element={<RecapPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
+              <ErrorBoundary resetOn={pathname}>
+                <Routes>
+                  <Route path="/" element={<StartPage />} />
+                  <Route path="/search" element={<SearchPage />} />
+                  <Route path="/library" element={<LibraryPage />} />
+                  <Route path="/my-music" element={<MyMusicPage />} />
+                  <Route path="/genre/:name" element={<GenrePage />} />
+                  <Route path="/mix/:genre" element={<MixPage />} />
+                  <Route path="/liked" element={<LikedPage />} />
+                  <Route path="/liked/recommendations" element={<RecommendationsPage />} />
+                  <Route path="/playlist/:id" element={<PlaylistPage />} />
+                  <Route path="/album/:id" element={<AlbumPage />} />
+                  <Route path="/artist/:id" element={<ArtistPage />} />
+                  <Route path="/podcast/:id" element={<PodcastPage />} />
+                  <Route path="/stats" element={<StatsPage />} />
+                  <Route path="/recap/:period" element={<RecapPage />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+              </ErrorBoundary>
             </main>
           </div>
           {panel && !phone && <ResizeHandle panel={queueWidth} side="right" label={tr.layout.resize} />}
           {panel && !phone && (
             <aside className="queue-panel" style={{ width: queueWidth.width }}>
-              {panel === 'queue' ? <QueuePanel /> : <LyricsPanel />}
+              <ErrorBoundary fallback={null} resetOn={panel}>{panel === 'queue' ? <QueuePanel /> : <LyricsPanel />}</ErrorBoundary>
             </aside>
           )}
         </div>
@@ -156,12 +159,16 @@ function Shell() {
         <UpdateBubble />
         <PageMenu />
         <RemoteControl>
-          {phone ? (
-            <PhoneDock onExpand={() => setFull(true)} />
-          ) : (
-            <PlayerBar onExpand={() => setFull(true)} onToggleMini={toggleMini} miniOpen={!!mini.win} />
-          )}
-          {full && current && <FullPlayer onClose={() => setFull(false)} onToggleMini={toggleMini} miniOpen={!!mini.win} />}
+          <ErrorBoundary fallback={null} resetOn={current}>
+            {phone ? (
+              <PhoneDock onExpand={() => setFull(true)} />
+            ) : (
+              <PlayerBar onExpand={() => setFull(true)} onToggleMini={toggleMini} miniOpen={!!mini.win} />
+            )}
+          </ErrorBoundary>
+          <ErrorBoundary fallback={null} resetOn={current}>
+            {full && current && <FullPlayer onClose={() => setFull(false)} onToggleMini={toggleMini} miniOpen={!!mini.win} />}
+          </ErrorBoundary>
         </RemoteControl>
       </div>
       {mini.win && createPortal(<MiniPlayer win={mini.win} />, mini.win.document.body)}

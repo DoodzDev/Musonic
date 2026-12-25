@@ -21,22 +21,37 @@ type RecentPlaysState = {
   plays: RecentPlay[];
   /** Server id the list belongs to: another account's launches are never sent to this one. */
   account?: string;
+  /** Whose list `plays` is: address and user name (a server id changes at each sign-in). */
+  owner?: string;
+  /** The lists of the other accounts of this device, by `owner`. */
+  others: Record<string, RecentPlay[]>;
   record: (play: RecentPlay | null) => void;
+  /** The account in use changed: its own list comes back, the other's is put aside. */
+  switchTo: (owner: string, serverId: string) => void;
 };
 
 export const useRecentPlaysStore = create<RecentPlaysState>()(
   persist(
     set => ({
       plays: [],
+      others: {},
       record: play => {
         if (play) set(s => ({plays: pushPlay(s.plays, play)}));
       },
+      switchTo: (owner, serverId) =>
+        set(s => {
+          if (s.owner === owner) return s;
+          // First run with this version: the list is this account's, unless it was synced for another.
+          if (s.owner === undefined) return s.account === undefined || s.account === serverId ? {owner} : {owner, plays: [], account: undefined};
+          const {[owner]: own = [], ...rest} = s.others;
+          return {owner, plays: own, others: {...rest, [s.owner]: s.plays}, account: undefined};
+        }),
     }),
     {
       name: 'musonic-recent-plays',
       storage: createJSONStorage(() => mmkvStorage),
       version: 1,
-      partialize: s => ({plays: s.plays, account: s.account}),
+      partialize: s => ({plays: s.plays, account: s.account, owner: s.owner, others: s.others}),
     },
   ),
 );

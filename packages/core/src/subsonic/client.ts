@@ -8,6 +8,7 @@
  * @license CC-BY-NC-4.0
  */
 
+import { tidyAnswer } from './tidy.ts';
 import { parseRecentPlay, type RecentPlay } from '../home/recentPlays.ts';
 import { localTimeZone, parseListeningStats, parseRecaps, type ListeningStats, type RecapEntry } from '../stats/stats.ts';
 import type {
@@ -131,8 +132,12 @@ export class SubsonicClient {
     if (!response.ok) {
       throw new SubsonicError(`HTTP ${response.status}`, { status: response.status });
     }
-    const body = (await response.json()) as { 'subsonic-response'?: Record<string, unknown> };
-    const payload = body['subsonic-response'];
+    // A web page (a sign-in portal, a proxy error) is not JSON: said plainly, not a syntax error.
+    const body = (await response.json().catch((cause: unknown) => {
+      if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
+      return null;
+    })) as { 'subsonic-response'?: Record<string, unknown> } | null;
+    const payload = body?.['subsonic-response'];
     if (!payload) throw new SubsonicError('Not a Subsonic response');
     if (payload.status !== 'ok') {
       const error = payload.error as SubsonicErrorPayload | undefined;
@@ -141,7 +146,7 @@ export class SubsonicClient {
       if (problem) this.options.onAuthProblem?.(problem);
       throw failure;
     }
-    return payload as T;
+    return tidyAnswer(payload) as T;
   }
 
   /** Checks the credentials; `musonic` tells a Musonic Server apart (it marks every answer). */

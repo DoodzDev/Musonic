@@ -26,6 +26,7 @@ import {useHomeFeed} from '../../hooks/useHomeFeed';
 import {useRecentPlaysStore, type RecentPlay} from '../../store/recentPlaysStore';
 import {syncRecentPlays} from '../../services/home/recentPlaysSync';
 import {usePlaylistCacheStore} from '../../store/playlistCacheStore';
+import {isArtistName} from '@musonic/core/tidy';
 import {largeDeezerCover, useOnlineRecommendations} from '../../hooks/useOnlineRecommendations';
 import {playAlbumById, playFromList, playLikedSongs, playPlaylistById} from '../../services/playback/launchers';
 import {songToTrack} from '../../utils/songToTrack';
@@ -81,7 +82,7 @@ export default function HomeScreen() {
   // Seeds of the online parts: the artists you played lately and your favourite ones.
   const recentShelf = feed?.shelves.find(s => s.id === 'recent');
   const recentArtists = useMemo(() => {
-    const names = (recentShelf?.items ?? []).flatMap(i => (i.type === 'album' && i.album.artist ? [i.album.artist] : []));
+    const names = (recentShelf?.items ?? []).flatMap(i => (i.type === 'album' && isArtistName(i.album.artist) ? [i.album.artist] : []));
     return [...new Set(names)].slice(0, 4);
   }, [recentShelf]);
   const favoriteArtistIds = useMemo(() => {

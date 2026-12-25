@@ -14,6 +14,7 @@
 import React from 'react';
 import {Pressable, StyleSheet, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import PlayerGuard from '../components/PlayerGuard';
 import {useActiveTrack, usePlaybackState, isPlayingState} from '../services/player';
 import {useForegroundProgress} from '../hooks/useForegroundProgress';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
@@ -173,7 +174,7 @@ export default function Rail({state, descriptors, navigation}: BottomTabBarProps
             </Pressable>
           </GlassSurface>
         ) : null}
-        <RailMiniPlayer />
+        <PlayerGuard><RailMiniPlayer /></PlayerGuard>
       </View>
     </View>
   );
