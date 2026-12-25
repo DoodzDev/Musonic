@@ -160,7 +160,8 @@ export function ForYouCard({title, subtitle, imageUrl, onPress, onPlay, playLabe
   title: string;
   /** "Album · artist". */
   subtitle: string;
-  imageUrl: string;
+  /** None: the card keeps its plain background. */
+  imageUrl?: string;
   /** Opens the album. */
   onPress: () => void;
   /** The ▶ button: plays the album at once. */
@@ -171,7 +172,7 @@ export function ForYouCard({title, subtitle, imageUrl, onPress, onPlay, playLabe
   return (
     <PressableScale onPress={onPress} accessibilityLabel={`${title}, ${subtitle}, ${t.ui.badgeOnline}`}>
       <Raised radius={radii.card} fill style={styles.forYou}>
-        <Image source={{uri: imageUrl}} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        {imageUrl ? <Image source={{uri: imageUrl}} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
         <View style={styles.onlinePill}>
           <CloudIcon size={13} color={colors.textPrimary} />
           <Text variant="caption" style={styles.onlineText}>{t.ui.badgeOnline}</Text>

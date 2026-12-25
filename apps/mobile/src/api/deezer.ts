@@ -18,7 +18,8 @@ export type DeezerTrack = {
   title: string;
   duration: number;
   artist: {id: number; name: string; picture_medium: string};
-  album: {id: number; title: string; cover_medium: string};
+  /** `cover_medium` is null for an album without a cover. */
+  album: {id: number; title: string; cover_medium: string | null};
   isSingle?: boolean;
 };
 

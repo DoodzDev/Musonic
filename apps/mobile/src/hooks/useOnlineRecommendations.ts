@@ -37,8 +37,9 @@ const DISCOVER_SIZE = 12;
 
 let session: {seed: string; recos: OnlineRecommendations} | null = null;
 
-/** Large version of a Deezer cover (the API gives 250 px; cards need more). */
-export function largeDeezerCover(url: string): string {
+/** Large version of a Deezer cover (the API gives 250 px; cards need more). Some albums have none. */
+export function largeDeezerCover(url: string | null | undefined): string | undefined {
+  if (!url) return undefined;
   return url.replace(/\/\d+x\d+-/, '/1000x1000-');
 }
 
