@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.12.2] - 2026-12-26
+
 ### Changed
 - Sign-in: the server's address is filled in when that server hosts the player. An address typed without `http://` works on a home network.
 - The Library's search ignores the order of the words, and leads to the search of all the music.

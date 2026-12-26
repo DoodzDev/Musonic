@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.12.2] - 2026-12-26
+
 ### Changed
 - The search inside My music, Liked songs, a playlist, the Library and "Add to a playlist" ignores accents, and finds a title and its artist typed together ("hoppi sigur").
 - The Library's search says which tab it looks in, and leads to all your songs.

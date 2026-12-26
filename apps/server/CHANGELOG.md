@@ -10,6 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.1] - 2026-12-26
+
 ### Added
 - Console: a warning when a music folder cannot be reached, or when no music was found. It said "all is well" with 0 songs. The Library page always shows the music folder.
 - Console: the sign-in page and the page of an accepted invitation lead to the web player hosted by the server.
